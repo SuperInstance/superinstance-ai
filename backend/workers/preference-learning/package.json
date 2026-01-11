@@ -1,0 +1,41 @@
+{
+  "name": "@studylog/preference-learning-worker",
+  "version": "0.1.0",
+  "description": "Closed-Loop Generative Pipeline for learning player preferences through behavior observation",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "license": "MIT",
+  "keywords": [
+    "preference-learning",
+    "generative-ai",
+    "lora",
+    "pgvector",
+    "langgraph",
+    "closed-loop",
+    "personalization",
+    "cloudflare-worker"
+  ],
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler publish",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "lint": "eslint src",
+    "format": "prettier --write \"src/**/*.ts\""
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "^4.20241127.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "wrangler": "^3.94.0"
+  },
+  "files": [
+    "dist",
+    "wrangler.toml"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "@superinstance/bazaar-marketplace-worker",
+  "version": "1.0.0",
+  "description": "Bazaar Marketplace Worker - Community asset sharing platform for SuperInstance.AI",
+  "main": "index.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest"
+  },
+  "keywords": [
+    "marketplace",
+    "community",
+    "asset-sharing",
+    "godot",
+    "theia",
+    "superinstance"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0",
+    "@types/node": "^20.10.0",
+    "typescript": "^5.7.0",
+    "wrangler": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

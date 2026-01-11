@@ -1,0 +1,69 @@
+{
+  "name": "@superinstance/embedding-wasm",
+  "version": "0.1.0",
+  "description": "SIMD-accelerated embedding generation via WebAssembly",
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/native-components"
+  },
+  "keywords": [
+    "embedding",
+    "wasm",
+    "webassembly",
+    "rust",
+    "bert",
+    "transformer",
+    "ml",
+    "simd",
+    "performance"
+  ],
+  "main": "pkg/embedding_wasm.js",
+  "module": "pkg/embedding_wasm.js",
+  "types": "pkg/embedding_wasm.d.ts",
+  "browser": "pkg/embedding_wasm.js",
+  "sideEffects": false,
+  "scripts": {
+    "build:wasm": "wasm-pack build --target web --release",
+    "build:node": "wasm-pack build --target nodejs --release",
+    "build:bundler": "wasm-pack build --target bundler --release",
+    "build": "pnpm run build:wasm",
+    "dev": "wasm-pack build --dev --target web",
+    "test": "wasm-pack test --node",
+    "test:browser": "wasm-pack test --firefox",
+    "clean": "rimraf pkg target",
+    "prepublishOnly": "pnpm run clean && pnpm run build"
+  },
+  "devDependencies": {
+    "rimraf": "^5.0.0",
+    "wasm-pack": "^0.12.1"
+  },
+  "peerDependencies": {
+    "typescript": ">=4.9"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
+  },
+  "files": [
+    "pkg/**/*",
+    "src/**/*",
+    "Cargo.toml",
+    "build.rs",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "import": "./pkg/embedding_wasm.js",
+      "require": "./pkg/embedding_wasm.js",
+      "types": "./pkg/embedding_wasm.d.ts",
+      "default": "./pkg/embedding_wasm.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

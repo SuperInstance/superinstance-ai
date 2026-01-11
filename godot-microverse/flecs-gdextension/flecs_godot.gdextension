@@ -1,0 +1,26 @@
+[configuration]
+
+entry_symbol = "gdextension_initialize"
+
+[libraries]
+
+linux.debug.x86_64 = "build/libflecs_godot.linux.debug.so"
+linux.release.x86_64 = "build/libflecs_godot.linux.release.so"
+linux.debug.arm64 = "build/libflecs_godot.linux.debug.arm64.so"
+linux.release.arm64 = "build/libflecs_godot.linux.release.arm64.so"
+
+windows.debug.x86_64 = "build/libflecs_godot.windows.debug.dll"
+windows.release.x86_64 = "build/libflecs_godot.windows.release.dll"
+
+macos.debug.x86_64 = "build/libflecs_godot.macos.debug.dylib"
+macos.release.x86_64 = "build/libflecs_godot.macos.release.dylib"
+macos.debug.arm64 = "build/libflecs_godot.macos.debug.arm64.dylib"
+macos.release.arm64 = "build/libflecs_godot.macos.release.arm64.dylib"
+
+[dependencies]
+
+[]
+
+[icons]
+
+FlecsWorld = "res://flecs_gdextension/icons/flecs_world.svg"

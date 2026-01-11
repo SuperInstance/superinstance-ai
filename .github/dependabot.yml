@@ -1,0 +1,365 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Dependabot Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Automated dependency updates for security vulnerabilities and version updates.
+# Configures grouping, scheduling, and automation rules for Dependabot.
+#
+# Documentation: https://docs.github.com/en/code-security/dependabot
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+version: 2
+updates:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Root package.json - Production dependencies
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "team6-cicd"
+    labels:
+      - "dependencies"
+      - "production"
+      - "dependabot"
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+      include: "scope"
+    groups:
+      # Major version updates - group for easier review
+      major-dependencies:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "@types/*"
+          - "eslint*"
+          - "prettier*"
+          - "@typescript-eslint/*"
+        update-types:
+          - "major"
+      # Development dependencies - group together
+      development-dependencies:
+        patterns:
+          - "@types/*"
+          - "eslint*"
+          - "prettier*"
+          - "@typescript-eslint/*"
+          - "vitest*"
+          - "ts-node*"
+        update-types:
+          - "minor"
+          - "patch"
+      # Security updates - high priority
+      security-updates:
+        update-types:
+          - "major"
+          - "minor"
+          - "patch"
+        dependency-type: "direct"
+    allow:
+      - dependency-type: "direct"
+        update-types: ["major", "minor", "patch"]
+      - dependency-type: "indirect"
+        update-types: ["major", "minor"]
+    ignore:
+      # Ignore specific versions with known issues
+      - dependency-name: "express"
+        update-types: ["version-update:semver-major"]
+      # Keep minimal updates for stability
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Backend packages
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "npm"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:30"
+      timezone: "UTC"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "backend"
+      - "dependabot"
+    groups:
+      backend-security:
+        dependency-type: "direct"
+        update-types: ["major", "minor", "patch"]
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Workers packages
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "npm"
+    directory: "/backend/workers/multi-model-router"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "10:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "workers"
+      - "dependabot"
+
+  - package-ecosystem: "npm"
+    directory: "/backend/workers/godot-integration"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "10:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "workers"
+      - "dependabot"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Packages directory
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "npm"
+    directory: "/packages/character-sdk"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "09:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "packages"
+      - "dependabot"
+
+  - package-ecosystem: "npm"
+    directory: "/packages/escalation"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "09:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "packages"
+      - "dependabot"
+
+  - package-ecosystem: "npm"
+    directory: "/packages/training-collector"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "09:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "packages"
+      - "dependabot"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Mobile app dependencies
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "npm"
+    directory: "/apps/mobile"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "10:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "mobile"
+      - "dependabot"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Theia IDE extensions
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "npm"
+    directory: "/apps/theia-ide/extensions/si-gassist"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "09:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "theia"
+      - "dependabot"
+
+  - package-ecosystem: "npm"
+    directory: "/apps/theia-ide/extensions/si-agent-director"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "09:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "theia"
+      - "dependabot"
+
+  - package-ecosystem: "npm"
+    directory: "/apps/theia-ide/extensions/si-multi-model"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "09:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "theia"
+      - "dependabot"
+
+  - package-ecosystem: "npm"
+    directory: "/apps/theia-ide/extensions/si-outcome-tracker"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "09:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "theia"
+      - "dependabot"
+
+  - package-ecosystem: "npm"
+    directory: "/apps/theia-ide/extensions/si-bazaar"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "09:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "theia"
+      - "dependabot"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Go dependencies (router)
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "gomod"
+    directory: "/backend/workers-native/router"
+    schedule:
+      interval: "weekly"
+      day: "thursday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "go"
+      - "router"
+      - "dependabot"
+    groups:
+      go-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
+      go-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Rust dependencies (Wasm)
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "cargo"
+    directory: "/packages/native-components/vector-wasm"
+    schedule:
+      interval: "weekly"
+      day: "thursday"
+      time: "09:30"
+      timezone: "UTC"
+    open-pull-requests-limit: 2
+    labels:
+      - "dependencies"
+      - "rust"
+      - "wasm"
+      - "dependabot"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # GitHub Actions
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "friday"
+      time: "09:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "github-actions"
+      - "dependabot"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      actions-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Docker dependencies
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "friday"
+      time: "09:30"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "docker"
+      - "dependabot"
+    groups:
+      docker-base-images:
+        patterns:
+          - "node"
+          - "alpine"
+          - "golang"
+          - "rust"
+          - "ubuntu"
+          - "debian"
+    allow:
+      # Only update base images
+      - dependency-name: "node"
+      - dependency-name: "alpine"
+      - dependency-name: "golang"
+      - dependency-name: "rust"
+      - dependency-name: "ubuntu"
+      - dependency-name: "debian"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Python dependencies (if any)
+  # ═══════════════════════════════════════════════════════════════════════════════
+  - package-ecosystem: "pip"
+    directory: "/backend/workers/godot-integration"
+    schedule:
+      interval: "weekly"
+      day: "friday"
+      time: "10:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+      - "python"
+      - "dependabot"
+    open-pull-requests-limit: 2

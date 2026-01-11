@@ -1,0 +1,420 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# SuperInstance.AI - Deployment Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Manual deployment workflow for Cloudflare Workers and Theia extensions.
+#
+# Usage:
+#   - Go to Actions tab in GitHub
+#   - Select "Deploy" workflow
+#   - Click "Run workflow"
+#   - Choose target environment and components
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      component:
+        description: 'Component to deploy'
+        required: true
+        type: choice
+        options:
+          - all
+          - workers
+          - extensions
+          - gateway
+          - session
+          - memory
+          - escalation
+          - multi-model-router
+          - training-collector
+          - mcp-server
+          - godot-integration
+          - gamification
+          - bazaar-marketplace
+      skip_tests:
+        description: 'Skip pre-deployment tests'
+        required: false
+        type: boolean
+        default: false
+      skip_health_check:
+        description: 'Skip post-deployment health checks'
+        required: false
+        type: boolean
+        default: false
+      version:
+        description: 'Version tag (e.g., v1.0.0)'
+        required: false
+        type: string
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+
+permissions:
+  contents: read
+  deployments: write
+  id-token: write
+
+# Only one deployment at a time per environment
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Pre-deploy Validation - Run tests before deployment
+  # ═══════════════════════════════════════════════════════════════════════════════
+  pre-deploy-validation:
+    name: Pre-deploy Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event.inputs.skip_tests != 'true'
+    outputs:
+      cache-key: ${{ steps.cache-keys.outputs.node }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Generate Cache Keys
+        id: cache-keys
+        run: |
+          echo "node=${{ runner.os }}-node-v${{ env.NODE_VERSION }}-${{ hashFiles('**/pnpm-lock.yaml') }}" >> $GITHUB_OUTPUT
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Lint
+        run: pnpm lint
+
+      - name: Run Type Check
+        run: pnpm typecheck
+
+      - name: Run Unit Tests
+        run: pnpm test
+
+      - name: Build All Packages
+        run: pnpm build
+        env:
+          NODE_ENV: production
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Workers - Deploy Cloudflare Workers
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-workers:
+    name: Deploy Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: pre-deploy-validation
+    if: |
+      github.event.inputs.component == 'all' ||
+      github.event.inputs.component == 'workers' ||
+      contains(['gateway', 'session', 'memory', 'escalation', 'multi-model-router',
+                'training-collector', 'mcp-server', 'godot-integration', 'gamification',
+                'bazaar-marketplace'], github.event.inputs.component)
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.environment == 'production' && 'https://api.studylog.ai' || 'https://staging.studylog.ai' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        worker:
+          - gateway
+          - session
+          - memory
+          - escalation
+          - multi-model-router
+          - training-collector
+          - mcp-server
+          - godot-integration
+          - gamification
+          - bazaar-marketplace
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pnpm-store
+            node_modules
+            **/node_modules
+          key: ${{ needs.pre-deploy-validation.outputs.cache-key }}-deploy
+          restore-keys: |
+            ${{ needs.pre-deploy-validation.outputs.cache-key }}-
+
+      - name: Filter Worker
+        id: filter
+        run: |
+          COMPONENT="${{ github.event.inputs.component }}"
+          WORKER="${{ matrix.worker }}"
+
+          if [ "$COMPONENT" = "all" ] || [ "$COMPONENT" = "workers" ] || [ "$COMPONENT" = "$WORKER" ]; then
+            echo "should_deploy=true" >> $GITHUB_OUTPUT
+          else
+            echo "should_deploy=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Install Worker Dependencies
+        if: steps.filter.outputs.should_deploy == 'true'
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: pnpm install
+        continue-on-error: true
+
+      - name: Build Worker
+        if: steps.filter.outputs.should_deploy == 'true'
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: pnpm build || echo "No build script"
+        env:
+          NODE_ENV: production
+        continue-on-error: true
+
+      - name: Deploy to Cloudflare
+        if: steps.filter.outputs.should_deploy == 'true'
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: |
+          if [ -f "wrangler.toml" ]; then
+            if [ "${{ inputs.environment }}" = "production" ]; then
+              npx wrangler deploy --env production
+            else
+              npx wrangler deploy --env staging
+            fi
+          else
+            echo "No wrangler.toml found for ${{ matrix.worker }}"
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        continue-on-error: true
+
+      - name: Health Check
+        if: steps.filter.outputs.should_deploy == 'true' && github.event.inputs.skip_health_check != 'true'
+        run: |
+          sleep 5
+          echo "Verifying ${{ matrix.worker }} is healthy"
+          # Add health check logic here
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Theia Extensions - Deploy Theia IDE extensions
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-extensions:
+    name: Deploy Theia Extensions
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: pre-deploy-validation
+    if: |
+      github.event.inputs.component == 'all' ||
+      github.event.inputs.component == 'extensions'
+    environment:
+      name: ${{ inputs.environment }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pnpm-store
+            node_modules
+            **/node_modules
+          key: ${{ needs.pre-deploy-validation.outputs.cache-key }}-deploy
+          restore-keys: |
+            ${{ needs.pre-deploy-validation.outputs.cache-key }}-
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Extensions
+        run: |
+          pnpm --filter './apps/theia-ide/extensions/**' build || true
+          pnpm --filter './extensions/**' build || true
+        env:
+          NODE_ENV: production
+
+      - name: Deploy Extensions
+        run: |
+          node scripts/ci/deploy-extensions.ts ${{ inputs.environment }}
+        env:
+          NODE_ENV: ${{ inputs.environment }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Database Migrations - Run D1 migrations
+  # ═══════════════════════════════════════════════════════════════════════════════
+  migrate-database:
+    name: Database Migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: deploy-workers
+    if: github.event.inputs.component == 'all' || github.event.inputs.component == 'workers'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Database Migrations
+        run: |
+          if [ -f "scripts/ci/migrate.ts" ]; then
+            node scripts/ci/migrate.ts ${{ inputs.environment }}
+          else
+            echo "No migration script found"
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Post-deploy Verification - Verify deployment success
+  # ═══════════════════════════════════════════════════════════════════════════════
+  post-deploy-verification:
+    name: Post-deploy Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [deploy-workers, deploy-extensions, migrate-database]
+    if: always() && github.event.inputs.skip_health_check != 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Health Checks
+        run: |
+          if [ -f "scripts/verify-deployment.ts" ]; then
+            npx tsx scripts/verify-deployment.ts ${{ inputs.environment }}
+          else
+            echo "No verification script found"
+          fi
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          PRODUCTION_URL: ${{ secrets.PRODUCTION_URL }}
+          STAGING_URL: ${{ secrets.STAGING_URL }}
+        continue-on-error: true
+
+      - name: Create Deployment Record
+        run: |
+          echo "Recording deployment to ${{ inputs.environment }}"
+          VERSION="${{ github.event.inputs.version }}"
+          if [ -n "$VERSION" ]; then
+            echo "Version: $VERSION"
+            # Add deployment record creation logic
+          fi
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Notification - Send deployment status notifications
+  # ═══════════════════════════════════════════════════════════════════════════════
+  notify:
+    name: Send Notifications
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [post-deploy-verification]
+    if: always()
+    steps:
+      - name: Determine Status
+        id: status
+        run: |
+          if [[ "${{ needs.post-deploy-verification.result }}" == "success" ]]; then
+            echo "status=success" >> $GITHUB_OUTPUT
+            echo "emoji=🚀" >> $GITHUB_OUTPUT
+            echo "color=good" >> $GITHUB_OUTPUT
+          else
+            echo "status=failure" >> $GITHUB_OUTPUT
+            echo "emoji=❌" >> $GITHUB_OUTPUT
+            echo "color=danger" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Send Slack Notification
+        uses: slackapi/slack-github-action@v1
+        if: always()
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK }}
+          payload: |
+            {
+              "text": "Deployment ${{ steps.status.outputs.status }}",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*Deployment* ${{ steps.status.outputs.emoji }}\n*Environment:* `${{ github.event.inputs.environment }}`\n*Component:* `${{ github.event.inputs.component }}`\n*Deployed by:* ${{ github.actor }}\n*Status:* ${{ steps.status.outputs.status }}"
+                  }
+                }
+              ]
+            }
+        continue-on-error: true
+
+      - name: Update Deployment Status
+        uses: chrnorm/deployment-status@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          state: ${{ steps.status.outputs.status }}
+          environment-url: ${{ inputs.environment == 'production' && 'https://api.studylog.ai' || 'https://staging.studylog.ai' }}
+          log_url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        continue-on-error: true

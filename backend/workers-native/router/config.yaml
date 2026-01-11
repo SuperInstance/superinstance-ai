@@ -1,0 +1,164 @@
+# Native Performance Router Configuration
+#
+# This file contains the default configuration for the router.
+# Environment variables can override these values.
+#
+# Author: Team 5 - Optimization Agents (Agent 8: team5-native-router)
+
+server:
+  host: "0.0.0.0"
+  port: 8080
+  read_buffer_size: 4096
+  write_buffer_size: 4096
+  read_timeout: 10
+  write_timeout: 10
+  idle_timeout: 60
+  max_conns_per_ip: 1024
+  max_requests_per_conn: 1000
+  keepalive_period: 60
+  pprof_enabled: false
+
+cache:
+  enabled: true
+  max_size: 10000
+  default_ttl: 5m
+  shards: 256
+
+pool:
+  enabled: true
+  max_conns: 100
+  min_conns: 0
+  idle_timeout: 30s
+  max_lifetime: 5m
+  dial_timeout: 5s
+  keep_alive: 30s
+  health_check_interval: 30s
+
+auth:
+  enabled: false
+  jwt_secret: ""
+  jwt_algorithm: "HS256"
+  skip_paths:
+    - "/health"
+    - "/metrics"
+  required: false
+  token_expiry_hours: 24
+  refresh_expiry_hours: 168
+  issuer: "native-router"
+  audience: ""
+  api_keys: []
+
+rate_limit:
+  enabled: true
+  requests_per_min: 60
+  burst: 10
+  cleanup_interval: 5m
+  skip_paths:
+    - "/health"
+    - "/metrics"
+  whitelist: []
+  blacklist: []
+  headers_enabled: true
+
+metrics:
+  enabled: true
+  path: "/metrics"
+  protected: false
+  namespace: "native_router"
+  subsystem: "http"
+  labels:
+    env: "production"
+
+cors:
+  enabled: true
+  allowed_origins:
+    - "*"
+  allowed_methods:
+    - "GET"
+    - "POST"
+    - "PUT"
+    - "DELETE"
+    - "OPTIONS"
+  allowed_headers:
+    - "Content-Type"
+    - "Authorization"
+    - "X-Requested-With"
+  exposed_headers: []
+  allow_credentials: false
+  max_age: 86400
+
+logging:
+  level: "info"
+  enable_colors: true
+  enable_request: true
+  enable_response: true
+  enable_headers: false
+  enable_body: false
+  max_body_size: 1024
+  output_path: ""
+
+providers:
+  openai:
+    enabled: false
+    base_url: "https://api.openai.com/v1"
+    api_key: ""
+    models:
+      - "gpt-3.5-turbo"
+      - "gpt-4"
+    cost_per_1k: 0.002
+    max_tokens: 128000
+    rate_limit: 10000
+
+  anthropic:
+    enabled: false
+    base_url: "https://api.anthropic.com/v1"
+    api_key: ""
+    models:
+      - "claude-3-haiku-20240307"
+      - "claude-3-sonnet-20240229"
+    cost_per_1k: 0.003
+    max_tokens: 200000
+    rate_limit: 5000
+
+  zhipu:
+    enabled: false
+    base_url: "https://open.bigmodel.cn/api/paas/v4"
+    api_key: ""
+    models:
+      - "glm-4"
+      - "glm-3-turbo"
+    cost_per_1k: 0.0001
+    max_tokens: 128000
+    rate_limit: 1000
+
+  deepseek:
+    enabled: false
+    base_url: "https://api.deepseek.com/v1"
+    api_key: ""
+    models:
+      - "deepseek-chat"
+      - "deepseek-coder"
+    cost_per_1k: 0.000014
+    max_tokens: 128000
+    rate_limit: 500
+
+  cloudflare:
+    enabled: false
+    base_url: "https://api.cloudflare.com/client/v4"
+    api_key: ""
+    models:
+      - "@cf/meta/llama-2-7b-chat-int8"
+    cost_per_1k: 0.0
+    max_tokens: 4096
+    rate_limit: 10000
+
+  local:
+    enabled: true
+    base_url: "http://localhost:11434/v1"
+    api_key: ""
+    models:
+      - "llama2"
+      - "codellama"
+    cost_per_1k: 0.0
+    max_tokens: 8192
+    rate_limit: 1000000

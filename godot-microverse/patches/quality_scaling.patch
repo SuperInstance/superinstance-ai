@@ -1,0 +1,319 @@
+# Quality Scaling Patch
+# Patches Microverse to support dynamic quality scaling and LOD systems
+
+diff --git a/project.godot b/project.godot
+index original..modified
+--- a/project.godot
++++ b/project.godot
+@@ -26,6 +26,10 @@ DialogManager="*res://script/ui/SettingsManager.gd"
+ CharacterManager="*res://script/CharacterManager.gd"
+ APIManager="*res://script/ai/APIManager.gd"
+ GameSaveManager="*res://script/GameSaveManager.gd"
++SIQualityManager="*res://bridge/quality_lod.gd"
++SIBridge="*res://bridge/si_bridge.gd"
++SIAssetStreamer="*res://bridge/asset_streamer.gd"
++SIAgentEnhancer="*res://bridge/agent_enhancer.gd"
+
+ [display]
+
+@@ -97,6 +101,20 @@ environment/defaults/default_clear_color=Color(0, 0, 0, 1)
++
++[rendering]
++
++textures/vram_compression/import_etc2_astc=true
++textures/canvas_textures/default_texture_filter=0
++
++# SuperInstance Quality Defaults (adjusted at runtime)
++renderer/rendering_method="gl_compatibility"
++renderer/rendering_method.mobile="gl_compatibility"
++rendering/quality/filters/msaa=2
++rendering/quality/forward_hdr/enabled=true
++rendering/quality/temporal_dither/enabled=true
++rendering/textures/decals/filter_mode=1
++
++[quality]
++
++# Quality presets for different hardware tiers
++presets/low/shadow_atlas_size=1024
++presets/low/msaa=0
++presets/medium/shadow_atlas_size=2048
++presets/medium/msaa=1
++presets/high/shadow_atlas_size=4096
++presets/high/msaa=2
++presets/ultra/shadow_atlas_size=8192
++presets/ultra/msaa=3
+
+diff --git a/script/CameraController.gd b/script/CameraController.gd
+index original..modified
+--- a/script/CameraController.gd
++++ b/script/CameraController.gd
+@@ -1,5 +1,25 @@
+ extends Camera2D
+
++## SuperInstance Enhanced Camera Controller
++##
++## Adds quality-based LOD and performance optimizations
++
++## LOD distance multipliers
++var _lod_multipliers: Dictionary = {
++	0: 0.5,   # LOW - Render less, cull more
++	1: 1.0,   # MEDIUM - Standard
++	2: 1.5,   # HIGH - Render more
++	3: 2.0    # ULTRA - Maximum detail
++}
++
++## Current quality level
++var _current_quality: int = 1
++
++## Performance monitoring
++var _frame_times: Array = []
++var _last_fps_check: float = 0.0
+
+ # Original variables
+ var target: Node2D = null
+@@ -original_line_count,5 +original_line_count,5 @@
+
+ func _ready():
++	# Connect to quality manager
++	_si_connect_to_quality_manager()
++
+ 	# [Original initialization continues...]
+
+ func _process(delta):
++	# Performance monitoring
++	_si_monitor_performance(delta)
++
+ 	# [Original process code continues...]
+
++## Connect to SuperInstance quality manager
++func _si_connect_to_quality_manager() -> void:
++	var quality_manager = get_node_or_null("/root/SIQualityManager")
++	if quality_manager:
++		if quality_manager.has_signal("quality_changed"):
++			quality_manager.quality_changed.connect(_si_on_quality_changed)
++
++		# Get initial quality
++		if quality_manager.has_method("get_quality"):
++			_current_quality = quality_manager.get_quality()
++
++## Handle quality changes
++func _si_on_quality_changed(new_quality: int) -> void:
++	_current_quality = new_quality
++	_si_update_camera_settings()
++
++## Update camera settings based on quality
++func _si_update_camera_settings() -> void:
++	# Adjust zoom smoothing based on quality
++	var zoom_speed = 0.1 * (1.0 + _current_quality * 0.2)
++
++	# Adjust drag offset based on quality
++	var drag_smoothing = 5.0 * (1.0 + _current_quality * 0.3)
++
++	# Update LOD multiplier for viewport
++	var viewport = get_viewport()
++	if viewport:
++		var multiplier = _lod_multipliers.get(_current_quality, 1.0)
++		# Apply to any LOD-aware rendering
++
++## Monitor performance and suggest quality changes
++func _si_monitor_performance(delta: float) -> void:
++	_frame_times.append(delta)
++
++	var current_time = Time.get_unix_time_from_system()
++	if current_time - _last_fps_check > 1.0:
++		_last_fps_check = current_time
++
++		# Calculate average FPS
++		var total_time = 0.0
++		for frame_time in _frame_times:
++			total_time += frame_time
++
++		var avg_frame_time = total_time / _frame_times.size()
++		var fps = 1.0 / avg_frame_time if avg_frame_time > 0 else 60
++
++		# Suggest quality adjustment if needed
++		_si_suggest_quality_if_needed(fps)
++
++		# Reset samples
++		_frame_times.clear()
++
++## Suggest quality adjustment based on FPS
++func _si_suggest_quality_if_needed(fps: float) -> void:
++	var quality_manager = get_node_or_null("/root/SIQualityManager")
++	if not quality_manager:
++		return
++
++	var target_fps = 60
++	if quality_manager.has_method("get_target_fps"):
++		target_fps = quality_manager.get_target_fps()
++
++	# Suggest lower quality if FPS is too low
++	if fps < target_fps * 0.7 and _current_quality > 0:
++		print("[Camera] Low FPS detected (%.1f), consider lowering quality" % fps)
++
++	# Suggest higher quality if FPS is good
++	elif fps > target_fps * 1.2 and _current_quality < 3:
++		print("[Camera] Good FPS (%.1f), quality could be increased" % fps)
++
++## Get recommended render distance
++func _si_get_render_distance() -> float:
++	var base_distance = 1000.0
++	var multiplier = _lod_multipliers.get(_current_quality, 1.0)
++	return base_distance * multiplier
++
++## [End of SuperInstance additions]
++
+
+diff --git a/script/CharacterController.gd b/script/CharacterController.gd
+index original..modified
+--- a/script/CharacterController.gd
++++ b/script/CharacterController.gd
+@@ -40,6 +40,12 @@ func _ready():
+ 	# [Original initialization continues...]
+
++	# SuperInstance: Quality-based LOD
++	_si_lod_distance = 100.0
++	_si_connect_to_quality_system()
++
+ func _physics_process(delta):
++	# Quality-based distance culling check
++	if not _si_should_process():
++		return
++
+ 	# [Original physics process continues...]
+
++# ==============================================================================
++# SuperInstance: LOD Integration
++# ==============================================================================
++
++var _si_lod_distance: float = 100.0
++var _si_current_quality: int = 1
++var _si_distance_to_camera: float = 0.0
++
++## Connect to quality system
++func _si_connect_to_quality_system() -> void:
++	var quality_manager = get_node_or_null("/root/SIQualityManager")
++	if quality_manager:
++		if quality_manager.has_signal("quality_changed"):
++			quality_manager.quality_changed.connect(_si_on_quality_changed)
++
++		if quality_manager.has_method("get_quality"):
++			_current_quality = quality_manager.get_quality()
++
++## Handle quality changes
++func _si_on_quality_changed(new_quality: int) -> void:
++	_current_quality = new_quality
++	_si_update_lod_settings()
++
++## Update LOD settings based on quality
++func _si_update_lod_settings() -> void:
++	# Higher quality = process from further away
++	var multipliers = [0.5, 1.0, 1.5, 2.0]
++	var multiplier = multipliers[_current_quality]
++	_si_lod_distance = 100.0 * multiplier
++
++## Check if should process based on distance to camera
++func _si_should_process() -> bool:
++	var camera = get_viewport().get_camera_2d()
++	if not camera:
++		return true
++
++	_si_distance_to_camera = global_position.distance_to(camera.global_position)
++
++	# Always process if close
++	if _si_distance_to_camera < _si_lod_distance:
++		return true
++
++	# Reduce update frequency when far
++	var update_chance = 1.0 - (_si_distance_to_camera - _si_lod_distance) / 500.0
++	return randf() < clamp(update_chance, 0.1, 1.0)
++
++## Get current animation LOD level
++func _si_get_animation_lod() -> int:
++	if _si_distance_to_camera < 100:
++		return 0  # Full animation
++	elif _si_distance_to_camera < 300:
++		return 1  # Reduced FPS animation
++	else:
++		return 2  # Idle only
++
++## [End of SuperInstance additions]
++
+
+diff --git a/script/ui/SettingsManager.gd b/script/ui/SettingsManager.gd
+index original..modified
+--- a/script/ui/SettingsManager.gd
++++ b/script/ui/SettingsManager.gd
+@@ -original_line_count,5 +original_line_count,5 @@
+
++# ==============================================================================
++# SuperInstance: Quality Settings Integration
++# ==============================================================================
++
++## Quality level enumeration
++enum SIQualityLevel {
++	LOW,
++	MEDIUM,
++	HIGH,
++	ULTRA
++}
++
++## Current quality level
++var si_quality_level: SIQualityLevel = SIQualityLevel.MEDIUM
++
++## Auto-quality adjustment
++var si_auto_quality: bool = true
++
++## Get quality settings for UI
++func si_get_quality_settings() -> Dictionary:
++	return {
++		"quality_level": si_quality_level,
++		"auto_quality": si_auto_quality,
++		"current_fps": Engine.get_frames_per_second(),
++		"vram_mb": si_get_estimated_vram()
++	}
++
++## Set quality level
++func si_set_quality_level(level: SIQualityLevel) -> void:
++	si_quality_level = level
++
++	var quality_manager = get_node_or_null("/root/SIQualityManager")
++	if quality_manager and quality_manager.has_method("apply_quality_settings"):
++		quality_manager.apply_quality_settings(level)
++
++	settings_changed.emit(si_get_quality_settings())
++
++## Set auto quality adjustment
++func si_set_auto_quality(enabled: bool) -> void:
++	si_auto_quality = enabled
++
++	var quality_manager = get_node_or_null("/root/SIQualityManager")
++	if quality_manager and quality_manager.has_method("set_auto_adjust"):
++		quality_manager.set_auto_adjust(enabled)
++
++## Get estimated VRAM usage
++func si_get_estimated_vram() -> int:
++	var renderer = RenderingServer.get_current_rendering_driver()
++
++	match si_quality_level:
++		SIQualityLevel.LOW:
++			return 500
++		SIQualityLevel.MEDIUM:
++			return 1500
++		SIQualityLevel.HIGH:
++			return 3000
++		SIQualityLevel.ULTRA:
++			return 6000
++
++	return 1500
++
++## Detect recommended quality
++func si_detect_recommended_quality() -> SIQualityLevel:
++	var quality_manager = get_node_or_null("/root/SIQualityManager")
++	if quality_manager and quality_manager.has_method("get_recommended_quality"):
++		return quality_manager.get_recommended_quality()
++
++	return SIQualityLevel.MEDIUM
++
++## [End of SuperInstance additions]
++

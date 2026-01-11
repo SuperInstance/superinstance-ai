@@ -1,0 +1,155 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Memory Worker Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Cloudflare Worker that wraps the memory-system.ts library as a distributed
+# service with D1 persistence and Vectorize integration for semantic search.
+#
+# Features:
+# - 6-tier hierarchical memory (working, short-term, long-term, episodic, semantic, procedural)
+# - Temporal landmark tracking
+# - Memory consolidation (episodic -> semantic/procedural)
+# - Autobiographical narrative generation
+# - Semantic search via Vectorize
+# - Learning insights and analytics
+#
+# Deployment: wrangler publish (from this directory)
+# Secrets: wrangler secret put <KEY> (e.g., OPENAI_API_KEY)
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name = "memory-worker"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# D1 Database - Memory Storage
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores the 6-tier hierarchical memory system:
+# - memories: Episodic memories across all tiers
+# - semantic_memories: Consolidated semantic knowledge
+# - procedural_memories: Consolidated procedural skills
+# - learning_profiles: Student learning state metadata
+# - consolidation_history: Consolidation event tracking
+#
+# Schema: schema.sql
+# Setup: wrangler d1 execute memory-system --file=schema.sql
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[d1_databases]]
+binding = "DB"
+database_name = "memory-system"
+database_id = "your_d1_database_id"  # Update with actual ID from setup
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Vectorize - Semantic Search
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Vector database for semantic memory search.
+# Enables finding similar memories based on meaning, not just keywords.
+#
+# Setup: wrangler vectorize create memory-index --dimension=1536 --metric=cosine
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "memory-index"
+index_id = "your_vectorize_index_id"  # Update with actual ID
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# KV Namespace - Caching (Optional)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Caches frequently accessed data like narrative summaries and learning insights.
+# Optional but recommended for performance.
+#
+# Setup: wrangler kv:namespace create "MEMORY_CACHE"
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "your_kv_namespace_id"  # Update with actual ID
+preview_id = "your_preview_kv_namespace_id"  # Update with actual ID
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Cron Triggers - Scheduled Consolidation
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Schedule automatic memory consolidation tasks.
+# Runs daily at 2 AM UTC to process accumulated memories.
+#
+# Add route handler: router.get('/scheduled/consolidate', ...)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[triggers]
+crons = ["0 2 * * *"]  # Daily at 2 AM UTC
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Environment Variables (Public)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# These are visible in deployment. Use secrets for sensitive values.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[vars]
+# Environment: 'development' or 'production'
+ENVIRONMENT = "development"
+
+# Enable Vectorize integration (set to "true" if configured)
+VECTORIZE_ENABLED = "true"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Secrets (Set via: wrangler secret put <KEY>)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# API keys for embedding generation.
+# Only configure providers you have access to.
+#
+# Commands (run from this directory):
+#   wrangler secret put OPENAI_API_KEY
+#   wrangler secret put ANTHROPIC_API_KEY
+#
+# Example values (paste when prompted):
+#   OPENAI_API_KEY: sk-...
+#   ANTHROPIC_API_KEY: sk-ant-...
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Deployment Notes
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# 1. First-time setup:
+#    - Create D1 database:
+#      wrangler d1 create memory-system
+#      wrangler d1 execute memory-system --file=schema.sql
+#    - Create Vectorize index (optional but recommended):
+#      wrangler vectorize create memory-index --dimension=1536 --metric=cosine
+#    - Create KV namespace (optional):
+#      wrangler kv:namespace create "MEMORY_CACHE"
+#    - Update the IDs above with the output from those commands
+#
+# 2. Set secrets:
+#    - cd backend/workers/memory
+#    - wrangler secret put OPENAI_API_KEY (for embeddings)
+#
+# 3. Deploy:
+#    - wrangler publish
+#
+# 4. Test:
+#    - curl https://memory-worker.your-subdomain.workers.dev/
+#    - Should return: {"status":"healthy","service":"memory-worker",...}
+#
+# 5. API endpoints:
+#    - POST /api/memory/store - Store a memory
+#    - GET /api/memory/:id - Get memory by ID
+#    - GET /api/memory/student/:studentId - Get student memories
+#    - POST /api/memory/consolidate - Trigger consolidation
+#    - GET /api/memory/narrative/:studentId - Get autobiographical narrative
+#    - GET /api/memory/insights/:studentId - Get learning insights
+#    - POST /api/memory/search - Semantic search
+#    - GET /api/memory/landmarks/:studentId - Get temporal landmarks
+#
+# ═══════════════════════════════════════════════════════════════════════════════

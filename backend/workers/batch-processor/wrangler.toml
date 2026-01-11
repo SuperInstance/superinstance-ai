@@ -1,0 +1,142 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Batch Processor Worker Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Intelligent batching of AI requests to minimize API calls and costs.
+# Supports multiple batching strategies:
+# - Time-window batching (50-70% savings)
+# - Similar-task batching (30-50% savings)
+# - Spot GPU batching (80-90% savings)
+# - User-pool batching (40-60% savings)
+#
+# Deployment: wrangler deploy (from this directory)
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name = "batch-processor-worker"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# D1 Database - Batch Queue and Tracking
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores batch queue, batch records, spot GPU queue, and statistics.
+# Schema: schema.sql
+# Setup: Run backend/scripts/setup-d1.sh and update ID below
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[d1_databases]]
+binding = "DB"
+database_name = "batch-processor-db"
+database_id = "your_batch_processor_db_id"  # Update with actual ID from setup-d1.sh
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# KV Namespace - Batch Cache
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Caches frequently accessed batch data and strategy configurations.
+# Setup: Run backend/scripts/setup-kv.sh and update IDs below
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[kv_namespaces]]
+binding = "BATCH_CACHE"
+id = "your_batch_cache_id"  # Update with actual ID from setup-kv.sh
+preview_id = "your_batch_cache_preview_id"  # Update with actual ID
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Scheduled Triggers - Automatic Batch Processing
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Automatically processes pending batches at regular intervals.
+# Adjust cron schedule based on your latency requirements.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[triggers]
+crons = ["* * * * *"]  # Every minute - process ready batches
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Environment Variables (Public)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# These are visible in deployment. Use secrets for sensitive values.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[vars]
+# Environment: development, staging, production
+ENVIRONMENT = "development"
+
+# Logging level: debug, info, warn, error
+LOG_LEVEL = "info"
+
+# Default batch size limit
+MAX_BATCH_SIZE = "100"
+
+# Default maximum wait time for batching (ms)
+DEFAULT_MAX_WAIT = "5000"
+
+# Enable spot GPU processing
+ENABLE_SPOT_GPU = "true"
+
+# Preferred hours for spot GPU processing (comma-separated)
+SPOT_PREFERRED_HOURS = "0,1,2,3,4,5,6,22,23"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Secrets (Set via: wrangler secret put <KEY>)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# API keys and URLs for connected services.
+# Commands (run from this directory):
+#   wrangler secret put MULTI_MODEL_ROUTER_URL
+#   wrangler secret put GPU_ORCHESTRATOR_URL
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# Multi-model router URL for processing batches
+# MULTI_MODEL_ROUTER_URL = "https://your-router.example.com"
+
+# GPU orchestrator URL for spot GPU processing
+# GPU_ORCHESTRATOR_URL = "https://your-gpu.example.com"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Environment Configurations
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[env.production]
+name = "batch-processor-worker"
+routes = [
+  { pattern = "batch.superinstance.ai/*", zone_name = "superinstance.ai" }
+]
+
+[env.staging]
+name = "batch-processor-worker-staging"
+routes = [
+  { pattern = "batch-staging.superinstance.ai/*", zone_name = "superinstance.ai" }
+]
+
+[env.development]
+name = "batch-processor-worker-dev"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Deployment Notes
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# 1. First-time setup:
+#    - Run backend/scripts/setup-d1.sh to create D1 database
+#    - Run backend/scripts/setup-kv.sh to create KV namespace
+#    - Update the IDs above with the output from those scripts
+#    - Run: wrangler d1 execute batch-processor-db --file=schema.sql
+#
+# 2. Set secrets:
+#    - wrangler secret put MULTI_MODEL_ROUTER_URL
+#    - wrangler secret put GPU_ORCHESTRATOR_URL
+#
+# 3. Deploy:
+#    - cd backend/workers/batch-processor
+#    - wrangler deploy
+#
+# 4. Test:
+#    - curl https://batch.superinstance.ai/health
+#
+# ═══════════════════════════════════════════════════════════════════════════════

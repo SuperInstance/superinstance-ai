@@ -1,0 +1,542 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Mobile Build Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Builds mobile applications for iOS and Android platforms.
+# Includes native builds, code signing, and store deployment.
+#
+# Triggers: push to main, pull_request, workflow_dispatch
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Mobile Build
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'release/**'
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Target platform'
+        required: true
+        type: choice
+        options:
+          - all
+          - ios
+          - android
+      build_type:
+        description: 'Build type'
+        required: true
+        type: choice
+        options:
+          - debug
+          - release
+      deploy_store:
+        description: 'Deploy to app store'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+
+permissions:
+  contents: read
+  id-token: write
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Setup - Prepare build environment
+  # ═══════════════════════════════════════════════════════════════════════════════
+  setup:
+    name: Setup Build Environment
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      cache-key: ${{ steps.cache.outputs.key }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Generate Cache Key
+        id: cache
+        run: |
+          KEY="${{ runner.os }}-mobile-${{ hashFiles('**/pnpm-lock.yaml') }}"
+          echo "key=$KEY" >> $GITHUB_OUTPUT
+
+      - name: Determine App Version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./apps/mobile/package.json').version")
+          BUILD_NUMBER=${{ github.run_number }}
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "build_number=$BUILD_NUMBER" >> $GITHUB_OUTPUT
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build Android - Android APK and AAB
+  # ═══════════════════════════════════════════════════════════════════════════════
+  build-android:
+    name: Build Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [setup]
+    if: |
+      github.event.inputs.platform == 'all' ||
+      github.event.inputs.platform == 'android' ||
+      github.event.inputs.platform == ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Dependencies
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Cache Native Build
+        uses: actions/cache@v4
+        with:
+          path: apps/mobile/android/.gradle
+          key: ${{ runner.os }}-native-android-${{ hashFiles('**/pnpm-lock.yaml') }}
+
+      - name: Decode Keystore
+        if: github.event.inputs.build_type == 'release'
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > apps/mobile/android/app/release.keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+
+      - name: Build Android Debug APK
+        if: github.event.inputs.build_type != 'release'
+        working-directory: apps/mobile/android
+        run: |
+          ./gradlew assembleDebug \
+            -PversionCode=${{ needs.setup.outputs.build_number }} \
+            -PversionName=${{ needs.setup.outputs.version }}
+
+      - name: Build Android Release Bundle
+        if: github.event.inputs.build_type == 'release'
+        working-directory: apps/mobile/android
+        run: |
+          ./gradlew bundleRelease \
+            -PversionCode=${{ needs.setup.outputs.build_number }} \
+            -PversionName=${{ needs.setup.outputs.version }}
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Build Android Release APK
+        if: github.event.inputs.build_type == 'release'
+        working-directory: apps/mobile/android
+        run: |
+          ./gradlew assembleRelease \
+            -PversionCode=${{ needs.setup.outputs.build_number }} \
+            -PversionName=${{ needs.setup.outputs.version }}
+
+      - name: Upload Debug APK
+        if: github.event.inputs.build_type != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: apps/mobile/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Upload Release Bundle
+        if: github.event.inputs.build_type == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-bundle
+          path: apps/mobile/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
+
+      - name: Upload Release APK
+        if: github.event.inputs.build_type == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+      - name: Sign APK
+        if: github.event.inputs.build_type == 'release'
+        run: |
+          # Sign the APK
+          apksigner sign --ks apps/mobile/android/app/release.keystore \
+            --ks-key-alias ${{ secrets.ANDROID_KEY_ALIAS }} \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out apps/mobile/android/app/build/outputs/apk/release/signed.apk \
+            apps/mobile/android/app/build/outputs/apk/release/*.apk
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Deploy to Play Store
+        if: |
+          github.event.inputs.build_type == 'release' &&
+          github.event.inputs.deploy_store == 'true'
+        run: |
+          # Deploy to Google Play Console
+          echo "Deploying to Play Store..."
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build iOS - iOS IPA using macOS
+  # ═══════════════════════════════════════════════════════════════════════════════
+  build-ios:
+    name: Build iOS
+    runs-on: macos-latest
+    timeout-minutes: 90
+    needs: [setup]
+    if: |
+      github.event.inputs.platform == 'all' ||
+      github.event.inputs.platform == 'ios' ||
+      github.event.inputs.platform == ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+
+      - name: Install CocoaPods
+        working-directory: apps/mobile/ios
+        run: |
+          gem install cocoapods
+          pod install
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: apps/mobile/ios/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('**/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Import Certificates
+        if: github.event.inputs.build_type == 'release'
+        run: |
+          # Create temporary keychain
+          KEYCHAIN_PATH=~/Library/Keychains/temp.keychain-db
+          security create-keychain -p "${{ secrets.KEYCHAIN_PASSWORD }}" $KEYCHAIN_PATH
+          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
+          security unlock-keychain -p "${{ secrets.KEYCHAIN_PASSWORD }}" $KEYCHAIN_PATH
+
+          # Import certificate
+          CERT_PATH=${{ runner.temp }}/certificate.p12
+          echo "${{ secrets.IOS_CERTIFICATE_BASE64 }}" | base64 -d > $CERT_PATH
+          security import $CERT_PATH -P "${{ secrets.IOS_CERTIFICATE_PASSWORD }}" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
+          security list-keychain -d user -s $KEYCHAIN_PATH
+
+          # Import provisioning profile
+          PROVISION_PATH=${{ runner.temp }}/profile.mobileprovision
+          echo "${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}" | base64 -d > $PROVISION_PATH
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp $PROVISION_PATH ~/Library/MobileDevice/Provisioning\ Profiles/
+
+      - name: Build iOS Debug
+        if: github.event.inputs.build_type != 'release'
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -workspace StudyLog.xcworkspace \
+            -scheme StudyLog \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build iOS Release
+        if: github.event.inputs.build_type == 'release'
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -workspace StudyLog.xcworkspace \
+            -scheme StudyLog \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            -archivePath build/StudyLog.xcarchive \
+            archive \
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER="${{ secrets.IOS_PROVISIONING_PROFILE_SPECIFIER }}" \
+            DEVELOPMENT_TEAM="${{ secrets.IOS_DEVELOPMENT_TEAM }}"
+
+      - name: Export IPA
+        if: github.event.inputs.build_type == 'release'
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath build/StudyLog.xcarchive \
+            -exportPath build/export \
+            -exportOptionsPlist ExportOptions.plist
+
+      - name: Upload iOS Build
+        if: github.event.inputs.build_type == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: apps/mobile/ios/build/export/*.ipa
+          retention-days: 30
+
+      - name: Upload iOS Simulator Build
+        if: github.event.inputs.build_type != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-app
+          path: apps/mobile/ios/build/Build/Products/Debug-iphonesimulator/*.app
+          retention-days: 14
+
+      - name: Deploy to TestFlight
+        if: |
+          github.event.inputs.build_type == 'release' &&
+          github.event.inputs.deploy_store == 'true'
+        run: |
+          # Upload to TestFlight using xcrun
+          xcrun altool --upload-app \
+            --type ios \
+            --file apps/mobile/ios/build/export/*.ipa \
+            --username "${{ secrets.APPLE_ID }}" \
+            --password "${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}"
+        continue-on-error: true
+
+      - name: Cleanup Keychain
+        if: always() && github.event.inputs.build_type == 'release'
+        run: |
+          security delete-keychain ~/Library/Keychains/temp.keychain-db || true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Mobile Tests - Run mobile-specific tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  mobile-tests:
+    name: Mobile Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [setup]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Unit Tests
+        working-directory: apps/mobile
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Run Lint
+        working-directory: apps/mobile
+        run: pnpm lint
+
+      - name: Type Check
+        working-directory: apps/mobile
+        run: pnpm typecheck
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./apps/mobile/coverage/lcov.info
+          flags: mobile
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # E2E Tests - Run mobile E2E tests with Detox
+  # ═══════════════════════════════════════════════════════════════════════════════
+  mobile-e2e:
+    name: Mobile E2E Tests
+    runs-on: macos-latest
+    timeout-minutes: 60
+    needs: [setup, build-android, build-ios]
+    if: github.event.inputs.build_type != 'release'
+    strategy:
+      matrix:
+        platform:
+          - android
+          - ios
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Detox CLI
+        run: npm install -g detox-cli
+
+      - name: Setup Android Emulator
+        if: matrix.platform == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          profile: pixel_6
+          script: cd apps/mobile && detox test --configuration android.emu.debug
+
+      - name: Setup iOS Simulator
+        if: matrix.platform == 'ios'
+        run: |
+          xcrun simctl boot "iPhone 15"
+        continue-on-error: true
+
+      - name: Run iOS E2E Tests
+        if: matrix.platform == 'ios'
+        working-directory: apps/mobile
+        run: |
+          detox test --configuration ios.sim.debug --headless
+        continue-on-error: true
+
+      - name: Upload Test Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts-${{ matrix.platform }}
+          path: |
+            apps/mobile/e2e/artifacts/
+            apps/mobile/artifacts/
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build Summary - Aggregate results
+  # ═══════════════════════════════════════════════════════════════════════════════
+  summary:
+    name: Build Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+      - build-android
+      - build-ios
+      - mobile-tests
+      - mobile-e2e
+    if: always()
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "# Mobile Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Version:** ${{ needs.setup.outputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Build Number:** ${{ needs.setup.outputs.build_number }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Platform | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|----------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Android | ${{ needs.build-android.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| iOS | ${{ needs.build-ios.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Tests | ${{ needs.mobile-tests.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| E2E | ${{ needs.mobile-e2e.result == 'success' && '✅' || '⚠️' }} |" >> $GITHUB_STEP_SUMMARY
+
+      - name: Send Slack Notification
+        if: always() && github.event.inputs.build_type == 'release'
+        uses: slackapi/slack-github-action@v1
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK }}
+          payload: |
+            {
+              "text": "Mobile Build Completed: ${{ needs.setup.outputs.version }}",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*Mobile Build* ${{ needs.build-android.result == 'success' && needs.build-ios.result == 'success' && '✅' || '❌' }}\n*Version:* `${{ needs.setup.outputs.version }}`\n*Build:* ${{ needs.setup.outputs.build_number }}"
+                  }
+                }
+              ]
+            }
+        continue-on-error: true

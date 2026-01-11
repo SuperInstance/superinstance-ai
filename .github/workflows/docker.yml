@@ -1,0 +1,548 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Docker Build Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Builds and pushes Docker images for all services to GitHub Container Registry.
+# Includes multi-platform builds, security scanning, and SBOM generation.
+#
+# Triggers: push to main, pull_request, workflow_dispatch
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Docker Build
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    tags:
+      - 'v*'
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      image:
+        description: 'Specific image to build (empty for all)'
+        required: false
+        type: choice
+        options:
+          - all
+          - router
+          - worker
+          - theia
+          - mobile
+      platform:
+        description: 'Target platform'
+        required: false
+        type: choice
+        options:
+          - all
+          - linux/amd64
+          - linux/arm64
+
+env:
+  NODE_VERSION: '20'
+  REGISTRY: ghcr.io
+  IMAGE_OWNER: superinstance
+
+permissions:
+  contents: read
+  packages: write
+  security-events: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build Router Image - Go native router
+  # ═══════════════════════════════════════════════════════════════════════════════
+  build-router:
+    name: Build Router Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        platform:
+          - linux/amd64
+          - linux/arm64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: ${{ matrix.platform }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/router
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix={{branch}}-
+          labels: |
+            org.opencontainers.image.title=SuperInstance Router
+            org.opencontainers.image.description=Native Go router for SuperInstance.AI platform
+
+      - name: Build and Push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: docker/Dockerfile.router
+          platforms: ${{ matrix.platform }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=router
+          cache-to: type=gha,scope=router,mode=max
+          provenance: true
+          sbom: true
+
+      - name: Scan Image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/router:${{ github.sha }}
+          format: 'sarif'
+          output: 'trivy-router-${{ matrix.platform }}.sarif'
+        continue-on-error: true
+
+      - name: Upload Scan Results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-router-${{ matrix.platform }}.sarif
+          category: trivy-router-${{ matrix.platform }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build Worker Image - Node.js worker template
+  # ═══════════════════════════════════════════════════════════════════════════════
+  build-worker:
+    name: Build Worker Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        platform:
+          - linux/amd64
+          - linux/arm64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: ${{ matrix.platform }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/worker
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix={{branch}}-
+          labels: |
+            org.opencontainers.image.title=SuperInstance Worker
+            org.opencontainers.image.description=Node.js worker template for SuperInstance.AI platform
+
+      - name: Build and Push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: docker/Dockerfile.worker
+          platforms: ${{ matrix.platform }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,scope=worker,mode=max
+          build-args: |
+            NODE_VERSION=${{ env.NODE_VERSION }}
+          provenance: true
+          sbom: true
+
+      - name: Scan Image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/worker:${{ github.sha }}
+          format: 'sarif'
+          output: 'trivy-worker-${{ matrix.platform }}.sarif'
+        continue-on-error: true
+
+      - name: Upload Scan Results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-worker-${{ matrix.platform }}.sarif
+          category: trivy-worker-${{ matrix.platform }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build Theia Image - Theia IDE container
+  # ═══════════════════════════════════════════════════════════════════════════════
+  build-theia:
+    name: Build Theia Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        platform:
+          - linux/amd64
+          - linux/arm64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: ${{ matrix.platform }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: '9'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide
+        run: pnpm install --frozen-lockfile
+
+      - name: Extract Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/theia
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix={{branch}}-
+          labels: |
+            org.opencontainers.image.title=SuperInstance Theia IDE
+            org.opencontainers.image.description=Theia-based AI-native IDE for SuperInstance.AI platform
+
+      - name: Build and Push
+        uses: docker/build-push-action@v5
+        with:
+          context: apps/theia-ide
+          file: docker/Dockerfile.theia
+          platforms: ${{ matrix.platform }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=theia
+          cache-to: type=gha,scope=theia,mode=max
+          build-args: |
+            NODE_VERSION=${{ env.NODE_VERSION }}
+          provenance: true
+          sbom: true
+
+      - name: Scan Image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/theia:${{ github.sha }}
+          format: 'sarif'
+          output: 'trivy-theia-${{ matrix.platform }}.sarif'
+        continue-on-error: true
+
+      - name: Upload Scan Results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-theia-${{ matrix.platform }}.sarif
+          category: trivy-theia-${{ matrix.platform }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build Mobile Image - Mobile development environment
+  # ═══════════════════════════════════════════════════════════════════════════════
+  build-mobile:
+    name: Build Mobile Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        platform:
+          - linux/amd64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: ${{ matrix.platform }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/mobile
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=sha,prefix={{branch}}-
+          labels: |
+            org.opencontainers.image.title=SuperInstance Mobile
+            org.opencontainers.image.description=Mobile development environment for SuperInstance.AI platform
+
+      - name: Build and Push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: docker/Dockerfile.mobile
+          platforms: ${{ matrix.platform }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=mobile
+          cache-to: type=gha,scope=mobile,mode=max
+          provenance: true
+          sbom: true
+
+      - name: Scan Image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/mobile:${{ github.sha }}
+          format: 'sarif'
+          output: 'trivy-mobile-${{ matrix.platform }}.sarif'
+        continue-on-error: true
+
+      - name: Upload Scan Results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-mobile-${{ matrix.platform }}.sarif
+          category: trivy-mobile-${{ matrix.platform }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build Backend Image - Complete backend stack
+  # ═══════════════════════════════════════════════════════════════════════════════
+  build-backend:
+    name: Build Backend Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        platform:
+          - linux/amd64
+          - linux/arm64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: ${{ matrix.platform }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/backend
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix={{branch}}-
+          labels: |
+            org.opencontainers.image.title=SuperInstance Backend
+            org.opencontainers.image.description=Complete backend stack for SuperInstance.AI platform
+
+      - name: Build and Push
+        uses: docker/build-push-action@v5
+        with:
+          context: backend
+          file: docker/Dockerfile.backend
+          platforms: ${{ matrix.platform }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+          provenance: true
+          sbom: true
+
+      - name: Scan Image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/backend:${{ github.sha }}
+          format: 'sarif'
+          output: 'trivy-backend-${{ matrix.platform }}.sarif'
+        continue-on-error: true
+
+      - name: Upload Scan Results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-backend-${{ matrix.platform }}.sarif
+          category: trivy-backend-${{ matrix.platform }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Docker Hub Mirror - Mirror images to Docker Hub
+  # ═══════════════════════════════════════════════════════════════════════════════
+  mirror-dockerhub:
+    name: Mirror to Docker Hub
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Mirror Images
+        run: |
+          for img in router worker theia backend; do
+            docker buildx imagetools create \
+              ghcr.io/${{ env.IMAGE_OWNER }}/$img:latest \
+              --tag docker.io/superinstance/$img:latest
+          done
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Generate SBOM Bundle - Create combined SBOM
+  # ═══════════════════════════════════════════════════════════════════════════════
+  sbom-bundle:
+    name: Generate SBOM Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+      - build-router
+      - build-worker
+      - build-theia
+      - build-backend
+    if: github.event_name != 'pull_request'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download SBOMs
+        run: |
+          mkdir -p sboms
+          # Download SBOMs from previous jobs
+
+      - name: Create Combined SBOM
+        run: |
+          # Merge SBOMs into a single document
+          echo "Creating combined SBOM..."
+
+      - name: Upload SBOM Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-bundle
+          path: sboms/
+          retention-days: 90
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Summary - Build summary
+  # ═══════════════════════════════════════════════════════════════════════════════
+  summary:
+    name: Build Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - build-router
+      - build-worker
+      - build-theia
+      - build-mobile
+      - build-backend
+    if: always()
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "# Docker Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Image | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Router | ${{ needs.build-router.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Worker | ${{ needs.build-worker.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Theia | ${{ needs.build-theia.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Mobile | ${{ needs.build-mobile.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend | ${{ needs.build-backend.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY

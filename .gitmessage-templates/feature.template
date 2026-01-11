@@ -1,0 +1,29 @@
+# Feature Commit Template
+# Use this template for new features and functionality
+#
+# Replace bracketed values with your actual content
+
+feat(<scope>): <imperative description of the change>
+
+# What problem does this solve?
+#
+
+
+# What is the implementation approach?
+#
+
+
+# Are there any side effects or considerations?
+#
+
+
+# Testing notes (if applicable):
+#
+
+
+# References:
+# Closes #<issue>
+# Related: #<issue>
+
+
+# Co-authored-by: Name <email@example.com>

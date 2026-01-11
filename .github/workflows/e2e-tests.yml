@@ -1,0 +1,564 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# E2E Tests Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Runs end-to-end tests using Playwright to verify critical user flows.
+# Tests run against staging environment on PR and production on release.
+#
+# Triggers: push, pull_request, workflow_dispatch, schedule (nightly)
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: E2E Tests
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options:
+          - local
+          - staging
+          - production
+      test_suite:
+        description: 'Test suite to run'
+        required: true
+        type: choice
+        options:
+          - all
+          - smoke
+          - critical
+          - full
+      shard:
+        description: 'Shard number (1-4)'
+        required: false
+        type: string
+  schedule:
+    - cron: '0 2 * * *'  # Daily at 2 AM UTC
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Setup - Install dependencies and build
+  # ═══════════════════════════════════════════════════════════════════════════════
+  setup:
+    name: Setup Test Environment
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      cache-key: ${{ steps.cache.outputs.key }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps
+
+      - name: Cache Playwright
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Build Application
+        run: pnpm build
+        env:
+          NODE_ENV: production
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-artifacts
+          path: |
+            **/dist/
+            **/lib/
+            **/build/
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Start Local Server - For local E2E testing
+  # ═══════════════════════════════════════════════════════════════════════════════
+  start-server:
+    name: Start Test Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [setup]
+    if: github.event.inputs.environment == 'local' || github.event.inputs.environment == ''
+    outputs:
+      url: ${{ steps.server.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Start Server
+        id: server
+        run: |
+          pnpm start &
+          sleep 10
+          echo "url=http://localhost:3000" >> $GITHUB_OUTPUT
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Smoke Tests - Quick sanity checks
+  # ═══════════════════════════════════════════════════════════════════════════════
+  smoke-tests:
+    name: Smoke Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [setup]
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps
+
+      - name: Run Smoke Tests
+        run: pnpm test:e2e:smoke -- --shard=${{ matrix.shard }}/2
+        env:
+          BASE_URL: ${{ github.event.inputs.environment == 'production' && secrets.PRODUCTION_URL || 'http://localhost:3000' }}
+          E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-results-shard-${{ matrix.shard }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
+      - name: Upload Screenshots on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots-shard-${{ matrix.shard }}
+          path: test-results/screenshots/
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Critical Path Tests - Core user flows
+  # ═══════════════════════════════════════════════════════════════════════════════
+  critical-tests:
+    name: Critical Path Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: [setup]
+    if: github.event.inputs.test_suite != 'smoke'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps
+
+      - name: Run Critical Path Tests
+        run: pnpm test:e2e:critical -- --shard=${{ matrix.shard }}/4
+        env:
+          BASE_URL: ${{ github.event.inputs.environment == 'production' && secrets.PRODUCTION_URL || secrets.STAGING_URL || 'http://localhost:3000' }}
+          E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_API_KEY: ${{ secrets.E2E_API_KEY }}
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: critical-test-results-shard-${{ matrix.shard }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
+      - name: Upload Videos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: critical-videos-shard-${{ matrix.shard }}
+          path: test-results/videos/
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Full E2E Suite - Complete test coverage
+  # ═══════════════════════════════════════════════════════════════════════════════
+  full-suite:
+    name: Full E2E Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    needs: [setup]
+    if: github.event_name == 'schedule' || github.event.inputs.test_suite == 'full'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps
+
+      - name: Run Full E2E Suite
+        run: pnpm test:e2e -- --shard=${{ matrix.shard }}/8
+        env:
+          BASE_URL: ${{ secrets.STAGING_URL || 'http://localhost:3000' }}
+          E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_API_KEY: ${{ secrets.E2E_API_KEY }}
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-test-results-shard-${{ matrix.shard }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Visual Regression Tests - Visual consistency checks
+  # ═══════════════════════════════════════════════════════════════════════════════
+  visual-tests:
+    name: Visual Regression Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [setup]
+    if: github.event.inputs.test_suite == 'full' || github.event_name == 'schedule'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps
+
+      - name: Run Visual Tests
+        run: pnpm test:e2e:visual
+        env:
+          BASE_URL: ${{ secrets.STAGING_URL || 'http://localhost:3000' }}
+
+      - name: Upload Visual Diff Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-test-results
+          path: |
+            visual-tests/diff/
+            visual-tests/results/
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Performance Tests - Page load and interaction timing
+  # ═══════════════════════════════════════════════════════════════════════════════
+  performance-tests:
+    name: Performance Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [setup]
+    if: github.event_name == 'schedule' || github.event.inputs.test_suite == 'full'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps
+
+      - name: Run Performance Tests
+        run: pnpm test:e2e:performance
+        env:
+          BASE_URL: ${{ secrets.STAGING_URL || 'http://localhost:3000' }}
+
+      - name: Upload Performance Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-results
+          path: performance-results/
+          retention-days: 30
+
+      - name: Comment Performance on PR
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const results = JSON.parse(fs.readFileSync('performance-results/summary.json', 'utf8'));
+            const comment = `## Performance Results\n\n| Metric | Value | Target | Status |\n|--------|-------|--------|--------|\n${results.metrics.map(m => `| ${m.name} | ${m.value}ms | ${m.target}ms | ${m.passed ? '✅' : '⚠️'} |`).join('\n')}`;
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Accessibility Tests - A11y compliance checks
+  # ═══════════════════════════════════════════════════════════════════════════════
+  accessibility-tests:
+    name: Accessibility Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [setup]
+    if: github.event.inputs.test_suite == 'full' || github.event_name == 'schedule'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps
+
+      - name: Run Accessibility Tests
+        run: pnpm test:e2e:a11y
+        env:
+          BASE_URL: ${{ secrets.STAGING_URL || 'http://localhost:3000' }}
+
+      - name: Upload A11y Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-results
+          path: a11y-results/
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # API Tests - Backend API E2E tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  api-tests:
+    name: API E2E Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [setup]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run API Tests
+        run: pnpm test:e2e:api
+        env:
+          API_BASE_URL: ${{ secrets.STAGING_API_URL || 'http://localhost:8787' }}
+          API_KEY: ${{ secrets.E2E_API_KEY }}
+
+      - name: Upload API Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-results
+          path: api-test-results/
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Results Summary - Aggregate all test results
+  # ═══════════════════════════════════════════════════════════════════════════════
+  results-summary:
+    name: Results Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+      - smoke-tests
+      - critical-tests
+      - visual-tests
+      - performance-tests
+      - accessibility-tests
+      - api-tests
+    if: always()
+    steps:
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*-test-results-*'
+          path: all-results/
+
+      - name: Generate HTML Report
+        run: |
+          pnpm exec playwright merge-reports --reporter=html all-results/
+
+      - name: Upload Combined Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: combined-test-report
+          path: playwright-report/
+          retention-days: 30
+
+      - name: Generate Summary
+        run: |
+          echo "# E2E Test Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Suite | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Smoke Tests | ${{ needs.smoke-tests.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Critical Path | ${{ needs.critical-tests.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Visual Regression | ${{ needs.visual-tests.result == 'success' && '✅ Passed' || '⚠️ Skipped/Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Performance | ${{ needs.performance-tests.result == 'success' && '✅ Passed' || '⚠️ Skipped/Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Accessibility | ${{ needs.accessibility-tests.result == 'success' && '✅ Passed' || '⚠️ Skipped/Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| API Tests | ${{ needs.api-tests.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+
+      - name: Create Issue on Failure
+        if: |
+          needs.smoke-tests.result == 'failure' ||
+          needs.critical-tests.result == 'failure' ||
+          needs.api-tests.result == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `E2E Tests Failed: ${context.sha}`,
+              body: 'E2E tests failed. Please review the test results and take action.',
+              labels: ['e2e', 'bug', 'high-priority']
+            });
+
+      - name: Publish Test Results
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        if: always()
+        with:
+          files: all-results/**/*.json
+          check_name: E2E Test Results
+          comment_mode: off

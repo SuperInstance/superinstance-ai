@@ -1,0 +1,117 @@
+# SConstruct file for Flecs GDExtension
+# Builds the Flecs ECS integration with Godot 4.x
+import os
+import sys
+import platform
+
+# Platform detection
+def get_platform():
+    if sys.platform == "darwin":
+        return "macos"
+    elif sys.platform == "win32":
+        return "windows"
+    else:
+        return "linux"
+
+def get_extension():
+    if get_platform() == "windows":
+        return ".dll"
+    elif get_platform() == "macos":
+        return ".dylib"
+    else:
+        return ".so"
+
+# Paths
+script_dir = Dir('.').abspath
+godot_cpp_path = os.path.join(script_dir, "third_party", "godot-cpp")
+flecs_path = os.path.join(script_dir, "third_party", "flecs")
+
+# Check if godot-cpp exists
+if not os.path.exists(godot_cpp_path):
+    print("ERROR: godot-cpp not found. Run git submodule update --init --recursive")
+    Exit(1)
+
+# Check if flecs exists
+if not os.path.exists(flecs_path):
+    print("ERROR: flecs not found. Run git submodule update --init --recursive")
+    Exit(1)
+
+# Get godot-cpp environment
+godot_cpp_env = SConscript(
+    os.path.join(godot_cpp_path, "SConstruct"),
+    exports={"platform": get_platform()}
+)
+
+# Create a copy of the environment for our build
+env = godot_cpp_env.Clone()
+
+# Flecs-specific compiler flags
+flecs_flags = [
+    "-std=c++17",           # Flecs 4.x requires C++17
+    "-DFLECS_STATIC",       # Use static Flecs library
+    "-DFLECS_ECS_API=",
+]
+
+# Add Flecs include paths
+env.Append(CPPPATH=[
+    os.path.join(flecs_path, "include"),
+    os.path.join(script_dir, "include"),
+])
+
+# Add Flecs compiler flags
+env.Append(CPPFLAGS=flecs_flags)
+
+# Add Flecs library path
+flecs_build_path = os.path.join(flecs_path, "build")
+if os.path.exists(flecs_build_path):
+    if get_platform() == "windows":
+        env.Append(LIBS=[os.path.join(flecs_build_path, "flecs")])
+        env.Append(LIBPATH=[flecs_build_path])
+    elif get_platform() == "macos":
+        env.Append(LIBS=[os.path.join(flecs_build_path, "libflecs.a")])
+    else:
+        env.Append(LIBS=[os.path.join(flecs_build_path, "libflecs.a")])
+else:
+    print(f"WARNING: Flecs build not found at {flecs_build_path}")
+    print("Flecs needs to be built first. See README.md for build instructions.")
+
+# Source files
+sources = [
+    "src/gdextension.cpp",
+    "src/flecs_world.cpp",
+    "src/flecs_components.cpp",
+    "src/flecs_systems.cpp",
+    "src/entity_sync.cpp",
+]
+
+# Shared library target
+target_name = "flecs_godot" + get_extension()
+
+# Output to bin directory
+bin_dir = os.path.join(script_dir, "build")
+
+# Create output directory
+if not os.path.exists(bin_dir):
+    os.makedirs(bin_dir)
+
+library = env.SharedLibrary(
+    target=os.path.join(bin_dir, target_name),
+    source=sources,
+    SHLIBPREFIX="",  # Remove 'lib' prefix for Windows
+)
+
+# Copy to platform-specific subdirectory for Godot
+platform_name = get_platform()
+build_type = "release"  # TODO: detect from command line
+platform_dir = os.path.join(bin_dir, "libflecs_godot.{}.{}.{}".format(
+    platform_name, build_type, get_extension().lstrip('.')
+))
+
+env.Command(platform_dir, library[0], Copy("$TARGET", "$SOURCE"))
+
+# Add alias for building
+Default(library, platform_dir)
+
+# Install target
+env.Alias("install", library)
+env.Alias("install", platform_dir)

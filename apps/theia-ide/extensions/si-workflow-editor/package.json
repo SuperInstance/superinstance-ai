@@ -1,0 +1,37 @@
+{
+  "name": "si-workflow-editor",
+  "version": "0.1.0",
+  "description": "Visual workflow editor for LangGraph-based multi-agent orchestration",
+  "keywords": [
+    "workflow",
+    "langgraph",
+    "multi-agent",
+    "visual-editor"
+  ],
+  "license": "MIT",
+  "author": "SuperInstance.AI",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "theiaExtensions": [
+    {
+      "frontend": "dist/browser/WorkflowEditorFrontendContribution.js"
+    }
+  ],
+  "dependencies": {
+    "@theia/core": "latest",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "reactflow": "^11.11.4"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "watch": "tsc -w -p tsconfig.json"
+  }
+}

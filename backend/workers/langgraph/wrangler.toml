@@ -1,0 +1,23 @@
+name = "langgraph-worker"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+# Bindings
+[[d1_databases]]
+binding = "DB"
+database_name = "langgraph-workflows"
+database_id = "local" # Replace with actual database_id after creation
+
+[[kv_namespaces]]
+binding = "WORKFLOW_CACHE"
+id = "local" # Replace with actual namespace_id after creation
+
+[vars]
+ENVIRONMENT = "development"
+LOG_LEVEL = "info"
+WORKFLOW_TIMEOUT_MS = "300000"
+MAX_WORKFLOW_STEPS = "100"
+
+# Triggers for scheduled tasks
+[triggers]
+crons = ["0 * * * *"] # Hourly workflow cleanup

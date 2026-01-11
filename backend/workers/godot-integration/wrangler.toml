@@ -1,0 +1,85 @@
+# Godot Integration Worker - Cloudflare Workers Configuration
+# Deploy: wrangler publish
+
+name = "godot-integration"
+main = "index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Workers configuration
+[env.production]
+name = "godot-integration-prod"
+routes = [
+  { pattern = "godot-api.superinstance.ai/*", zone_name = "superinstance.ai" }
+]
+
+[env.staging]
+name = "godot-integration-staging"
+routes = [
+  { pattern = "godot-api-staging.superinstance.ai/*", zone_name = "superinstance.ai" }
+]
+
+[env.development]
+name = "godot-integration-dev"
+local = true
+
+# KV Namespaces - For caching and state
+[[kv_namespaces]]
+binding = "GODOT_CACHE"
+id = "your_kv_namespace_id_here"
+preview_id = "your_preview_kv_namespace_id_here"
+
+[[kv_namespaces]]
+binding = "GODOT_STATE"
+id = "your_state_kv_namespace_id_here"
+preview_id = "your_preview_state_kv_namespace_id_here"
+
+# D1 Database - For persistent storage
+[[d1_databases]]
+binding = "DB"
+database_name = "godot_integration_db"
+database_id = "your_d1_database_id_here"
+
+# R2 Storage - For asset storage
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "godot-integration-assets"
+
+# Environment Variables (set via wrangler secret put or dashboard)
+# GODOT_SECRET - Shared secret for Godot connections
+# THEIA_SECRET - Shared secret for Theia connections
+# AI_ROUTER - URL to the AI router service
+
+# Workers AI bindings (optional - for local AI inference)
+# [ai]
+# binding = "AI"
+
+# Scheduled Events (cron triggers)
+# [triggers]
+# crons = ["0 * * * *"]  # Hourly cleanup
+
+# Limits
+[limits]
+cpu_ms = 30000  # 30 seconds
+
+# Build configuration
+[build]
+command = "npm run build"
+watch_dirs = ["src"]
+watch_patterns = ["**/*.ts"]
+
+# Assets configuration
+[assets]
+directory = "./public"
+binding = "ASSETS"
+html_handling = "single-page-app"
+
+# Service bindings (for connecting to other workers)
+# [[routes]]
+# pattern = "/api/generate/*"
+# service = "code-generator-worker"
+
+# Observability
+[observability]
+enabled = true
+head_sampling_rate = 1

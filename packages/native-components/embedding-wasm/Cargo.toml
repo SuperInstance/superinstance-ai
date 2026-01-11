@@ -1,0 +1,98 @@
+[package]
+name = "embedding-wasm"
+version = "0.1.0"
+edition = "2021"
+authors = ["SuperInstance.AI"]
+description = "SIMD-accelerated embedding generation via WebAssembly"
+license = "MIT"
+repository = "https://github.com/SuperInstance/native-components"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["bert", "webgpu"]
+bert = ["candle-transformers"]
+roberta = ["candle-transformers"]
+minilm = ["candle-transformers"]
+webgpu = ["candle-core/webgpu"]
+cpu = ["candle-core/cpu"]
+
+[dependencies]
+# Wasm bindings
+wasm-bindgen = { version = "0.2", features = ["serde-serialize"] }
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde-wasm-bindgen = "0.6"
+
+# Candle ML framework
+candle-core = { version = "0.6", default-features = false }
+candle-transformers = { version = "0.6", default-features = false, optional = true }
+candle-nn = { version = "0.6", default-features = false }
+
+# Tokenization
+tokenizers = { version = "0.20", features = ["wasm"] }
+
+# Async runtime (for Wasm)
+gloo-net = { version = "0.6", features = ["http"] }
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Hashing (for fallback embedding)
+fxhash = "0.2"
+twox-hash = "1.6"
+
+# SIMD utilities
+wide = "0.7"
+
+# Random number generation
+fastrand = "2.1"
+
+# Panic hook for better Wasm errors
+console_error_panic_hook = "0.1"
+
+# For async operations in Wasm
+tokio = { version = "1", features = ["sync"], default-features = false }
+
+[dependencies.web-sys]
+version = "0.3"
+features = [
+  "Request",
+  "RequestInit",
+  "Response",
+  "RequestMode",
+  "Headers",
+  "Window",
+  "Worker",
+  "WorkerOptions",
+  "WorkerType",
+]
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.release.package."*"]
+opt-level = "z"
+
+# Optimize for Wasm size
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+strip = true
+
+[package.metadata.wasm-pack.profile.release.wasm-bindgen]
+debug-js-glue = false
+demangle-name-section = false
+dwarf-debug-info = false

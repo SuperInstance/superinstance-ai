@@ -1,0 +1,23 @@
+{
+  "name": "@superinstance/si-multi-model",
+  "version": "1.0.0",
+  "description": "Multi-model router for SuperInstance.AI - routes to cheapest available LLM with fallbacks",
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/si-multi-model-frontend-module",
+      "backend": "lib/node/si-multi-model-backend-module"
+    }
+  ],
+  "dependencies": {
+    "@theia/core": "^1.44.0",
+    "react": "^18.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "watch": "tsc -b -w"
+  }
+}

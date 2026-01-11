@@ -1,0 +1,25 @@
+{
+  "name": "@superinstance/si-agent-dashboard",
+  "version": "1.0.0",
+  "description": "Agent dashboard for SuperInstance.AI - real-time agent status, model switching, cost tracking",
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/si-agent-dashboard-frontend-module",
+      "backend": "lib/node/si-agent-dashboard-backend-module"
+    }
+  ],
+  "dependencies": {
+    "@theia/core": "^1.44.0",
+    "react": "^18.0.0",
+    "recharts": "^2.8.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/react": "^18.0.0",
+    "typescript": "^5.0.0"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "watch": "tsc -b -w"
+  }
+}

@@ -1,0 +1,165 @@
+# =============================================================================
+# SuperInstance.AI - Redis Cache
+# Dockerfile for Redis with custom configuration for local development
+#
+# This Dockerfile provides Redis for caching sessions, KV data simulation,
+# and temporary storage during development.
+#
+# Build: docker build -f docker/Dockerfile.redis -t superinstance/redis:latest .
+# Run: docker run -p 6379:6379 superinstance/redis:latest
+# =============================================================================
+
+# Use official Redis Alpine image as base
+FROM redis:7-alpine AS base
+
+# Install dependencies for Redis modules
+RUN apk add --no-cache \
+    gcc \
+    g++ \
+    make \
+    linux-headers
+
+# -----------------------------------------------------------------------------
+# Stage 2: With Modules
+# Builds Redis with additional modules
+# -----------------------------------------------------------------------------
+FROM base AS with-modules
+
+# Build RedisJSON module
+RUN mkdir -p /build && cd /build && \
+    git clone --recursive https://github.com/RedisJSON/RedisJSON.git && \
+    cd RedisJSON && \
+    make setup && \
+    make build && \
+    cp src/rejson.so /usr/lib/redis/modules/ && \
+    cd / && rm -rf /build
+
+# Build RedisTimeSeries module
+RUN mkdir -p /build && cd /build && \
+    git clone --recursive https://github.com/RedisTimeSeries/RedisTimeSeries.git && \
+    cd RedisTimeSeries && \
+    git checkout $(git describe --tags --abbrev=0) && \
+    make setup && \
+    make build && \
+    cp src/redistimeseries.so /usr/lib/redis/modules/ && \
+    cd / && rm -rf /build
+
+# Build RedisSearch module
+RUN mkdir -p /build && cd /build && \
+    git clone --recursive https://github.com/RediSearch/RediSearch.git && \
+    cd RediSearch && \
+    git checkout $(git describe --tags --abbrev=0) && \
+    make setup && \
+    make build && \
+    cp/build/redisearch.so /usr/lib/redis/modules/ 2>/dev/null || \
+    cp bin/linux-x64-redis7-*/redisearch.so /usr/lib/redis/modules/ && \
+    cd / && rm -rf /build
+
+# -----------------------------------------------------------------------------
+# Stage 3: Production
+# Minimal production Redis with custom config
+# -----------------------------------------------------------------------------
+FROM redis:7-alpine AS production
+
+# Install additional utilities
+RUN apk add --no-cache \
+    curl \
+    tzdata
+
+# Create redis user and data directory
+RUN addgroup -g 1000 redis && \
+    adduser -D -u 1000 -G redis redis && \
+    mkdir -p /data /var/log/redis && \
+    chown -R redis:redis /data /var/log/redis
+
+# Copy custom Redis configuration
+COPY docker/config/redis.conf /usr/local/etc/redis/redis.conf
+
+# Set ownership
+RUN chown redis:redis /usr/local/etc/redis/redis.conf
+
+# Switch to non-root user
+USER redis
+
+# Expose Redis port
+EXPOSE 6379
+
+# Health check
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+    CMD redis-cli ping || exit 1
+
+# Set data volume
+VOLUME ["/data"]
+
+# Set configuration
+ENV REDIS_CONFIG_FILE=/usr/local/etc/redis/redis.conf
+
+# Start Redis with custom config
+CMD ["redis-server", "/usr/local/etc/redis/redis.conf"]
+
+# -----------------------------------------------------------------------------
+# Stage 4: Development
+# Development Redis with persistence and debugging
+# -----------------------------------------------------------------------------
+FROM redis:7-alpine AS development
+
+# Install development tools
+RUN apk add --no-cache \
+    curl \
+    redis-tools \
+    tzdata \
+    bash
+
+# Copy development configuration
+COPY docker/config/redis-dev.conf /usr/local/etc/redis/redis.conf
+
+# Create data directory
+RUN mkdir -p /data /var/log/redis
+
+# Expose ports
+EXPOSE 6379
+
+# Health check
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+    CMD redis-cli ping || exit 1
+
+# Set data volume
+VOLUME ["/data"]
+
+# Enable AOF persistence for development
+CMD ["redis-server", \
+     "--appendonly", "yes", \
+     "--appendfsync", "everysec", \
+     "--maxmemory", "256mb", \
+     "--maxmemory-policy", "allkeys-lru", \
+     "--save", "60 1000"]
+
+# -----------------------------------------------------------------------------
+# Stage 5: Sentinel (High Availability)
+# Redis Sentinel for high availability setup
+# -----------------------------------------------------------------------------
+FROM redis:7-alpine AS sentinel
+
+# Install dependencies
+RUN apk add --no-cache curl
+
+# Copy Sentinel configuration
+COPY docker/config/redis-sentinel.conf /usr/local/etc/redis/sentinel.conf
+
+# Expose Sentinel port
+EXPOSE 26379
+
+# Health check
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+    CMD redis-cli -p 26379 ping || exit 1
+
+# Start Sentinel
+CMD ["redis-sentinel", "/usr/local/etc/redis/sentinel.conf"]
+
+# =============================================================================
+# Build Targets:
+# - docker build --target production -t superinstance/redis:latest .
+# - docker build --target development -t superinstance/redis:dev .
+# - docker build --target with-modules -t superinstance/redis:modules .
+# - docker build --target sentinel -t superinstance/redis:sentinel .
+# =============================================================================

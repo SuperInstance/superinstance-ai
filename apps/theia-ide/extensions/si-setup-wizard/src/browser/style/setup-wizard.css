@@ -1,0 +1,2704 @@
+/**
+ * SuperInstance.AI - Setup Wizard Styles
+ *
+ * Complete styling for the Setup Wizard extension including all
+ * steps, components, and interactive elements.
+ */
+
+/* ============================================================================
+   Wizard Container
+   ============================================================================ */
+
+.si-setup-wizard {
+  height: 100%;
+  background: var(--theia-editor-background);
+}
+
+.setup-wizard-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.wizard-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.setup-wizard-content {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+/* ============================================================================
+   Progress Bar
+   ============================================================================ */
+
+.wizard-progress {
+  background: var(--theia-toolbar-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+  padding: 16px 24px;
+  flex-shrink: 0;
+}
+
+.progress-bar-container {
+  width: 100%;
+  height: 4px;
+  background: var(--theia-input-background);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--theia-accent-color3), var(--theia-accent-color2));
+  transition: width 0.3s ease;
+}
+
+.progress-steps {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.progress-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  transition: all 0.2s ease;
+}
+
+.progress-step.completed {
+  color: var(--theia-accent-color3);
+}
+
+.progress-step.current {
+  color: var(--theia-ui-font-color1);
+  font-weight: 600;
+}
+
+.step-indicator {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--theia-input-background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.progress-step.completed .step-indicator {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.progress-step.current .step-indicator {
+  background: var(--theia-accent-color2);
+  color: white;
+  box-shadow: 0 0 0 3px rgba(var(--theia-accent-color3-rgb), 0.2);
+}
+
+/* ============================================================================
+   Welcome Step
+   ============================================================================ */
+
+.welcome-step {
+  text-align: center;
+}
+
+.welcome-header {
+  margin-bottom: 40px;
+}
+
+.welcome-icon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 24px;
+  background: linear-gradient(135deg, var(--theia-accent-color3), var(--theia-accent-color2));
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  color: white;
+}
+
+.welcome-header h1 {
+  font-size: 28px;
+  margin: 0 0 8px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.welcome-subtitle {
+  font-size: 16px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.welcome-benefits {
+  margin-bottom: 40px;
+}
+
+.welcome-benefits h2 {
+  font-size: 18px;
+  margin-bottom: 20px;
+  color: var(--theia-ui-font-color1);
+}
+
+.benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.benefit-card {
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  padding: 20px;
+  text-align: left;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.benefit-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.benefit-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: white;
+  margin-bottom: 12px;
+}
+
+.cost-icon {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.speed-icon {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+.privacy-icon {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+}
+
+.reliability-icon {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+}
+
+.benefit-card h3 {
+  font-size: 14px;
+  margin: 0 0 8px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.benefit-card p {
+  font-size: 12px;
+  margin: 0;
+  color: var(--theia-ui-font-color2);
+  line-height: 1.5;
+}
+
+.welcome-services {
+  margin-bottom: 40px;
+}
+
+.welcome-services h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+  color: var(--theia-ui-font-color1);
+}
+
+.services-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.service-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.service-badge {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.service-badge.cloudflare {
+  background: #F48120;
+  color: white;
+}
+
+.service-badge.groq {
+  background: #FF5500;
+  color: white;
+}
+
+.service-badge.deepseek {
+  background: #4E7CFF;
+  color: white;
+}
+
+.service-badge.ollama {
+  background: #000000;
+  color: white;
+}
+
+.service-badge.brave {
+  background: #FB542B;
+  color: white;
+}
+
+.service-badge.wikipedia {
+  background: #000000;
+  color: white;
+}
+
+.service-info {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.service-info strong {
+  font-size: 13px;
+  color: var(--theia-ui-font-color1);
+}
+
+.service-tier {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.welcome-timeline {
+  margin-bottom: 40px;
+}
+
+.welcome-timeline h2 {
+  font-size: 18px;
+  margin-bottom: 20px;
+  color: var(--theia-ui-font-color1);
+}
+
+.timeline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.timeline-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.step-number {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--theia-accent-color3);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.step-content h4 {
+  font-size: 13px;
+  margin: 0 0 4px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.step-content p {
+  font-size: 11px;
+  margin: 0;
+  color: var(--theia-ui-font-color2);
+}
+
+.welcome-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.welcome-footer {
+  padding-top: 24px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.welcome-footer p {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ============================================================================
+   Service Selector
+   ============================================================================ */
+
+.selector-header {
+  margin-bottom: 24px;
+}
+
+.selector-header h1 {
+  font-size: 24px;
+  margin: 0 0 8px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.selector-subtitle {
+  font-size: 14px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.selection-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+.summary-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.summary-count strong {
+  font-size: 20px;
+  color: var(--theia-accent-color3);
+}
+
+.summary-savings {
+  font-size: 14px;
+}
+
+.summary-savings strong {
+  color: #10b981;
+}
+
+.selector-controls {
+  margin-bottom: 24px;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.search-bar > i {
+  color: var(--theia-ui-font-color2);
+  margin-right: 12px;
+}
+
+.search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--theia-input-foreground);
+  outline: none;
+}
+
+.clear-search {
+  background: transparent;
+  border: none;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  padding: 4px;
+}
+
+.clear-search:hover {
+  color: var(--theia-ui-font-color1);
+}
+
+.filter-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+}
+
+.filter-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.filter-tab:hover {
+  background: var(--theia-widget-selectionBorder);
+  color: var(--theia-ui-font-color1);
+}
+
+.filter-tab.active {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.complexity-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-label {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.complexity-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--theia-panel-border);
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-ui-font-color2);
+  font-size: 11px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.complexity-btn:hover {
+  background: var(--theia-button-secondaryHoverBackground);
+}
+
+.complexity-btn.active {
+  background: var(--theia-accent-color3);
+  color: white;
+  border-color: var(--theia-accent-color3);
+}
+
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  color: var(--theia-ui-font-color2);
+}
+
+.empty-state i {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.service-card {
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+}
+
+.service-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.service-card.selected {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.service-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  cursor: pointer;
+}
+
+.service-checkbox {
+  position: relative;
+}
+
+.service-checkbox input[type='checkbox'] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.checkbox-custom {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  transition: all 0.15s ease;
+}
+
+.service-checkbox input:checked + .checkbox-custom {
+  background: var(--theia-accent-color3);
+  border-color: var(--theia-accent-color3);
+  color: white;
+}
+
+.service-icon-small {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 16px;
+}
+
+.service-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.service-name {
+  font-size: 14px;
+  margin: 0 0 4px 0;
+  color: var(--theia-ui-font-color1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.service-description {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.service-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
+
+.category-badge {
+  padding: 2px 6px;
+  background: var(--theia-ui-font-color2);
+  color: var(--theia-ui-font-color1);
+  border-radius: 3px;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.complexity-badge {
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.complexity-badge.low {
+  background: #10b981;
+  color: white;
+}
+
+.complexity-badge.medium {
+  background: #f59e0b;
+  color: white;
+}
+
+.complexity-badge.high {
+  background: #ef4444;
+  color: white;
+}
+
+.expand-btn {
+  background: transparent;
+  border: none;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  padding: 4px;
+}
+
+.service-card-details {
+  padding: 16px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.detail-section {
+  margin-bottom: 16px;
+}
+
+.detail-section:last-child {
+  margin-bottom: 0;
+}
+
+.detail-section h4 {
+  font-size: 12px;
+  margin: 0 0 8px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.detail-section p {
+  font-size: 12px;
+  margin: 0;
+  color: var(--theia-ui-font-color2);
+}
+
+.features-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.features-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  padding: 4px 0;
+}
+
+.features-list li i {
+  color: #10b981;
+}
+
+.models-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.model-tag {
+  padding: 4px 8px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+.model-tag.more {
+  background: var(--theia-ui-font-color2);
+  color: var(--theia-ui-font-color1);
+}
+
+.setup-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.setup-steps li {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  padding: 4px 0;
+}
+
+.more-steps {
+  color: var(--theia-accent-color3);
+  font-style: italic;
+}
+
+.detail-links {
+  margin-top: 16px;
+}
+
+.doc-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--theia-accent-color3);
+  text-decoration: none;
+}
+
+.doc-link:hover {
+  text-decoration: underline;
+}
+
+.recommended-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(var(--theia-accent-color3-rgb), 0.1), rgba(var(--theia-accent-color2-rgb), 0.1));
+  border: 1px solid var(--theia-accent-color3);
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+.banner-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--theia-ui-font-color1);
+}
+
+.banner-content i {
+  font-size: 18px;
+  color: var(--theia-accent-color3);
+}
+
+.selector-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 24px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.nav-spacer {
+  flex: 1;
+}
+
+/* ============================================================================
+   API Key Input
+   ============================================================================ */
+
+.api-keys-header {
+  margin-bottom: 24px;
+}
+
+.api-keys-header h1 {
+  font-size: 24px;
+  margin: 0 0 8px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.api-keys-subtitle {
+  font-size: 14px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.auto-detect-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  background: linear-gradient(135deg, #F48120 0%, #ff9a56 100%);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.auto-detect-banner .banner-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: white;
+}
+
+.auto-detect-banner .banner-content i {
+  font-size: 20px;
+}
+
+.auto-detect-banner .banner-content strong {
+  display: block;
+}
+
+.auto-detect-banner .banner-content p {
+  margin: 4px 0 0 0;
+  opacity: 0.9;
+}
+
+.detected-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--theia-editorInfo-background);
+  border-radius: 6px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.detected-info code {
+  padding: 2px 6px;
+  background: var(--theia-input-background);
+  border-radius: 3px;
+  font-family: var(--theia-font-family);
+}
+
+.detected-project {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.api-keys-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.api-keys-group h3 {
+  font-size: 16px;
+  margin: 0 0 16px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.api-key-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.api-key-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.api-key-meta {
+  flex: 1;
+}
+
+.api-key-meta h4 {
+  font-size: 14px;
+  margin: 0 0 4px 0;
+  color: var(--theia-ui-font-color1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.required-badge {
+  padding: 2px 6px;
+  background: #ef4444;
+  color: white;
+  border-radius: 3px;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.api-key-description {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.api-key-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input-with-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--theia-input-background);
+  border-radius: 6px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.input-with-toggle:focus-within {
+  border-color: var(--theia-accent-color3);
+}
+
+.input-prefix {
+  color: var(--theia-ui-font-color2);
+  margin-right: 8px;
+}
+
+.api-key-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-family: monospace;
+  color: var(--theia-input-foreground);
+  outline: none;
+}
+
+.toggle-visibility {
+  background: transparent;
+  border: none;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  padding: 4px;
+}
+
+.toggle-visibility:hover {
+  color: var(--theia-ui-font-color1);
+}
+
+.test-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.test-btn:hover:not(:disabled) {
+  background: var(--theia-button-secondaryHoverBackground);
+}
+
+.test-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.test-btn.success {
+  border-color: #10b981;
+  color: #10b981;
+}
+
+.test-btn.error {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.test-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.test-result.success {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.test-result.error {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+.result-icon i {
+  font-size: 14px;
+}
+
+.result-message {
+  flex: 1;
+}
+
+.result-latency {
+  font-family: monospace;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.api-key-help {
+  margin-top: 4px;
+}
+
+.help-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--theia-accent-color3);
+  text-decoration: none;
+}
+
+.help-link:hover {
+  text-decoration: underline;
+}
+
+.no-auth-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--theia-editorInfo-background);
+  border-radius: 6px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--theia-ui-font-color1);
+}
+
+.security-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+.security-note i {
+  color: #10b981;
+  font-size: 18px;
+}
+
+.security-content strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--theia-ui-font-color1);
+}
+
+.security-content p {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.api-keys-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 24px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.nav-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.test-all-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ============================================================================
+   Connection Test
+   ============================================================================ */
+
+.test-header {
+  margin-bottom: 24px;
+}
+
+.test-header h1 {
+  font-size: 24px;
+  margin: 0 0 8px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.test-subtitle {
+  font-size: 14px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.test-summary-card {
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.summary-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.summary-header h2 {
+  font-size: 16px;
+  margin: 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.summary-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.summary-status.success {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.summary-status.error {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+.summary-status.partial {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+}
+
+.stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.stat-item.success .stat-icon {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.stat-item.error .stat-icon {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+.stat-item.pending .stat-icon {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.stat-item.latency .stat-icon {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+
+.stat-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--theia-ui-font-color1);
+}
+
+.stat-label {
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+.test-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.progress-bar {
+  flex: 1;
+  height: 8px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+}
+
+.progress-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.progress-fill.success {
+  background: #10b981;
+}
+
+.progress-fill.error {
+  background: #ef4444;
+}
+
+.progress-text {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.test-start-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(var(--theia-accent-color3-rgb), 0.1), rgba(var(--theia-accent-color2-rgb), 0.1));
+  border: 1px solid var(--theia-accent-color3);
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+.test-start-banner .banner-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.test-start-banner .banner-content i {
+  font-size: 24px;
+  color: var(--theia-accent-color3);
+}
+
+.test-start-banner .banner-content strong {
+  display: block;
+  font-size: 14px;
+  color: var(--theia-ui-font-color1);
+}
+
+.test-start-banner .banner-content p {
+  margin: 4px 0 0 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.service-test-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.service-test-row {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  border-left: 4px solid transparent;
+}
+
+.service-test-row.status-success {
+  border-left-color: #10b981;
+}
+
+.service-test-row.status-error {
+  border-left-color: #ef4444;
+}
+
+.service-test-row.status-pending {
+  border-left-color: var(--theia-ui-font-color2);
+}
+
+.service-test-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.service-test-meta {
+  flex: 1;
+}
+
+.service-test-meta h4 {
+  font-size: 14px;
+  margin: 0 0 4px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.service-test-description {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.service-test-status {
+  margin-bottom: 8px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-badge.pending {
+  background: var(--theia-input-background);
+  color: var(--theia-ui-font-color2);
+}
+
+.status-badge.testing {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+
+.status-badge.success {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.status-badge.error {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+.status-badge.no-auth {
+  background: var(--theia-input-background);
+  color: var(--theia-ui-font-color2);
+}
+
+.latency-badge {
+  margin-left: 6px;
+  padding: 2px 6px;
+  background: rgba(59, 130, 246, 0.1);
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: monospace;
+}
+
+.test-error-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: rgba(239, 68, 68, 0.1);
+  border-radius: 4px;
+  font-size: 12px;
+  color: #ef4444;
+}
+
+.test-success-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: rgba(16, 185, 129, 0.1);
+  border-radius: 4px;
+  font-size: 12px;
+  color: #10b981;
+}
+
+.retry-btn {
+  padding: 6px 12px;
+  background: var(--theia-button-secondaryBackground);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.retry-btn:hover:not(:disabled) {
+  background: var(--theia-button-secondaryHoverBackground);
+}
+
+.retry-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.performance-insights {
+  margin-bottom: 24px;
+}
+
+.performance-insights h3 {
+  font-size: 16px;
+  margin: 0 0 16px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.insight-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.insight-card i {
+  font-size: 20px;
+}
+
+.insight-card.excellent i {
+  color: #10b981;
+}
+
+.insight-card.good i {
+  color: #3b82f6;
+}
+
+.insight-card.warning i {
+  color: #f59e0b;
+}
+
+.insight-card.success i {
+  color: #10b981;
+}
+
+.insight-content strong {
+  display: block;
+  font-size: 13px;
+  color: var(--theia-ui-font-color1);
+}
+
+.insight-content p {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+  margin: 4px 0 0 0;
+}
+
+.test-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 24px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+/* ============================================================================
+   Cost Estimator
+   ============================================================================ */
+
+.estimator-header {
+  margin-bottom: 24px;
+}
+
+.estimator-header h1 {
+  font-size: 24px;
+  margin: 0 0 8px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.estimator-subtitle {
+  font-size: 14px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.usage-selector {
+  margin-bottom: 32px;
+}
+
+.usage-selector h3 {
+  font-size: 16px;
+  margin: 0 0 16px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.usage-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.usage-level-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+}
+
+.usage-level-btn:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.usage-level-btn.active {
+  border-color: var(--theia-accent-color3);
+  background: rgba(var(--theia-accent-color3-rgb), 0.1);
+}
+
+.level-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--theia-input-background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--theia-ui-font-color2);
+  font-size: 14px;
+}
+
+.usage-level-btn.active .level-icon {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.level-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.level-info strong {
+  font-size: 13px;
+  color: var(--theia-ui-font-color1);
+}
+
+.level-info span {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.level-requests {
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+.usage-level-btn.custom {
+  border-style: dashed;
+}
+
+.custom-usage-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.custom-usage-input label {
+  font-size: 13px;
+  color: var(--theia-ui-font-color1);
+}
+
+.custom-input {
+  width: 150px;
+  padding: 8px 12px;
+  background: var(--theia-input-background);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--theia-input-foreground);
+}
+
+.savings-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.savings-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.cost-card {
+  padding: 20px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.cost-card.baseline {
+  border: 2px solid #ef4444;
+}
+
+.cost-card.optimized {
+  border: 2px solid #10b981;
+}
+
+.card-header {
+  margin-bottom: 16px;
+}
+
+.card-header h3 {
+  font-size: 14px;
+  margin: 0 0 4px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.card-subtitle {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.cost-amount {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--theia-ui-font-color1);
+}
+
+.cost-period {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--theia-ui-font-color2);
+}
+
+.savings-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.savings-badge {
+  padding: 4px 8px;
+  background: #10b981;
+  color: white;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.annual-savings {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+  border: 1px solid #10b981;
+  border-radius: 12px;
+}
+
+.savings-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #10b981;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: white;
+}
+
+.savings-content h3 {
+  font-size: 14px;
+  margin: 0 0 4px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.savings-amount {
+  font-size: 28px;
+  font-weight: 700;
+  color: #10b981;
+}
+
+.savings-note {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin: 4px 0 0 0;
+}
+
+.free-tier-coverage {
+  padding: 20px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.coverage-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.coverage-header i {
+  color: #10b981;
+  font-size: 18px;
+}
+
+.coverage-header h3 {
+  flex: 1;
+  font-size: 14px;
+  margin: 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.coverage-count {
+  padding: 4px 8px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.coverage-description {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin: 0 0 16px 0;
+}
+
+.covered-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.covered-service {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--theia-input-background);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.free-badge {
+  padding: 2px 6px;
+  background: #10b981;
+  color: white;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.cost-breakdown {
+  margin-bottom: 32px;
+}
+
+.cost-breakdown h3 {
+  font-size: 16px;
+  margin: 0 0 16px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.breakdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 6px;
+}
+
+.breakdown-service {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.service-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.service-details strong {
+  font-size: 13px;
+  color: var(--theia-ui-font-color1);
+}
+
+.service-note {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.cost-free {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.cost-paid {
+  color: var(--theia-ui-font-color1);
+  font-weight: 600;
+}
+
+.breakdown-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.total-amount {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--theia-ui-font-color1);
+}
+
+.cost-chart {
+  margin-bottom: 32px;
+}
+
+.cost-chart h3 {
+  font-size: 16px;
+  margin: 0 0 16px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.chart-container {
+  padding: 20px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+}
+
+.chart-bars {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.chart-bar-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bar-label {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+  text-align: center;
+}
+
+.bar-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 120px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 8px;
+  font-size: 10px;
+  color: white;
+  transition: width 0.3s ease;
+  min-height: 20px;
+}
+
+.bar.baseline {
+  background: #ef4444;
+}
+
+.bar.optimized {
+  background: #10b981;
+}
+
+.bar-value {
+  color: white;
+  font-weight: 600;
+}
+
+.chart-legend {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.legend-color.baseline {
+  background: #ef4444;
+}
+
+.legend-color.optimized {
+  background: #10b981;
+}
+
+.roi-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.roi-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.roi-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--theia-accent-color3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 16px;
+}
+
+.roi-content h4 {
+  font-size: 11px;
+  margin: 0 0 2px 0;
+  color: var(--theia-ui-font-color2);
+}
+
+.roi-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--theia-ui-font-color1);
+}
+
+.roi-note {
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.estimator-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 24px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+/* ============================================================================
+   Completion Step
+   ============================================================================ */
+
+.completion-step {
+  text-align: center;
+}
+
+.completion-header {
+  margin-bottom: 32px;
+}
+
+.success-animation {
+  margin-bottom: 24px;
+}
+
+.success-icon-wrapper {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto;
+  background: linear-gradient(135deg, #10b981, #059669);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  color: white;
+  animation: successPulse 0.6s ease-out;
+}
+
+@keyframes successPulse {
+  0% {
+    transform: scale(0);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.completion-header h1 {
+  font-size: 28px;
+  margin: 0 0 8px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.completion-subtitle {
+  font-size: 16px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.completion-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.summary-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+}
+
+.summary-card.services-count .card-icon {
+  background: var(--theia-accent-color3);
+}
+
+.summary-card.success-rate .card-icon {
+  background: #10b981;
+}
+
+.summary-card.savings .card-icon {
+  background: #f59e0b;
+}
+
+.card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: white;
+}
+
+.card-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.card-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--theia-ui-font-color1);
+}
+
+.card-label {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.configured-services {
+  margin-bottom: 32px;
+}
+
+.configured-services h3 {
+  font-size: 16px;
+  margin: 0 0 16px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.configured-service {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  border-left: 4px solid;
+}
+
+.configured-service.success {
+  border-left-color: #10b981;
+}
+
+.configured-service.warning {
+  border-left-color: #f59e0b;
+}
+
+.configured-service .service-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+}
+
+.service-info {
+  flex: 1;
+  text-align: left;
+}
+
+.service-info strong {
+  display: block;
+  font-size: 13px;
+  color: var(--theia-ui-font-color1);
+}
+
+.service-status {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.service-status-icon {
+  color: #10b981;
+  font-size: 16px;
+}
+
+.config-export {
+  margin-bottom: 32px;
+}
+
+.export-header {
+  margin-bottom: 12px;
+}
+
+.export-header h3 {
+  font-size: 16px;
+  margin: 0 0 4px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.export-subtitle {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.export-options {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.export-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background: var(--theia-button-secondaryBackground);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  color: var(--theia-ui-font-color1);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.export-btn:hover {
+  background: var(--theia-button-secondaryHoverBackground);
+}
+
+.copied-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  padding: 2px 6px;
+  background: #10b981;
+  color: white;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.config-preview {
+  background: var(--theia-editor-background);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.preview-tabs {
+  display: flex;
+  background: var(--theia-toolbar-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.preview-tab {
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.preview-tab.active {
+  color: var(--theia-accent-color3);
+  border-bottom: 2px solid var(--theia-accent-color3);
+}
+
+.config-content {
+  padding: 16px;
+  margin: 0;
+  background: var(--theia-editor-background);
+  border: none;
+  font-family: var(--theia-font-family);
+  font-size: 12px;
+  color: var(--theia-ui-font-color1);
+  overflow-x: auto;
+  max-height: 200px;
+}
+
+.next-steps {
+  margin-bottom: 32px;
+}
+
+.next-steps h3 {
+  font-size: 16px;
+  margin: 0 0 16px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.step-item {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  text-align: left;
+}
+
+.step-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--theia-accent-color3);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.step-content h4 {
+  font-size: 14px;
+  margin: 0 0 4px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.step-content p {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+}
+
+.step-content code {
+  padding: 2px 6px;
+  background: var(--theia-input-background);
+  border-radius: 3px;
+  font-family: var(--theia-font-family);
+  font-size: 11px;
+}
+
+.completion-resources {
+  margin-bottom: 32px;
+}
+
+.completion-resources h3 {
+  font-size: 16px;
+  margin: 0 0 16px 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.resources-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.resource-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.15s ease;
+}
+
+.resource-card:hover {
+  background: var(--theia-widget-selectionBorder);
+  transform: translateY(-2px);
+}
+
+.resource-card i {
+  font-size: 20px;
+  color: var(--theia-accent-color3);
+}
+
+.resource-card strong {
+  display: block;
+  font-size: 13px;
+  color: var(--theia-ui-font-color1);
+}
+
+.resource-card span {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.completion-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.finish-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 32px;
+  font-size: 16px;
+}
+
+.secondary-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.completion-footer {
+  padding-top: 24px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.completion-footer p {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ============================================================================
+   Button Styles (shared)
+   ============================================================================ */
+
+.si-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.si-button.primary {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.si-button.primary:hover {
+  background: var(--theia-accent-color2);
+}
+
+.si-button.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.si-button.secondary {
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  border: 1px solid var(--theia-panel-border);
+}
+
+.si-button.secondary:hover {
+  background: var(--theia-button-secondaryHoverBackground);
+}
+
+.si-button.text {
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+}
+
+.si-button.text:hover {
+  color: var(--theia-ui-font-color1);
+}
+
+.si-button.large {
+  padding: 12px 24px;
+  font-size: 14px;
+}
+
+.si-button.small {
+  padding: 6px 12px;
+  font-size: 11px;
+}
+
+.si-button i {
+  font-size: 14px;
+}
+
+/* ============================================================================
+   Utility Classes
+   ============================================================================ */
+
+.text-success {
+  color: #10b981;
+}
+
+.text-warning {
+  color: #f59e0b;
+}
+
+.text-error {
+  color: #ef4444;
+}
+
+.text-muted {
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Dialog/Modal Styles
+   ============================================================================ */
+
+.si-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.si-dialog {
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 500px;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.si-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.si-dialog-header h3 {
+  font-size: 16px;
+  margin: 0;
+  color: var(--theia-ui-font-color1);
+}
+
+.si-dialog-close {
+  background: transparent;
+  border: none;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  padding: 4px;
+}
+
+.si-dialog-close:hover {
+  color: var(--theia-ui-font-color1);
+}
+
+.si-dialog-body {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.si-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.si-form-field {
+  margin-bottom: 16px;
+}
+
+.si-form-field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: var(--theia-ui-font-color1);
+}
+
+.si-form-field .required {
+  color: #ef4444;
+}
+
+.si-form-input,
+.si-form-select {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--theia-input-background);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--theia-input-foreground);
+}
+
+.si-form-input:focus,
+.si-form-select:focus {
+  outline: none;
+  border-color: var(--theia-accent-color3);
+}
+
+.si-form-select {
+  cursor: pointer;
+}
+
+/* ============================================================================
+   Responsive Design
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  .setup-wizard-content {
+    padding: 20px 16px;
+  }
+
+  .benefits-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .services-list {
+    grid-template-columns: 1fr;
+  }
+
+  .timeline {
+    flex-direction: column;
+  }
+
+  .service-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .usage-levels {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .savings-comparison {
+    grid-template-columns: 1fr;
+  }
+
+  .completion-summary {
+    grid-template-columns: 1fr;
+  }
+}

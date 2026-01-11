@@ -1,0 +1,933 @@
+openapi: 3.0.3
+info:
+  title: Asset Audio Worker API
+  description: |
+    Audio generation and processing services with multiple TTS/STT providers
+    and NVIDIA ACE integration for lip sync data generation.
+  version: 1.0.0
+  contact:
+    name: SuperInstance.AI
+    url: https://superinstance.ai
+
+servers:
+  - url: https://api.superinstance.ai
+    description: Production server
+
+tags:
+  - name: Health
+    description: Health check endpoints
+  - name: TTS
+    description: Text-to-Speech endpoints
+  - name: STT
+    description: Speech-to-Text endpoints
+  - name: LipSync
+    description: Lip sync data generation
+  - name: Voices
+    description: Voice profile management
+  - name: Cache
+    description: Audio cache management
+  - name: Tiers
+    description: Subscription tier management
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Returns service health and provider status
+      operationId: healthCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/v1/tts:
+    post:
+      summary: Generate speech from text
+      description: Convert text to audio using available TTS providers
+      operationId: textToSpeech
+      tags:
+        - TTS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TTSRequest'
+      responses:
+        '200':
+          description: Audio data
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+          headers:
+            X-Cache:
+              schema:
+                type: string
+                enum: [HIT, MISS]
+            X-Provider:
+              schema:
+                type: string
+            X-Duration:
+              schema:
+                type: number
+        '400':
+          description: Invalid request
+      security:
+        - bearerAuth: []
+
+  /api/v1/batch-tts:
+    post:
+      summary: Batch TTS generation
+      description: Generate multiple TTS requests in one call
+      operationId: batchTTS
+      tags:
+        - TTS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchTTSRequest'
+      responses:
+        '200':
+          description: Batch results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchTTSResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/stt:
+    post:
+      summary: Transcribe audio to text
+      description: Convert audio to text using Whisper
+      operationId: speechToText
+      tags:
+        - STT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/STTRequest'
+      responses:
+        '200':
+          description: Transcription result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/STTResponse'
+        '400':
+          description: Invalid audio data
+      security:
+        - bearerAuth: []
+
+  /api/v1/batch-stt:
+    post:
+      summary: Batch STT transcription
+      description: Transcribe multiple audio files
+      operationId: batchSTT
+      tags:
+        - STT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchSTTRequest'
+      responses:
+        '200':
+          description: Batch results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchSTTResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/lip-sync:
+    post:
+      summary: Generate lip sync data
+      description: Generate blend shapes and visemes for audio
+      operationId: lipSync
+      tags:
+        - LipSync
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LipSyncRequest'
+      responses:
+        '200':
+          description: Lip sync data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LipSyncResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/godot/blendshapes:
+    post:
+      summary: Get Godot blend shapes
+      description: Generate blend shapes formatted for Godot
+      operationId: godotBlendShapes
+      tags:
+        - LipSync
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LipSyncRequest'
+      responses:
+        '200':
+          description: Godot-formatted blend shapes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GodotBlendShapesResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/voices:
+    get:
+      summary: List available voices
+      description: Get all available voice profiles
+      operationId: listVoices
+      tags:
+        - Voices
+      responses:
+        '200':
+          description: List of voices
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoicesResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/cache/stats:
+    get:
+      summary: Get cache statistics
+      description: Get audio cache statistics
+      operationId: cacheStats
+      tags:
+        - Cache
+      responses:
+        '200':
+          description: Cache statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CacheStatsResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/cache/clear:
+    delete:
+      summary: Clear cache
+      description: Clear the audio cache
+      operationId: clearCache
+      tags:
+        - Cache
+      responses:
+        '200':
+          description: Cache cleared
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CacheClearResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/tiers:
+    get:
+      summary: Get subscription tiers
+      description: Get all available subscription tiers
+      operationId: getTiers
+      tags:
+        - Tiers
+      responses:
+        '200':
+          description: Tier definitions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TiersResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/tiers/tts:
+    post:
+      summary: Route TTS by tier
+      description: Route TTS request based on user subscription tier
+      operationId: tiersTTS
+      tags:
+        - Tiers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TiersTTSRequest'
+      responses:
+        '200':
+          description: Routing decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TiersTTSResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/tiers/stt:
+    post:
+      summary: Route STT by tier
+      description: Route STT request based on user subscription tier
+      operationId: tiersSTT
+      tags:
+        - Tiers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TiersSTTRequest'
+      responses:
+        '200':
+          description: Routing decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TiersSTTResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/tiers/usage:
+    post:
+      summary: Get user usage
+      description: Get usage statistics for a user
+      operationId: getUsage
+      tags:
+        - Tiers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsageRequest'
+      responses:
+        '200':
+          description: Usage statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageResponse'
+      security:
+        - bearerAuth: []
+
+  /api/v1/riva/tts:
+    post:
+      summary: NVIDIA Riva TTS
+      description: Generate speech using NVIDIA Riva
+      operationId: rivaTTS
+      tags:
+        - TTS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RivaTTSRequest'
+      responses:
+        '200':
+          description: Audio data
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        '503':
+          description: Riva client not configured
+      security:
+        - bearerAuth: []
+
+  /api/v1/riva/stt:
+    post:
+      summary: NVIDIA Riva STT
+      description: Transcribe using NVIDIA Riva
+      operationId: rivaSTT
+      tags:
+        - STT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RivaSTTRequest'
+      responses:
+        '200':
+          description: Transcription result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RivaSTTResponse'
+        '503':
+          description: Riva client not configured
+      security:
+        - bearerAuth: []
+
+  /api/v1/riva/languages:
+    get:
+      summary: Riva supported languages
+      description: Get supported languages and pricing
+      operationId: rivaLanguages
+      tags:
+        - TTS
+        - STT
+      responses:
+        '200':
+          description: Language support
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RivaLanguagesResponse'
+        '503':
+          description: Riva client not configured
+      security:
+        - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        providers:
+          type: object
+          properties:
+            elevenlabs:
+              type: boolean
+            coqui:
+              type: boolean
+            nvidia_ace:
+              type: boolean
+            nvidia_riva:
+              type: boolean
+            whisper:
+              type: boolean
+        cache:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            stats:
+              $ref: '#/components/schemas/CacheStats'
+
+    TTSRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+        voice_profile:
+          oneOf:
+            - type: string
+            - type: object
+              properties:
+                voice_id:
+                  type: string
+        quality:
+          type: string
+          enum: [low, medium, high, ultra]
+        format:
+          type: string
+          enum: [mp3, wav, pcm]
+        speed:
+          type: number
+        pitch:
+          type: number
+        enable_timestamps:
+          type: boolean
+        return_as_base64:
+          type: boolean
+
+    STTRequest:
+      type: object
+      required:
+        - audio
+      properties:
+        audio:
+          oneOf:
+            - type: string
+              format: base64
+            - type: string
+              format: binary
+        language:
+          type: string
+        provider:
+          type: string
+          enum: [whisper_openai, whisper_local, nvidia_riva]
+        enable_timestamps:
+          type: boolean
+        enable_word_confidence:
+          type: boolean
+        enable_diarization:
+          type: boolean
+        vocabulary:
+          type: array
+          items:
+            type: string
+        prompt_hint:
+          type: string
+
+    STTResponse:
+      type: object
+      properties:
+        text:
+          type: string
+        language:
+          type: string
+        duration_seconds:
+          type: number
+        segments:
+          type: array
+          items:
+            type: object
+            properties:
+              start:
+                type: number
+              end:
+                type: number
+              text:
+                type: string
+              confidence:
+                type: number
+        metadata:
+          type: object
+          properties:
+            provider:
+              type: string
+            estimated_cost_usd:
+              type: number
+
+    LipSyncRequest:
+      type: object
+      required:
+        - audio
+      properties:
+        audio:
+          oneOf:
+            - type: string
+              format: base64
+            - type: string
+              format: binary
+        generate_blendshapes:
+          type: boolean
+        generate_visemes:
+          type: boolean
+        fps:
+          type: integer
+          default: 30
+
+    LipSyncResponse:
+      type: object
+      properties:
+        visemes:
+          type: array
+          items:
+            type: object
+            properties:
+              time:
+                type: number
+              viseme:
+                type: string
+              weight:
+                type: number
+        blendshapes:
+          type: array
+          items:
+            type: object
+            properties:
+              time:
+                type: number
+              shapes:
+                type: object
+        metadata:
+          type: object
+          properties:
+            duration_seconds:
+              type: number
+            fps:
+              type: integer
+            blendshape_count:
+              type: integer
+            viseme_count:
+              type: integer
+            provider:
+              type: string
+            processing_time_ms:
+              type: integer
+
+    BatchTTSRequest:
+      type: object
+      required:
+        - requests
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/TTSRequest'
+
+    BatchTTSResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/BatchTTSResult'
+              - $ref: '#/components/schemas/ErrorResponse'
+        total_duration:
+          type: number
+        total_cost_usd:
+          type: number
+        processing_time_ms:
+          type: integer
+
+    BatchTTSResult:
+      type: object
+      properties:
+        audio:
+          type: string
+          format: binary
+        duration_seconds:
+          type: number
+
+    BatchSTTRequest:
+      type: object
+      required:
+        - requests
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/STTRequest'
+
+    BatchSTTResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/STTResponse'
+              - $ref: '#/components/schemas/ErrorResponse'
+        total_duration:
+          type: number
+        total_cost_usd:
+          type: number
+        processing_time_ms:
+          type: integer
+
+    VoicesResponse:
+      type: object
+      properties:
+        voices:
+          type: array
+          items:
+            type: object
+            properties:
+              voice_id:
+                type: string
+              name:
+                type: string
+              category:
+                type: string
+              provider:
+                type: string
+                enum: [elevenlabs, coqui, nvidia]
+              language:
+                type: string
+              gender:
+                type: string
+              description:
+                type: string
+
+    CacheStats:
+      type: object
+      properties:
+        hits:
+          type: integer
+        misses:
+          type: integer
+        hit_rate:
+          type: number
+        size_bytes:
+          type: integer
+        entry_count:
+          type: integer
+
+    CacheStatsResponse:
+      type: object
+      properties:
+        $ref: '#/components/schemas/CacheStats'
+
+    CacheClearResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+
+    TierCapabilities:
+      type: object
+      properties:
+        tts_providers:
+          type: array
+          items:
+            type: string
+        stt_providers:
+          type: array
+          items:
+            type: string
+        monthly_quota:
+          type: object
+          properties:
+            tts_characters:
+              type: integer
+            stt_minutes:
+              type: integer
+        quality_max:
+          type: string
+          enum: [low, medium, high, ultra]
+
+    TiersResponse:
+      type: object
+      properties:
+        tiers:
+          type: object
+          properties:
+            free:
+              $ref: '#/components/schemas/TierCapabilities'
+            basic:
+              $ref: '#/components/schemas/TierCapabilities'
+            premium:
+              $ref: '#/components/schemas/TierCapabilities'
+            enterprise:
+              $ref: '#/components/schemas/TierCapabilities'
+
+    TiersTTSRequest:
+      type: object
+      required:
+        - user_id
+        - request
+      properties:
+        user_id:
+          type: string
+        request:
+          $ref: '#/components/schemas/TTSRequest'
+
+    TiersTTSResponse:
+      type: object
+      properties:
+        providers:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+        estimated_cost:
+          type: number
+
+    TiersSTTRequest:
+      type: object
+      required:
+        - user_id
+        - request
+      properties:
+        user_id:
+          type: string
+        request:
+          $ref: '#/components/schemas/STTRequest'
+
+    TiersSTTResponse:
+      type: object
+      properties:
+        providers:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+        estimated_cost:
+          type: number
+
+    UsageRequest:
+      type: object
+      required:
+        - user_id
+      properties:
+        user_id:
+          type: string
+
+    UsageResponse:
+      type: object
+      properties:
+        tier:
+          type: string
+          enum: [free, basic, premium, enterprise]
+        capabilities:
+          $ref: '#/components/schemas/TierCapabilities'
+        usage:
+          type: object
+          properties:
+            tts_characters_used:
+              type: integer
+            stt_minutes_used:
+              type: integer
+            period_start:
+              type: integer
+        remaining:
+          type: object
+          nullable: true
+          properties:
+            tts_characters:
+              type: integer
+            stt_minutes:
+              type: integer
+
+    RivaTTSRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+        voice_profile:
+          type: string
+        language:
+          type: string
+          default: en-US
+        user_id:
+          type: string
+
+    RivaSTTRequest:
+      type: object
+      required:
+        - audio
+      properties:
+        audio:
+          oneOf:
+            - type: string
+              format: base64
+            - type: string
+              format: binary
+        language:
+          type: string
+        user_id:
+          type: string
+
+    RivaSTTResponse:
+      type: object
+      properties:
+        text:
+          type: string
+        language:
+          type: string
+        duration_seconds:
+          type: number
+        metadata:
+          type: object
+          properties:
+            estimated_cost_usd:
+              type: number
+
+    RivaLanguagesResponse:
+      type: object
+      properties:
+        languages:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              name:
+                type: string
+              tts:
+                type: boolean
+              stt:
+                type: boolean
+        voices:
+          type: array
+          items:
+            $ref: '#/components/schemas/VoiceProfile'
+        costs:
+          type: object
+          properties:
+            gpu_subscription_annual:
+              type: number
+            tts_per_character:
+              type: number
+            stt_per_minute:
+              type: number
+
+    VoiceProfile:
+      type: object
+      properties:
+        voice_id:
+          type: string
+        name:
+          type: string
+        language:
+          type: string
+        gender:
+          type: string
+
+    GodotBlendShapesResponse:
+      type: object
+      properties:
+        frames:
+          type: array
+          items:
+            type: object
+            properties:
+              time:
+                type: number
+              blend_shapes:
+                type: object
+                additionalProperties:
+                  type: number
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string

@@ -1,0 +1,66 @@
+{
+  "name": "si-agent-director",
+  "version": "0.1.0",
+  "description": "SuperInstance.AI Agent Director - Visual multi-agent orchestration with drag-and-drop workflow building for Theia IDE",
+  "keywords": [
+    "theia-extension",
+    "agent-orchestration",
+    "multi-agent",
+    "workflow-builder",
+    "visual-programming",
+    "ai-agents",
+    "biological-agents"
+  ],
+  "license": "MIT",
+  "author": "SuperInstance.AI",
+  "homepage": "https://superinstance.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/cognitivemill"
+  },
+  "bugs": {
+    "url": "https://github.com/SuperInstance/cognitivemill/issues"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "main": "lib/node/agent-director-backend-module",
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/agent-director-frontend-module",
+      "backend": "lib/node/agent-director-backend-module"
+    }
+  ],
+  "dependencies": {
+    "@theia/core": "^1.54.0",
+    "@theia/editor": "^1.54.0",
+    "@theia/output": "^1.54.0",
+    "@theia/monaco": "^1.54.0",
+    "@theia/variable-resolver": "^1.54.0",
+    "inversify": "^6.0.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@theia/cli": "^1.54.0",
+    "@types/node": "^20.10.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "rimraf": "^5.0.0",
+    "typescript": "^5.3.0"
+  },
+  "scripts": {
+    "build": "theiaext build",
+    "clean": "rimraf lib",
+    "compile": "tsc",
+    "watch": "tsc -w"
+  },
+  "theia": {
+    "frontend": {
+      "config": {
+        "priority": 2000
+      }
+    }
+  }
+}

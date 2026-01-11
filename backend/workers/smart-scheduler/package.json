@@ -1,0 +1,72 @@
+{
+  "name": "@smartinstance/smart-scheduler",
+  "version": "1.0.0",
+  "description": "Intelligent task routing and batch processing for AI provider cost optimization",
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "pnpm build && wrangler deploy",
+    "deploy:dev": "wrangler deploy --env dev",
+    "deploy:staging": "wrangler deploy --env staging",
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint src --ext .ts",
+    "lint:fix": "eslint src --ext .ts --fix",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\"",
+    "db:migrate": "wrangler d1 execute smart-scheduler-db --file=./schema.sql",
+    "db:migrate:dev": "wrangler d1 execute smart-scheduler-db-dev --file=./schema.sql --env dev",
+    "db:query": "wrangler d1 execute smart-scheduler-db --command",
+    "db:query:dev": "wrangler d1 execute smart-scheduler-db-dev --command --env dev",
+    "clean": "rm -rf dist",
+    "prebuild": "pnpm clean"
+  },
+  "dependencies": {
+    "itty-router": "^5.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241127.0",
+    "@types/node": "^22.10.2",
+    "@typescript-eslint/eslint-plugin": "^8.18.2",
+    "@typescript-eslint/parser": "^8.18.2",
+    "@vitest/coverage-v8": "^2.1.8",
+    "eslint": "^9.17.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.2.1",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "wrangler": "^3.94.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "keywords": [
+    "cloudflare",
+    "workers",
+    "ai",
+    "scheduler",
+    "batching",
+    "cost-optimization",
+    "task-routing",
+    "serverless"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/smart-scheduler"
+  },
+  "bugs": {
+    "url": "https://github.com/SuperInstance/smart-scheduler/issues"
+  },
+  "homepage": "https://github.com/SuperInstance/smart-scheduler#readme"
+}

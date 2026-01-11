@@ -1,0 +1,33 @@
+{
+  "name": "@superinstance/e2e-tests",
+  "version": "0.1.0",
+  "description": "Playwright E2E test suite for SuperInstance.AI platform",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "test:ui": "playwright test --ui",
+    "test:chromium": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:webkit": "playwright test --project=webkit",
+    "test:mobile": "playwright test --project=mobile",
+    "test:visual": "playwright test --grep @visual",
+    "test:accessibility": "playwright test --grep @a11y",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "report": "playwright show-report",
+    "install:browsers": "playwright install chromium firefox webkit",
+    "install:with-deps": "playwright install --with-deps"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "@types/node": "^20.14.0",
+    "axe-playwright": "^2.0.0",
+    "msw": "^2.3.0",
+    "typescript": "^5.5.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

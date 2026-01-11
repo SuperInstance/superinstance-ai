@@ -1,0 +1,411 @@
+# =============================================================================
+# SuperInstance.AI - Docker Compose Production Configuration
+# Production Stack Optimizations
+#
+# This docker-compose file extends the base configuration with production
+# optimizations including resource limits, restart policies, and security.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# =============================================================================
+
+version: '3.9'
+
+services:
+  # =============================================================================
+  # Go Native Router - Production configuration
+  # =============================================================================
+  router:
+    image: superinstance/router:production
+    build:
+      target: distroless
+    environment:
+      - ROUTER_LOG_LEVEL=${LOG_LEVEL:-warn}
+      - ROUTER_METRICS_PROTECTED=true
+      - ROUTER_RATE_LIMIT_ENABLED=true
+      - ROUTER_RATE_LIMIT_RPM=${RATE_LIMIT_RPM:-1000}
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 128M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Session Worker - Production configuration
+  # =============================================================================
+  session-worker:
+    image: superinstance/session-worker:production
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+      - WORKER_POOL_SIZE=${WORKER_POOL_SIZE:-4}
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 64M
+      mode: replicated
+      replicas: ${SESSION_WORKER_REPLICAS:-2}
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Escalation Worker - Production configuration
+  # =============================================================================
+  escalation-worker:
+    image: superinstance/escalation-worker:production
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 64M
+      mode: replicated
+      replicas: ${ESCALATION_WORKER_REPLICAS:-2}
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Memory Worker - Production configuration
+  # =============================================================================
+  memory-worker:
+    image: superinstance/memory-worker:production
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+      - MEMORY_CONSOLIDATION_INTERVAL=${MEMORY_CONSOLIDATION_INTERVAL:-3600000}
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 128M
+      mode: replicated
+      replicas: ${MEMORY_WORKER_REPLICAS:-2}
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Training Collector - Production configuration
+  # =============================================================================
+  training-collector:
+    image: superinstance/training-collector:production
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+      - R2_ENABLED=true
+      - R2_BUCKET=${R2_BUCKET:-training-data}
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 64M
+      mode: replicated
+      replicas: ${TRAINING_COLLECTOR_REPLICAS:-2}
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # MCP Server - Production configuration
+  # =============================================================================
+  mcp-server:
+    image: superinstance/mcp-server:production
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+      - MCP_AUTH_ENABLED=true
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+        reservations:
+          cpus: '0.1'
+          memory: 32M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Smart Scheduler - Production configuration
+  # =============================================================================
+  smart-scheduler:
+    image: superinstance/smart-scheduler:production
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # GPU Orchestrator - Production configuration
+  # =============================================================================
+  gpu-orchestrator:
+    image: superinstance/gpu-orchestrator:production
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Batch Processor - Production configuration
+  # =============================================================================
+  batch-processor:
+    image: superinstance/batch-processor:production
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+      - BATCH_SIZE=${BATCH_SIZE:-100}
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 128M
+      mode: replicated
+      replicas: ${BATCH_PROCESSOR_REPLICAS:-2}
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Redis - Production configuration
+  # =============================================================================
+  redis:
+    image: superinstance/redis:production
+    command: >
+      redis-server
+      /usr/local/etc/redis/redis.conf
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      placement:
+        constraints:
+          - node.labels.redis == true
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # PostgreSQL - Production configuration
+  # =============================================================================
+  postgres:
+    image: superinstance/postgres:production
+    environment:
+      - POSTGRES_HOST_AUTH_METHOD=scram-sha-256
+      - POSTGRES_DB=${POSTGRES_DB:-superinstance}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      placement:
+        constraints:
+          - node.labels.postgres == true
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Theia IDE - Production configuration
+  # =============================================================================
+  theia:
+    image: superinstance/theia:production
+    environment:
+      - THEIA_HOST=0.0.0.0
+      - THEIA_PORT=3000
+      - NODE_ENV=production
+      - THEIA_DISABLE-analytics=true
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Nginx - Production configuration with SSL
+  # =============================================================================
+  nginx:
+    image: nginx:alpine
+    environment:
+      - NGINX_ENVSUBST_TEMPLATE_SUFFIX=.conf
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      placement:
+        constraints:
+          - node.labels.public == true
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# =============================================================================
+# Production volumes configuration
+# =============================================================================
+volumes:
+  redis-data:
+    name: si-redis-data-prod
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/lib/superinstance/redis
+  postgres-data:
+    name: si-postgres-data-prod
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/lib/superinstance/postgres
+  session-data:
+    name: si-session-data-prod
+  memory-data:
+    name: si-memory-data-prod
+  training-data:
+    name: si-training-data-prod
+  batch-data:
+    name: si-batch-data-prod

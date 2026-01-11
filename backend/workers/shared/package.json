@@ -1,0 +1,33 @@
+{
+  "name": "@superinstance/shared-worker-utils",
+  "version": "1.0.0",
+  "description": "Shared utilities for Cloudflare Workers",
+  "type": "module",
+  "main": "compression.ts",
+  "exports": {
+    "./compression": "./compression.ts",
+    "./concurrency": "./src/concurrency.ts"
+  },
+  "scripts": {
+    "test": "vitest",
+    "test:coverage": "vitest --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "compression",
+    "cloudflare",
+    "workers",
+    "middleware",
+    "concurrency",
+    "utilities"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "files": [
+    "compression.ts",
+    "src/"
+  ],
+  "devDependencies": {
+    "vitest": "^1.1.0"
+  }
+}

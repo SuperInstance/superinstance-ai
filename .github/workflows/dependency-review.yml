@@ -1,0 +1,432 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Dependency Review Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Automated dependency review to catch vulnerabilities, license issues,
+# and problematic dependency changes before they reach production.
+#
+# Triggers: pull_request (automatically runs on dependency changes)
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Dependency Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      full_report:
+        description: 'Generate full dependency report'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Dependency Changes - Analyze what changed
+  # ═══════════════════════════════════════════════════════════════════════════════
+  dependency-changes:
+    name: Analyze Dependency Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      has_changes: ${{ steps.changes.outputs.has_changes }}
+      new_deps: ${{ steps.changes.outputs.new_deps }}
+      removed_deps: ${{ steps.changes.outputs.removed_deps }}
+      updated_deps: ${{ steps.changes.outputs.updated_deps }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for Lockfile Changes
+        id: changes
+        run: |
+          git fetch origin ${{ github.base_ref }}
+
+          # Check if pnpm-lock.yaml changed
+          if git diff --name-only origin/${{ github.base_ref }} HEAD | grep -q "pnpm-lock.yaml"; then
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+
+            # Get new dependencies
+            NEW_DEPS=$(git diff origin/${{ github.base_ref }} HEAD -- pnpm-lock.yaml | \
+              grep -E '^\+.*name:"' | \
+              sed 's/.*name:"//;s/".*//' | \
+              jq -R -s -c 'split("\n") | map(select(length > 0))')
+            echo "new_deps=$NEW_DEPS" >> $GITHUB_OUTPUT
+
+            # Count total changes
+            TOTAL_CHANGES=$(git diff origin/${{ github.base_ref }} HEAD -- pnpm-lock.yaml | grep -E '^\+.*name:"' | wc -l)
+            echo "total_changes=$TOTAL_CHANGES" >> $GITHUB_OUTPUT
+          else
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Summary
+        run: |
+          if [[ "${{ steps.changes.outputs.has_changes }}" == "true" ]]; then
+            echo "### Dependency Changes Detected" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "Total changes: ${{ steps.changes.outputs.total_changes }}" >> $GITHUB_STEP_SUMMARY
+            echo "New dependencies: ${{ steps.changes.outputs.new_deps }}" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### No dependency changes" >> $GITHUB_STEP_SUMMARY
+          fi
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # GitHub Dependency Review - Built-in security review
+  # ═══════════════════════════════════════════════════════════════════════════════
+  dependency-review:
+    name: GitHub Dependency Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: needs.dependency-changes.outputs.has_changes == 'true'
+    needs: [dependency-changes]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: moderate
+          fail-on-scopes: runtime,development
+          deny-licenses: GPL-3.0, AGPL-3.0
+          allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD
+          comment-summary-in-pr: true
+          update-allowed: false
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # License Audit - Check all licenses
+  # ═══════════════════════════════════════════════════════════════════════════════
+  license-audit:
+    name: License Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: needs.dependency-changes.outputs.has_changes == 'true'
+    needs: [dependency-changes]
+    outputs:
+      non_compliant: ${{ steps.license.outputs.non_compliant }}
+      license_report: ${{ steps.license.outputs.report }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check Licenses
+        id: license
+        run: |
+          # Install license-checker
+          npm install -g license-checker
+
+          # Generate license report
+          license-checker --production --json > licenses.json
+          license-checker --development --json > licenses-dev.json
+
+          # Check for problematic licenses
+          NON_COMPLIANT=$(cat licenses.json | jq -r '.[] | select(.licenses | test("GPL|AGPL|SSPL|CC-BY")) | .name' | jq -R -s -c 'split("\n") | map(select(length > 0))')
+          echo "non_compliant=$NON_COMPLIANT" >> $GITHUB_OUTPUT
+
+          # Create readable report
+          echo "report=$(cat licenses.json | jq -c)" >> $GITHUB_OUTPUT
+
+      - name: Upload License Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: license-report
+          path: |
+            licenses.json
+            licenses-dev.json
+          retention-days: 30
+
+      - name: Fail on Non-Compliant Licenses
+        if: steps.license.outputs.non_compliant != '[]'
+        run: |
+          echo "::error::Non-compliant licenses found: ${{ steps.license.outputs.non_compliant }}"
+          exit 1
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # pnpm Audit - Check for vulnerabilities
+  # ═══════════════════════════════════════════════════════════════════════════════
+  pnpm-audit:
+    name: pnpm Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: needs.dependency-changes.outputs.has_changes == 'true'
+    needs: [dependency-changes]
+    outputs:
+      vuln_count: ${{ steps.audit.outputs.count }}
+      vuln_report: ${{ steps.audit.outputs.report }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Run pnpm Audit
+        id: audit
+        run: |
+          # Run audit and save output
+          pnpm audit --json > audit.json 2>&1 || true
+
+          # Parse results
+          VULN_COUNT=$(cat audit.json | jq '.metadata.vulnerabilities | to_entries | map(.value) | add' 2>/dev/null || echo "0")
+          echo "count=$VULN_COUNT" >> $GITHUB_OUTPUT
+
+          # Check for critical/high vulnerabilities
+          CRITICAL=$(cat audit.json | jq '.metadata.vulnerabilities.critical // 0' 2>/dev/null || echo "0")
+          HIGH=$(cat audit.json | jq '.metadata.vulnerabilities.high // 0' 2>/dev/null || echo "0")
+
+          if [[ "$CRITICAL" -gt "0" ]] || [[ "$HIGH" -gt "0" ]]; then
+            echo "report=$(cat audit.json | jq -c)" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Fail on Critical/High Vulnerabilities
+        run: |
+          CRITICAL=$(cat audit.json | jq '.metadata.vulnerabilities.critical // 0' 2>/dev/null || echo "0")
+          HIGH=$(cat audit.json | jq '.metadata.vulnerabilities.high // 0' 2>/dev/null || echo "0")
+
+          if [[ "$CRITICAL" -gt "0" ]]; then
+            echo "::error::$CRITICAL critical vulnerabilities found"
+            exit 1
+          fi
+
+          if [[ "$HIGH" -gt "0" ]]; then
+            echo "::error::$HIGH high vulnerabilities found"
+            exit 1
+          fi
+
+      - name: Upload Audit Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pnpm-audit-report
+          path: audit.json
+          retention-days: 30
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Dependency Size Check - Monitor bundle size impact
+  # ═══════════════════════════════════════════════════════════════════════════════
+  size-check:
+    name: Dependency Size Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: needs.dependency-changes.outputs.has_changes == 'true'
+    needs: [dependency-changes]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install size-check tools
+        run: npm install -g @size-limit/file @size-limit/preset-app
+
+      - name: Check node_modules size
+        run: |
+          du -sh node_modules > node_modules_size.txt
+          SIZE=$(du -sk node_modules | cut -f1)
+          echo "node_modules size: ${SIZE}KB"
+
+          # Warn if size increased significantly
+          if [[ "$SIZE" -gt "1000000" ]]; then
+            echo "::warning::node_modules size is very large: ${SIZE}KB"
+          fi
+
+      - name: Check individual package sizes
+        run: |
+          mkdir -p size-report
+          npx -p @size-limit/file size-limit --json > size-report/size.json 2>&1 || true
+
+      - name: Upload Size Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-size-report
+          path: |
+            node_modules_size.txt
+            size-report/
+          retention-days: 30
+
+      - name: Comment Size Changes on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            try {
+              const sizeReport = JSON.parse(fs.readFileSync('size-report/size.json', 'utf8'));
+              const comment = `## Dependency Size Report\n\n| Package | Size | Change |\n|---------|------|--------|\n${sizeReport.packages?.map(p => `| ${p.name} | ${p.size} | ${p.change} |`).join('\n') || 'No data available'}`;
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: comment
+              });
+            } catch (e) {
+              console.log('Could not generate size report');
+            }
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Typosquatting Detection - Check for malicious similar packages
+  # ═══════════════════════════════════════════════════════════════════════════════
+  typosquatting-check:
+    name: Typosquatting Detection
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: needs.dependency-changes.outputs.has_changes == 'true'
+    needs: [dependency-changes]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Typosquatting Check
+        run: |
+          # Check for suspicious package names
+          pnpm list --depth=0 | awk '{print $2}' | sed 's/@.*//' > current-packages.txt
+
+          # Check against known popular packages for similar names
+          echo "Checking for typosquatting..."
+          npm install -g npm-check
+
+      - name: Generate Suspicious Package Report
+        run: |
+          echo "## Typosquatting Check" > suspicious-report.txt
+          echo "" >> suspicious-report.txt
+          echo "Manual review recommended for:" >> suspicious-report.txt
+          echo "- New packages with similar names to popular packages" >> suspicious-report.txt
+          echo "- Packages from unverified publishers" >> suspicious-report.txt
+          echo "- Packages with minimal download history" >> suspicious-report.txt
+
+      - name: Upload Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: typosquatting-report
+          path: |
+            current-packages.txt
+            suspicious-report.txt
+          retention-days: 30
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Aggregate Results - Create summary and comment on PR
+  # ═══════════════════════════════════════════════════════════════════════════════
+  aggregate-results:
+    name: Aggregate Results
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+      - dependency-changes
+      - dependency-review
+      - license-audit
+      - pnpm-audit
+      - size-check
+      - typosquatting-check
+    if: always() && needs.dependency-changes.outputs.has_changes == 'true'
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "# Dependency Review Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Total dependency changes: ${{ needs.dependency-changes.outputs.total_changes }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Dependency Review | ${{ needs.dependency-review.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| License Audit | ${{ needs.license-audit.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| pnpm Audit | ${{ needs.pnpm-audit.result == 'success' && '✅ Passed' || '⚠️ Issues Found' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Size Check | ${{ needs.size-check.result == 'success' && '✅ Passed' || '⚠️ Large Increase' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Typosquatting Check | ${{ needs.typosquatting-check.result == 'success' && '✅ Passed' || '⚠️ Review Needed' }} |" >> $GITHUB_STEP_SUMMARY
+
+      - name: Create Comment on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const summary = `## Dependency Review Summary
+
+            Total dependency changes: ${{ needs.dependency-changes.outputs.total_changes }}
+
+            | Check | Status |
+            |-------|--------|
+            | Dependency Review | ${{ needs.dependency-review.result == 'success' && '✅ Passed' || '❌ Failed' }} |
+            | License Audit | ${{ needs.license-audit.result == 'success' && '✅ Passed' || '❌ Failed' }} |
+            | Vulnerability Scan | ${{ needs.pnpm-audit.outputs.vuln_count }} vulnerabilities found |
+            | Size Check | ${{ needs.size-check.result == 'success' && '✅ Passed' || '⚠️ Large Increase' }} |
+
+            ${{ needs.dependency-review.result != 'success' || needs.license-audit.result != 'success' ? '⚠️ Some checks failed. Please review before merging.' : '✅ All dependency checks passed.' }}`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: summary
+            });
+
+      - name: Fail on Critical Issues
+        run: |
+          if [[ "${{ needs.dependency-review.result }}" != "success" ]] || \
+             [[ "${{ needs.license-audit.result }}" != "success" ]]; then
+            echo "::error::Critical dependency issues detected"
+            exit 1
+          fi

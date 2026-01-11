@@ -1,0 +1,37 @@
+# Performance Commit Template
+# Use this template for performance improvements
+
+perf(<scope>): <imperative description of optimization>
+
+# What was the performance issue?
+#
+
+
+# What was optimized?
+#
+
+
+# Before (metrics/benchmark):
+
+
+# After (metrics/benchmark):
+
+
+# Improvement percentage:
+
+
+# Are there any trade-offs?
+#
+
+
+# Benchmark details:
+# - Environment:
+# - Sample size:
+# - Measurement method:
+
+
+# References:
+# Related to #<issue>
+
+
+# Co-authored-by: Name <email@example.com>

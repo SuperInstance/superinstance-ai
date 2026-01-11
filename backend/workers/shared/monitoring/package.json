@@ -1,0 +1,27 @@
+{
+  "name": "@superinstance/monitoring",
+  "version": "1.0.0",
+  "description": "Performance monitoring and observability for Cloudflare Workers",
+  "main": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest"
+  },
+  "keywords": [
+    "monitoring",
+    "observability",
+    "metrics",
+    "tracing",
+    "cloudflare",
+    "workers"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0",
+    "typescript": "^5.3.3",
+    "vitest": "^1.1.0"
+  }
+}

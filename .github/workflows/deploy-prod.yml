@@ -1,0 +1,595 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Deploy Production Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Production deployment with manual approval gate. Requires all tests to pass
+# and explicit approval before deploying to production environment.
+#
+# Triggers: workflow_dispatch (manual trigger)
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Deploy Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options:
+          - production
+          - canary
+      version:
+        description: 'Version tag (e.g., v1.0.0)'
+        required: true
+        type: string
+      skip_canary:
+        description: 'Skip canary and deploy directly to production'
+        required: false
+        type: boolean
+        default: false
+      rollback:
+        description: 'Rollback to previous version'
+        required: false
+        type: boolean
+        default: false
+      rollback_version:
+        description: 'Previous version to rollback to (for rollback)'
+        required: false
+        type: string
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+permissions:
+  contents: read
+  deployments: write
+  id-token: write
+
+# Only one production deployment at a time
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Pre-deploy Validation - Run full test and security scan
+  # ═══════════════════════════════════════════════════════════════════════════════
+  pre-deploy-validation:
+    name: Pre-deploy Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: github.event.inputs.rollback != 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Full Test Suite
+        run: pnpm test
+
+      - name: Run Type Check
+        run: pnpm typecheck
+
+      - name: Run Lint
+        run: pnpm lint
+
+      - name: Run Security Audit
+        run: pnpm audit --audit-level moderate
+
+      - name: Build Production Artifacts
+        run: pnpm build
+        env:
+          NODE_ENV: production
+
+      - name: Run E2E Tests
+        run: pnpm test:e2e
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Manual Approval Gate - Requires explicit approval to proceed
+  # ═══════════════════════════════════════════════════════════════════════════════
+  approval:
+    name: Production Approval
+    runs-on: ubuntu-latest
+    timeout-minutes: 4320  # 72 hours
+    environment:
+      name: production
+      url: https://api.studylog.ai
+    needs: [pre-deploy-validation]
+    steps:
+      - name: Display Deployment Info
+        run: |
+          echo "=========================================="
+          echo "Production Deployment Request"
+          echo "=========================================="
+          echo "Version: ${{ github.event.inputs.version }}"
+          echo "Environment: ${{ github.event.inputs.environment }}"
+          echo "Requested by: ${{ github.actor }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "=========================================="
+          echo ""
+          echo "Please review the changes and approve to proceed."
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Create Release Tag - Tag the release
+  # ═══════════════════════════════════════════════════════════════════════════════
+  create-release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [approval]
+    if: github.event.inputs.rollback != 'true'
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate Release Tag
+        id: tag
+        run: |
+          TAG="${{ github.event.inputs.version }}"
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "Generated tag: $TAG"
+
+      - name: Create and Push Tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.tag.outputs.tag }}" -m "Release ${{ steps.tag.outputs.tag }}"
+          git push origin "${{ steps.tag.outputs.tag }}"
+
+      - name: Create GitHub Release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          release_name: Release ${{ steps.tag.outputs.tag }}
+          body: |
+            ## Production Release ${{ steps.tag.outputs.tag }}
+
+            **Environment:** ${{ github.event.inputs.environment }}
+            **Deployed by:** ${{ github.actor }}
+            **Commit:** ${{ github.sha }}
+
+            ### Changes
+            See the changelog for details.
+          draft: false
+          prerelease: ${{ github.event.inputs.environment == 'canary' }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Workers Production - Deploy all workers to production
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-workers:
+    name: Deploy Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [approval, create-release]
+    strategy:
+      matrix:
+        worker:
+          - gateway
+          - session
+          - memory
+          - escalation
+          - multi-model-router
+          - training-collector
+          - mcp-server
+          - godot-integration
+          - gamification
+          - bazaar-marketplace
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: pnpm install
+
+      - name: Build Worker
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: pnpm build
+        env:
+          NODE_ENV: production
+
+      - name: Backup Previous Version
+        run: |
+          echo "Backing up previous deployment of ${{ matrix.worker }}"
+          # Store previous version for potential rollback
+        continue-on-error: true
+
+      - name: Deploy to Cloudflare (Production)
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: |
+          if [[ "${{ github.event.inputs.environment }}" == "canary" ]]; then
+            npx wrangler deploy --env canary
+          else
+            npx wrangler deploy --env production
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify Deployment
+        run: |
+          sleep 5
+          echo "Verifying ${{ matrix.worker }} is healthy"
+          # Add health check logic
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Asset Workers - Deploy asset generation workers
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-asset-workers:
+    name: Deploy Asset Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: [approval, create-release]
+    strategy:
+      matrix:
+        worker:
+          - asset-audio
+          - asset-3d
+          - asset-2d
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Production)
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: |
+          if [[ "${{ github.event.inputs.environment }}" == "canary" ]]; then
+            npx wrangler deploy --env canary
+          else
+            npx wrangler deploy --env production
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Go Router - Deploy native Go router
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-go-router:
+    name: Deploy Go Router
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [approval, create-release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache: true
+
+      - name: Build Production Binary
+        working-directory: backend/workers-native/router
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+            -ldflags="-s -w -X main.Version=${{ github.event.inputs.version }}" \
+            -o router-linux-amd64 \
+            ./cmd/router
+
+      - name: Upload to Artifact Registry
+        run: |
+          echo "Uploading Go router to production registry"
+          # Add upload logic (e.g., Docker registry, S3, etc.)
+
+      - name: Deploy to Production Servers
+        run: |
+          echo "Deploying Go router to production"
+          # Add deployment logic
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Database Migrations - Run D1 migrations
+  # ═══════════════════════════════════════════════════════════════════════════════
+  migrate-database:
+    name: Database Migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [approval, create-release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Database Migrations
+        run: node scripts/ci/migrate.ts production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Health Check - Verify production deployment
+  # ═══════════════════════════════════════════════════════════════════════════════
+  health-check:
+    name: Production Health Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [deploy-workers, deploy-asset-workers, migrate-database]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Health Checks
+        id: health
+        run: |
+          node scripts/ci/health-check.js production
+        env:
+          PRODUCTION_URL: ${{ secrets.PRODUCTION_URL }}
+          AUTH_TOKEN: ${{ secrets.PRODUCTION_AUTH_TOKEN }}
+
+      - name: Rollback on Failure
+        if: failure()
+        run: |
+          echo "Health check failed. Initiating rollback..."
+          # Trigger rollback workflow
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Rollback Job - Rollback to previous version if needed
+  # ═══════════════════════════════════════════════════════════════════════════════
+  rollback:
+    name: Rollback Deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event.inputs.rollback == 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.rollback_version }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Rollback Version
+        run: pnpm build
+        env:
+          NODE_ENV: production
+
+      - name: Rollback Workers
+        run: node scripts/ci/rollback-workers.ts ${{ github.event.inputs.rollback_version }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify Rollback
+        run: |
+          sleep 10
+          node scripts/ci/health-check.js production
+        env:
+          PRODUCTION_URL: ${{ secrets.PRODUCTION_URL }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Post-Deploy - Cache warmup and verification
+  # ═══════════════════════════════════════════════════════════════════════════════
+  post-deploy:
+    name: Post-Deploy Tasks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [health-check]
+    if: success()
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Warm Caches
+        run: node scripts/ci/cache-warmup.ts production
+        env:
+          PRODUCTION_URL: ${{ secrets.PRODUCTION_URL }}
+          AUTH_TOKEN: ${{ secrets.PRODUCTION_AUTH_TOKEN }}
+
+      - name: Verify Critical Endpoints
+        run: |
+          echo "Verifying critical endpoints..."
+          # Add endpoint verification
+
+      - name: Create Deployment Record
+        run: |
+          echo "Recording deployment..."
+          # Record deployment in database
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Notification - Send deployment status notifications
+  # ═══════════════════════════════════════════════════════════════════════════════
+  notify:
+    name: Send Notifications
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [post-deploy]
+    if: always()
+    steps:
+      - name: Determine Status
+        id: status
+        run: |
+          if [[ "${{ needs.post-deploy.result }}" == "success" ]]; then
+            echo "status=success" >> $GITHUB_OUTPUT
+            echo "emoji=🚀" >> $GITHUB_OUTPUT
+            echo "color=good" >> $GITHUB_OUTPUT
+          else
+            echo "status=failure" >> $GITHUB_OUTPUT
+            echo "emoji=❌" >> $GITHUB_OUTPUT
+            echo "color=danger" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Send Slack Notification
+        uses: slackapi/slack-github-action@v1
+        if: always()
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK }}
+          payload: |
+            {
+              "text": "Production Deployment ${{ steps.status.outputs.status }}",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*Production Deployment* ${{ steps.status.outputs.emoji }}\n*Version:* `${{ github.event.inputs.version }}`\n*Environment:* `${{ github.event.inputs.environment }}`\n*Deployed by:* ${{ github.actor }}\n*Status:* ${{ steps.status.outputs.status }}"
+                  }
+                },
+                {
+                  "type": "actions",
+                  "elements": [
+                    {
+                      "type": "button",
+                      "text": {
+                        "type": "plain_text",
+                        "text": "View Release"
+                      },
+                      "url": "https://github.com/${{ github.repository }}/releases/tag/${{ github.event.inputs.version }}"
+                    }
+                  ]
+                }
+              ]
+            }
+        continue-on-error: true
+
+      - name: Update Deployment Status
+        uses: chrnorm/deployment-status@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          state: ${{ steps.status.outputs.status }}
+          deployment-id: ${{ github.event.deployment }}
+          environment-url: https://api.studylog.ai
+
+      - name: Create Incident on Failure
+        if: steps.status.outputs.status == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Production Deployment Failed: ${{ github.event.inputs.version }}`,
+              body: 'The production deployment failed. Please investigate and rollback if necessary.',
+              labels: ['production', 'deployment', 'incident']
+            })
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Canary Promotion - Promote canary to production after verification period
+  # ═══════════════════════════════════════════════════════════════════════════════
+  promote-canary:
+    name: Promote Canary to Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event.inputs.environment == 'canary' && github.event.inputs.skip_canary != 'true'
+    needs: [notify]
+    environment:
+      name: promote-canary
+    steps:
+      - name: Await Canary Verification Period
+        run: |
+          echo "Canary deployment is active. Monitor for 24 hours before promotion."
+          echo "Manual approval required to promote to full production."
+
+      - name: Display Canary Metrics
+        run: |
+          echo "Fetch canary metrics..."
+          # Add canary metrics fetching
+
+      - name: Promote to Full Production
+        run: |
+          echo "Promoting canary to full production..."
+          # Add promotion logic

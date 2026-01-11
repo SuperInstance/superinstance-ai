@@ -1,0 +1,37 @@
+{
+  "id": "puzzle_servo_jitter_capacitor_101",
+  "fuse_grade": 1,
+  "title": "Stop the Servo Jitter",
+  "description": "Your servo is shaking when it moves. Add a component to smooth the power supply.",
+  "stage": 1,
+  "components_allowed": ["servo_mg90s", "capacitor_470uf", "breadboard", "wires"],
+  "solution": {
+    "components": [
+      {"id": "servo", "type": "servo_mg90s", "pins": {"power": "5V", "ground": "GND", "signal": "D9"}},
+      {"id": "cap", "type": "capacitor_470uf", "pins": {"positive": "5V", "negative": "GND"}}
+    ],
+    "explanation": "The capacitor acts as a charge reservoir, supplying current during servo startup spikes."
+  },
+  "skills_taught": {
+    "capacitor_bypass": 0.9,
+    "power_supply_smoothing": 0.7
+  },
+  "difficulty": {
+    "conceptual_complexity": 0.2,
+    "mechanical_complexity": 0.3,
+    "debugging_complexity": 0.4
+  },
+  "interest_tags": {
+    "robotics": 0.8,
+    "electronics": 0.9
+  },
+  "work_ratio": {
+    "time_minutes_expected": 15,
+    "grain_reward": 25,
+    "skill_gain_per_minute": 0.06,
+    "failure_rate_predicted": 0.1
+  },
+  "prereqs": [],
+  "standards": ["NGSS-MS-ETS1-3"],
+  "alignment_prompt": "You are a patient shop teacher. Explain capacitor smoothing using a water tower analogy. If student.level == advanced, mention RC time constant."
+}

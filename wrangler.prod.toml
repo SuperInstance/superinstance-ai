@@ -1,0 +1,233 @@
+# ============================================================================
+# SuperInstance.AI - Production Wrangler Configuration
+# ============================================================================
+#
+# Cloudflare Workers production environment configuration.
+# Used for all production deployments via:
+#   wrangler deploy --config wrangler.prod.toml
+#
+# Environment: Production
+# ============================================================================
+
+# ============================================================================
+# Global Configuration
+# ============================================================================
+
+name = "superinstance-production"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ============================================================================
+# D1 Database Bindings
+# ============================================================================
+# Production D1 databases
+# Update database_id with actual values from: wrangler d1 list
+
+[[d1_databases]]
+binding = "SESSION_DB"
+database_name = "session-db"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "ESCALATION_DB"
+database_name = "escalation-db"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "MEMORY_DB"
+database_name = "memory-db"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "TRAINING_DB"
+database_name = "training-db"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "MCP_DB"
+database_name = "mcp-db"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "SCHEDULER_DB"
+database_name = "scheduler-db"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "GPU_DB"
+database_name = "gpu-db"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "BATCH_DB"
+database_name = "batch-db"
+database_id = "" # TODO: Set via setup-d1.ts
+
+# ============================================================================
+# KV Namespace Bindings
+# ============================================================================
+# Production KV namespaces
+# Update id with actual values from: wrangler kv:namespace list
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "" # TODO: Set via setup-kv.ts
+preview_id = "" # TODO: Set via setup-kv.ts
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "" # TODO: Set via setup-kv.ts
+preview_id = "" # TODO: Set via setup-kv.ts
+
+[[kv_namespaces]]
+binding = "SESSION_CACHE"
+id = "" # TODO: Set via setup-kv.ts
+preview_id = "" # TODO: Set via setup-kv.ts
+
+[[kv_namespaces]]
+binding = "VECTOR_CACHE"
+id = "" # TODO: Set via setup-kv.ts
+preview_id = "" # TODO: Set via setup-kv.ts
+
+# ============================================================================
+# R2 Bucket Bindings
+# ============================================================================
+# Production R2 buckets
+
+[[r2_buckets]]
+binding = "TRAINING_EXPORTS"
+bucket_name = "training-exports"
+
+[[r2_buckets]]
+binding = "GENERATED_ASSETS"
+bucket_name = "generated-assets"
+
+[[r2_buckets]]
+binding = "USER_UPLOADS"
+bucket_name = "user-uploads"
+
+# ============================================================================
+# Vectorize Index Bindings
+# ============================================================================
+# Production Vectorize indexes
+
+[[vectorize]]
+binding = "MEMORY_INDEX"
+index_name = "memory-index"
+index_id = "" # TODO: Set via setup-vectorize.ts
+
+# ============================================================================
+# Environment Variables
+# ============================================================================
+# Production environment variables (visible in deployment)
+
+[vars]
+ENVIRONMENT = "production"
+LOG_LEVEL = "info"
+DEBUG = "false"
+
+# Cache Settings
+CACHE_TTL = "3600"
+SESSION_CACHE_TTL = "1800"
+VECTOR_CACHE_TTL = "7200"
+
+# Rate Limiting
+RATE_LIMIT_ENABLED = "true"
+RATE_LIMIT_REQUESTS_PER_MINUTE = "100"
+RATE_LIMIT_BURST = "200"
+
+# Feature Flags
+VECTORIZE_ENABLED = "true"
+LEARNING_ENABLED = "true"
+CONSOLIDATION_ENABLED = "true"
+
+# Performance
+MAX_BATCH_SIZE = "100"
+BATCH_WINDOW_MS = "5000"
+MAX_CONCURRENT_AGENTS = "10"
+
+# ============================================================================
+# Build Configuration
+# ============================================================================
+
+[build]
+command = "npm run build"
+cwd = "."
+
+
+# ============================================================================
+# Routes
+# ============================================================================
+# Production routes (custom domains)
+
+# Uncomment and configure for custom domain routing:
+# [[routes]]
+# pattern = "api.superinstance.ai/*"
+# zone_name = "superinstance.ai"
+
+# ============================================================================
+# Limits
+# ============================================================================
+
+[limits]
+cpu_ms = 50
+
+# ============================================================================
+# Scheduled Events (Cron Triggers)
+# ============================================================================
+
+# Memory consolidation runs daily at 2 AM UTC
+# [[triggers]]
+# cron = "0 2 * * *"
+
+# Session cache cleanup runs every 6 hours
+# [[triggers]]
+# cron = "0 */6 * * *"
+
+# ============================================================================
+# Production Deployment Settings
+# ============================================================================
+
+# Deployment strategy for production
+[deployment]
+strategy = "canary"
+canary_percent = 10
+
+# Rollback configuration
+[rollback]
+enabled = true
+max_versions = 5
+
+# ============================================================================
+# Monitoring & Analytics
+# ============================================================================
+
+[observability]
+enabled = true
+
+# ============================================================================
+# Note on Secrets
+# ============================================================================
+#
+# Secrets are NOT stored in this file for security.
+# Use wrangler secret put to set secrets:
+#
+#   wrangler secret put JWT_SECRET --config wrangler.prod.toml
+#   wrangler secret put OPENAI_API_KEY --config wrangler.prod.toml
+#   wrangler secret put ANTHROPIC_API_KEY --config wrangler.prod.toml
+#
+# Or use the secrets management script:
+#
+#   npx tsx scripts/deploy/secrets.ts set --worker <worker-name> --secret <secret-name>
+#
+# Required secrets per worker:
+#   session-worker: JWT_SECRET, ENCRYPTION_KEY
+#   escalation-worker: ANTHROPIC_API_KEY, OPENAI_API_KEY
+#   memory-worker: OPENAI_API_KEY, ANTHROPIC_API_KEY
+#   training-collector: ENCRYPTION_KEY
+#   mcp-server: JWT_SECRET, AI_ROUTER_URL
+#   gpu-orchestrator: VAST_API_KEY, MANUS_API_KEY, HUGGINGFACE_API_KEY
+#   gateway-worker: JWT_SECRET, API_KEY
+#   agent-director: OPENAI_API_KEY, ANTHROPIC_API_KEY
+#
+# ============================================================================

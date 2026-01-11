@@ -1,0 +1,41 @@
+{
+  "extends": "../../configs/tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "lib",
+    "rootDir": "src",
+    "baseUrl": ".",
+    "paths": {
+      "*": [
+        "src/*",
+        "node_modules/*",
+        "../node_modules/*"
+      ],
+      "common/*": [
+        "src/common/*"
+      ],
+      "browser/*": [
+        "src/browser/*"
+      ],
+      "browser/style/*": [
+        "src/browser/style/*"
+      ],
+      "node/*": [
+        "src/node/*"
+      ]
+    },
+    "lib": [
+      "src",
+      "node_modules/@types"
+    ],
+    "types": [
+      "node_modules/@types"
+    ]
+  },
+  "include": [
+    "src/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "lib"
+  ]
+}

@@ -1,0 +1,3869 @@
+/**
+ * StudyLoG.AI - Bazaar Marketplace Styles
+ *
+ * Complete styling for the Bazaar community marketplace extension.
+ */
+
+/* ============================================================================
+   Marketplace Browser Container
+   ============================================================================ */
+
+.si-bazaar-browser {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--theia-editor-background);
+  color: var(--theia-ui-font-color1);
+  font-family: var(--theia-ui-font-family);
+}
+
+/* ============================================================================
+   Loading State
+   ============================================================================ */
+
+.bazaar-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--theia-ui-font-color2);
+}
+
+.bazaar-loading i {
+  font-size: 32px;
+  margin-bottom: 16px;
+  color: var(--theia-accent-color3);
+}
+
+.bazaar-loading p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* ============================================================================
+   Empty State
+   ============================================================================ */
+
+.bazaar-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  color: var(--theia-ui-font-color2);
+  text-align: center;
+}
+
+.bazaar-empty-state i {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.bazaar-empty-state h3 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--theia-ui-font-color1);
+}
+
+.bazaar-empty-state p {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+}
+
+.bazaar-empty-state button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  background: var(--theia-accent-color3);
+  color: white;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ============================================================================
+   Header
+   ============================================================================ */
+
+.bazaar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: var(--theia-toolbar-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+  flex-shrink: 0;
+}
+
+.bazaar-header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.header-subtitle {
+  margin: 4px 0 0 0;
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-back:hover {
+  background: var(--theia-button-secondaryHoverBackground);
+}
+
+.btn-publish {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-publish:hover {
+  opacity: 0.9;
+}
+
+.item-count {
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Main Content Layout
+   ============================================================================ */
+
+.bazaar-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.bazaar-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ============================================================================
+   Toolbar
+   ============================================================================ */
+
+.bazaar-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: var(--theia-sideBar-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.toolbar-results {
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.view-toggle {
+  display: flex;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+  padding: 2px;
+}
+
+.view-toggle button {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.view-toggle button:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.view-toggle button.active {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.sort-select {
+  padding: 6px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ============================================================================
+   Grid Layout
+   ============================================================================ */
+
+.bazaar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.bazaar-grid-item {
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  background: var(--theia-sideBar-background);
+  border: 1px solid var(--theia-panel-border);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.bazaar-grid-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border-color: var(--theia-accent-color3);
+}
+
+.item-thumbnail {
+  position: relative;
+  width: 100%;
+  padding-top: 75%;
+  background: var(--theia-input-background);
+  overflow: hidden;
+}
+
+.item-thumbnail img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbnail-placeholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+}
+
+.thumbnail-placeholder i {
+  font-size: 48px;
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.item-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.bazaar-grid-item:hover .item-overlay {
+  opacity: 1;
+}
+
+.item-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.item-badge.featured {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  color: white;
+}
+
+.item-badge.free {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  color: white;
+}
+
+.item-badge.curated {
+  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  color: white;
+}
+
+.btn-install,
+.btn-wishlist {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: white;
+  color: #333;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all 0.2s ease;
+}
+
+.btn-install:hover {
+  background: var(--theia-accent-color3);
+  color: white;
+  transform: scale(1.1);
+}
+
+.btn-wishlist:hover {
+  background: #f5576c;
+  color: white;
+  transform: scale(1.1);
+}
+
+.btn-wishlist.active {
+  background: #f5576c;
+  color: white;
+}
+
+.item-info {
+  padding: 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.item-title {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--theia-ui-font-color1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-description {
+  margin: 0 0 8px 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.item-rating {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #f9a825;
+}
+
+.item-downloads {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.item-price {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--theia-successForeground);
+}
+
+.item-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.item-creator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.creator-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.item-type {
+  color: var(--theia-accent-color3);
+}
+
+/* ============================================================================
+   List Layout
+   ============================================================================ */
+
+.bazaar-list {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.bazaar-list-item {
+  display: flex;
+  gap: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--theia-sideBar-background);
+  border: 1px solid var(--theia-panel-border);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-bottom: 12px;
+}
+
+.bazaar-list-item:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.list-thumbnail {
+  width: 120px;
+  height: 90px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--theia-input-background);
+}
+
+.list-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.list-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 4px;
+}
+
+.list-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.list-price {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--theia-successForeground);
+}
+
+.list-description {
+  margin: 0 0 8px 0;
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+  line-height: 1.4;
+}
+
+.list-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 8px;
+}
+
+.list-rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.list-rating i {
+  color: #f9a825;
+}
+
+.list-updated {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.list-version {
+  padding: 2px 6px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.list-tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.tag {
+  padding: 2px 8px;
+  background: var(--theia-accent-color3);
+  border-radius: 4px;
+  font-size: 10px;
+  color: white;
+}
+
+.list-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+
+.list-actions .btn-install,
+.list-actions .btn-wishlist {
+  width: auto;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.list-actions .btn-install.installed {
+  background: var(--theia-successForeground);
+  color: white;
+}
+
+/* ============================================================================
+   Search Panel
+   ============================================================================ */
+
+.bazaar-search-panel {
+  width: 280px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-right: 1px solid var(--theia-panel-border);
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.search-box-container {
+  margin-bottom: 16px;
+}
+
+.search-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input-wrapper i {
+  position: absolute;
+  left: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.search-input {
+  width: 100%;
+  padding: 10px 36px 10px 36px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 13px;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--theia-accent-color3);
+}
+
+.search-clear {
+  position: absolute;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: var(--theia-ui-font-color3);
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: var(--theia-ui-font-color1);
+}
+
+.quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.quick-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.quick-action:hover {
+  background: var(--theia-button-secondaryHoverBackground);
+}
+
+.quick-action.active {
+  background: var(--theia-accent-color3);
+  color: white;
+  border-color: var(--theia-accent-color3);
+}
+
+.search-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filter-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--theia-infoBackground);
+  border-radius: 6px;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.clear-filters {
+  border: none;
+  background: transparent;
+  color: var(--theia-infoForeground);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.filter-section {
+  border-bottom: 1px solid var(--theia-panel-border);
+  padding-bottom: 4px;
+}
+
+.filter-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 4px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color1);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.filter-header:hover {
+  color: var(--theia-accent-color3);
+}
+
+.filter-content {
+  padding: 8px 4px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.filter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filter-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.filter-checkbox:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.filter-checkbox input {
+  display: none;
+}
+
+.filter-checkbox.checked {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.filter-label {
+  flex: 1;
+}
+
+.filter-count {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.price-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.price-range-inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.price-input {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 12px;
+  width: 100%;
+}
+
+.tags-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tag-button {
+  padding: 4px 10px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tag-button:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.tag-button.active {
+  background: var(--theia-accent-color3);
+  color: white;
+  border-color: var(--theia-accent-color3);
+}
+
+.featured-collections {
+  margin-top: 20px;
+}
+
+.featured-collections h3 {
+  margin: 0 0 12px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.collections-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.collection-card {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.collection-card img {
+  width: 100%;
+  height: 80px;
+  object-fit: cover;
+}
+
+.collection-info {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 8px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+  color: white;
+}
+
+.collection-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.collection-count {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+/* ============================================================================
+   Content Preview Modal
+   ============================================================================ */
+
+.bazaar-content-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.preview-container {
+  width: 100%;
+  max-width: 1100px;
+  height: 90vh;
+  border-radius: 12px;
+  background: var(--theia-sideBar-background);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.preview-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.header-badges {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+}
+
+.btn-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: var(--theia-ui-font-color3);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-close:hover {
+  background: var(--theia-errorForeground);
+  color: white;
+}
+
+.preview-content {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+.preview-screenshots {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  background: black;
+}
+
+.main-screenshot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.main-screenshot img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.screenshot-nav {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 20px;
+  color: white;
+  font-size: 13px;
+}
+
+.nav-prev,
+.nav-next {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-prev:disabled,
+.nav-next:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.screenshot-thumbnails {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow-x: auto;
+}
+
+.thumbnail {
+  width: 80px;
+  height: 60px;
+  flex-shrink: 0;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.thumbnail.active {
+  border-color: var(--theia-accent-color3);
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview-info {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  border-left: 1px solid var(--theia-panel-border);
+}
+
+.info-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.title-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.title-header h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.type-icon {
+  color: var(--theia-accent-color3);
+}
+
+.type-badge {
+  padding: 4px 8px;
+  background: var(--theia-accent-color3);
+  border-radius: 4px;
+  font-size: 11px;
+  color: white;
+}
+
+.title-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-wishlist,
+.btn-share,
+.btn-report {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 50%;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-wishlist.active {
+  background: #f5576c;
+  color: white;
+  border-color: #f5576c;
+}
+
+.info-creator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+
+.info-creator:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.creator-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.creator-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.creator-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.verified {
+  color: #3b82f6;
+  margin-left: 4px;
+}
+
+.creator-stats {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.btn-follow {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid var(--theia-accent-color3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--theia-accent-color3);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-follow:hover {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.info-stats {
+  display: flex;
+  gap: 20px;
+  padding: 12px 0;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.info-pricing {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.price-main {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.price-free {
+  color: var(--theia-successForeground);
+}
+
+.price-paid {
+  color: var(--theia-accent-color3);
+}
+
+.price-meta {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  text-align: right;
+}
+
+.info-actions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.info-actions button {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.info-actions .btn-install {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.info-actions .btn-install.installed {
+  background: var(--theia-successForeground);
+}
+
+.info-actions .btn-demo {
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+}
+
+.info-actions .btn-demo:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.info-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.tab-btn {
+  padding: 10px 14px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  font-size: 13px;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tab-btn:hover {
+  color: var(--theia-ui-font-color1);
+}
+
+.tab-btn.active {
+  color: var(--theia-accent-color3);
+}
+
+.tab-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--theia-accent-color3);
+}
+
+.tab-content {
+  padding-top: 16px;
+}
+
+.tab-overview h3 {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+}
+
+.tab-overview p {
+  margin: 0 0 16px 0;
+  line-height: 1.6;
+}
+
+.long-description {
+  color: var(--theia-ui-font-color2);
+}
+
+.features-list {
+  margin: 0 0 16px 0;
+  padding-left: 20px;
+}
+
+.features-list li {
+  margin-bottom: 4px;
+}
+
+.technical-details {
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.detail-label {
+  color: var(--theia-ui-font-color2);
+}
+
+.tags-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ============================================================================
+   Install Dialog
+   ============================================================================ */
+
+.bazaar-install-dialog {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.install-dialog-container {
+  width: 100%;
+  max-width: 500px;
+  border-radius: 12px;
+  background: var(--theia-sideBar-background);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.install-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.header-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+}
+
+.header-content h2 {
+  margin: 0 0 4px 0;
+  font-size: 18px;
+}
+
+.header-content p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+.install-content {
+  padding: 20px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.install-warning {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-warningBackground);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.install-warning i {
+  color: var(--theia-warningForeground);
+}
+
+.install-section {
+  margin-bottom: 20px;
+}
+
+.section-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.path-input-group {
+  display: flex;
+  gap: 8px;
+}
+
+.path-input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 13px;
+}
+
+.btn-browse {
+  padding: 10px 16px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.install-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.option-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.files-list {
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--theia-panel-border);
+  font-size: 13px;
+}
+
+.file-item:last-child {
+  border-bottom: none;
+}
+
+.file-icon {
+  color: var(--theia-accent-color3);
+}
+
+.file-name {
+  flex: 1;
+}
+
+.file-size {
+  color: var(--theia-ui-font-color2);
+}
+
+.license-info {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-infoBackground);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.license-info i {
+  color: var(--theia-infoForeground);
+}
+
+.install-progress {
+  padding: 12px 20px;
+  background: var(--theia-input-background);
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  transition: width 0.3s ease;
+}
+
+.progress-text {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.install-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.btn-cancel,
+.btn-confirm {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-cancel {
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+}
+
+.btn-confirm {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+/* ============================================================================
+   Publish Wizard
+   ============================================================================ */
+
+.bazaar-publish-wizard {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.wizard-container {
+  width: 100%;
+  max-width: 800px;
+  height: 90vh;
+  border-radius: 12px;
+  background: var(--theia-sideBar-background);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wizard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.wizard-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.wizard-steps {
+  display: flex;
+  padding: 20px;
+  background: var(--theia-toolbar-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+  overflow-x: auto;
+}
+
+.step {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 100px;
+}
+
+.step-indicator {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--theia-ui-font-color3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
+  color: var(--theia-ui-font-color2);
+  z-index: 1;
+  background: var(--theia-toolbar-background);
+}
+
+.step.active .step-indicator {
+  border-color: var(--theia-accent-color3);
+  color: var(--theia-accent-color3);
+}
+
+.step.completed .step-indicator {
+  border-color: var(--theia-successForeground);
+  background: var(--theia-successForeground);
+  color: white;
+}
+
+.step-label {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+  text-transform: uppercase;
+}
+
+.step.active .step-label {
+  color: var(--theia-accent-color3);
+}
+
+.step-connector {
+  position: absolute;
+  top: 16px;
+  left: 32px;
+  right: -16px;
+  height: 2px;
+  background: var(--theia-ui-font-color3);
+}
+
+.step.completed .step-connector {
+  background: var(--theia-successForeground);
+}
+
+.wizard-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.step-content-type,
+.step-content-details,
+.step-content-files,
+.step-content-media,
+.step-content-pricing,
+.step-content-review {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.step-content-type h3,
+.step-content-details h3,
+.step-content-files h3,
+.step-content-media h3 {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+}
+
+.content-types-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.type-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 8px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+}
+
+.type-card:hover {
+  border-color: var(--theia-accent-color3);
+}
+
+.type-card.selected {
+  border-color: var(--theia-accent-color3);
+  background: rgba(102, 126, 234, 0.1);
+}
+
+.type-card i {
+  font-size: 24px;
+}
+
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.category-card {
+  padding: 10px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.category-card.selected {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.form-input,
+.form-textarea,
+.form-select {
+  padding: 10px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 13px;
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 80px;
+  font-family: inherit;
+}
+
+.form-hint {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.formatting-toolbar {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.formatting-toolbar button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+}
+
+.tags-input {
+  display: flex;
+  gap: 4px;
+}
+
+.tags-input .form-input {
+  flex: 1;
+}
+
+.btn-add-tag {
+  width: 36px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-accent-color3);
+  color: white;
+  cursor: pointer;
+}
+
+.tags-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.tags-list .tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: var(--theia-accent-color3);
+  border-radius: 4px;
+  font-size: 12px;
+  color: white;
+}
+
+.tags-list .tag button {
+  border: none;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  padding: 0;
+}
+
+.version-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.version-toggle {
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+}
+
+.version-toggle.active {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  border: 2px dashed var(--theia-panel-border);
+  border-radius: 8px;
+  background: var(--theia-input-background);
+  cursor: pointer;
+}
+
+.drop-zone:hover {
+  border-color: var(--theia-accent-color3);
+}
+
+.drop-zone i {
+  margin-bottom: 12px;
+  color: var(--theia-accent-color3);
+}
+
+.drop-zone h3 {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+}
+
+.drop-zone p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.drop-info {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.files-list {
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.files-header {
+  padding: 8px 12px;
+  background: var(--theia-editorGroupHeader-tabsBackground);
+  font-size: 12px;
+}
+
+.upload-guidelines {
+  padding: 12px;
+  background: var(--theia-infoBackground);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.upload-guidelines h4 {
+  margin: 0 0 8px 0;
+  font-size: 13px;
+  color: var(--theia-infoForeground);
+}
+
+.upload-guidelines ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.media-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.thumbnail-upload {
+  width: 100%;
+  aspect-ratio: 4/3;
+  border: 2px dashed var(--theia-panel-border);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--theia-input-background);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.thumbnail-upload.has-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.screenshots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px;
+}
+
+.screenshot-item {
+  position: relative;
+  aspect-ratio: 16/9;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.screenshot-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.screenshot-item .btn-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  cursor: pointer;
+}
+
+.screenshot-number {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 4px;
+  font-size: 10px;
+  color: white;
+}
+
+.screenshot-add {
+  aspect-ratio: 16/9;
+  border: 2px dashed var(--theia-panel-border);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--theia-input-background);
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.pricing-toggle {
+  display: flex;
+  gap: 16px;
+}
+
+.pricing-option {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 8px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+}
+
+.pricing-option.selected {
+  border-color: var(--theia-accent-color3);
+  background: rgba(102, 126, 234, 0.1);
+}
+
+.pricing-option i {
+  font-size: 24px;
+}
+
+.price-input-group {
+  margin-top: 16px;
+}
+
+.price-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+}
+
+.price-input-wrapper span {
+  color: var(--theia-ui-font-color2);
+}
+
+.price-input-wrapper input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.permissions-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.permission-checkbox {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.permission-checkbox input {
+  width: 20px;
+  height: 20px;
+}
+
+.permission-checkbox div {
+  display: flex;
+  flex-direction: column;
+}
+
+.permission-checkbox strong {
+  font-size: 13px;
+}
+
+.permission-checkbox small {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.review-section {
+  padding: 16px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+}
+
+.review-section h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+}
+
+.review-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.review-thumbnail {
+  margin-top: 16px;
+}
+
+.review-thumbnail img {
+  max-width: 200px;
+  border-radius: 8px;
+}
+
+.wizard-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.btn-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+}
+
+.footer-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.btn-draft,
+.btn-publish,
+.btn-next {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-draft {
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+}
+
+.btn-publish {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.btn-next {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+/* ============================================================================
+   Reviews Panel
+   ============================================================================ */
+
+.bazaar-reviews-panel {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.reviews-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.reviews-header h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.btn-write-review {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--theia-accent-color3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--theia-accent-color3);
+  cursor: pointer;
+}
+
+.btn-write-review:hover {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.reviews-summary {
+  display: flex;
+  gap: 24px;
+  padding: 20px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.summary-rating {
+  text-align: center;
+}
+
+.rating-large {
+  display: block;
+  font-size: 48px;
+  font-weight: 700;
+  color: var(--theia-ui-font-color1);
+}
+
+.rating-stars {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: 8px 0;
+}
+
+.rating-stars i {
+  color: #f9a825;
+}
+
+.rating-count {
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+.summary-distribution {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.distribution-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.star-label {
+  width: 50px;
+  color: var(--theia-ui-font-color2);
+}
+
+.bar-track {
+  flex: 1;
+  height: 8px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: #f9a825;
+  border-radius: 4px;
+}
+
+.star-count {
+  width: 30px;
+  text-align: right;
+  color: var(--theia-ui-font-color2);
+}
+
+.summary-categories {
+  width: 200px;
+}
+
+.summary-categories h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+}
+
+.category-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.category-name {
+  width: 80px;
+  color: var(--theia-ui-font-color2);
+}
+
+.category-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.category-fill {
+  height: 100%;
+  background: var(--theia-accent-color3);
+  border-radius: 3px;
+}
+
+.category-value {
+  width: 30px;
+  text-align: right;
+}
+
+.reviews-filters {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-group label {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.filter-select {
+  padding: 6px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 12px;
+}
+
+.rating-filters {
+  display: flex;
+  gap: 4px;
+}
+
+.rating-filter {
+  padding: 6px 10px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rating-filter.active {
+  background: var(--theia-accent-color3);
+  color: white;
+  border-color: var(--theia-accent-color3);
+}
+
+.results-count {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reviews-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  color: var(--theia-ui-font-color2);
+}
+
+.review-card {
+  padding: 16px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+}
+
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.reviewer-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reviewer-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.reviewer-avatar-placeholder {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--theia-accent-color3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+}
+
+.reviewer-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.verified-badge {
+  margin-left: 8px;
+  padding: 2px 6px;
+  background: var(--theia-successBackground);
+  color: var(--theia-successForeground);
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.review-content {
+  margin-bottom: 12px;
+}
+
+.review-title {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.review-text {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--theia-ui-font-color1);
+}
+
+.review-text.collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.btn-expand {
+  border: none;
+  background: transparent;
+  color: var(--theia-accent-color3);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+}
+
+.developer-reply {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--theia-infoBackground);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.reply-label {
+  display: block;
+  font-weight: 600;
+  color: var(--theia-infoForeground);
+  margin-bottom: 4px;
+}
+
+.reply-date {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.review-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.review-date {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.review-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-actions span {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.btn-helpful,
+.btn-not-helpful {
+  padding: 6px 10px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ============================================================================
+   Write Review Modal
+   ============================================================================ */
+
+.bazaar-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1001;
+}
+
+.write-review-modal {
+  width: 100%;
+  max-width: 500px;
+  border-radius: 12px;
+  background: var(--theia-sideBar-background);
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.item-name {
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--theia-ui-font-color2);
+}
+
+.rating-input {
+  margin-bottom: 20px;
+}
+
+.rating-input label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.star-rating-input {
+  display: flex;
+  gap: 4px;
+}
+
+.star-btn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.star-btn:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.star-btn.active {
+  background: #f9a825;
+  color: white;
+}
+
+.review-tips {
+  margin-top: 16px;
+  padding: 12px;
+  background: var(--theia-infoBackground);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.review-tips h4 {
+  margin: 0 0 8px 0;
+  color: var(--theia-infoForeground);
+}
+
+.review-tips ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.char-count {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+  text-align: right;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.btn-cancel,
+.btn-submit {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-cancel {
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+}
+
+.btn-submit {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.btn-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================================================
+   Creator Profile
+   ============================================================================ */
+
+.bazaar-creator-profile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.profile-header {
+  position: relative;
+  padding-top: 100px;
+}
+
+.profile-banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 120px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.profile-info {
+  position: relative;
+  display: flex;
+  gap: 20px;
+  padding: 0 20px 20px;
+  margin-top: 40px;
+}
+
+.creator-avatar-large {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  flex-shrink: 0;
+}
+
+.creator-avatar-large img,
+.creator-avatar-large .avatar-placeholder {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 4px solid var(--theia-sideBar-background);
+}
+
+.creator-avatar-large .avatar-placeholder {
+  background: var(--theia-accent-color3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  font-weight: 600;
+  color: white;
+}
+
+.verified-badge-large {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  background: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.verified-badge-large i {
+  color: #3b82f6;
+  font-size: 16px;
+}
+
+.creator-details {
+  flex: 1;
+}
+
+.creator-details h1 {
+  margin: 0 0 4px 0;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.verified-icon {
+  color: #3b82f6;
+}
+
+.creator-username {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  color: var(--theia-ui-font-color2);
+}
+
+.creator-bio {
+  margin: 0 0 12px 0;
+  line-height: 1.5;
+}
+
+.creator-links {
+  display: flex;
+  gap: 12px;
+}
+
+.creator-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--theia-accent-color3);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.creator-link:hover {
+  text-decoration: underline;
+}
+
+.profile-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-follow {
+  padding: 10px 20px;
+  border: 1px solid var(--theia-accent-color3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--theia-accent-color3);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-follow.following {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.btn-contact {
+  padding: 10px 20px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.creator-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  padding: 20px;
+  background: var(--theia-input-background);
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.stat-card i {
+  font-size: 24px;
+  color: var(--theia-accent-color3);
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.profile-tabs {
+  display: flex;
+  background: var(--theia-toolbar-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.profile-tabs .tab-btn {
+  padding: 14px 20px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  font-size: 13px;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-tabs .tab-btn.active {
+  color: var(--theia-accent-color3);
+}
+
+.profile-tabs .tab-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--theia-accent-color3);
+}
+
+.profile-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.creator-items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.creator-item-card {
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--theia-input-background);
+  cursor: pointer;
+}
+
+.creator-item-card img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+}
+
+.item-details {
+  padding: 12px;
+}
+
+.item-details h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+}
+
+.item-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.badges-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--theia-input-background);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.badge.verified-badge i {
+  color: #3b82f6;
+}
+
+.badge.prolific-badge i {
+  color: #f59e0b;
+}
+
+.badge.toprated-badge i {
+  color: #f9a825;
+}
+
+.empty-text {
+  color: var(--theia-ui-font-color2);
+  font-size: 13px;
+}
+
+/* ============================================================================
+   Download History
+   ============================================================================ */
+
+.bazaar-download-history {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.history-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.history-stats {
+  display: flex;
+  gap: 16px;
+}
+
+.history-stats .stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+.history-filters {
+  display: flex;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--theia-input-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+  align-items: center;
+}
+
+.search-box {
+  position: relative;
+  flex: 1;
+  max-width: 300px;
+}
+
+.search-box i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--theia-ui-font-color2);
+}
+
+.search-box input {
+  width: 100%;
+  padding: 8px 12px 8px 36px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-sideBar-background);
+  color: var(--theia-ui-font-color1);
+  font-size: 13px;
+}
+
+.filter-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.filter-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.filter-btn.active {
+  background: var(--theia-accent-color3);
+  color: white;
+  border-color: var(--theia-accent-color3);
+}
+
+.sort-select {
+  padding: 6px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 12px;
+}
+
+.history-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: var(--theia-ui-font-color2);
+}
+
+.empty-hint {
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.btn-clear {
+  margin-top: 12px;
+  padding: 8px 16px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+}
+
+.download-card {
+  display: flex;
+  gap: 16px;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.download-card.status-pending {
+  border-left: 3px solid var(--theia-warningForeground);
+}
+
+.download-card.status-failed {
+  border-left: 3px solid var(--theia-errorForeground);
+}
+
+.download-card.status-completed {
+  border-left: 3px solid var(--theia-successForeground);
+}
+
+.download-thumbnail {
+  width: 80px;
+  height: 60px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.download-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.download-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.download-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.download-progress {
+  margin-top: 8px;
+}
+
+.update-available {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--theia-infoBackground);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--theia-infoForeground);
+}
+
+.download-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--theia-errorBackground);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--theia-errorForeground);
+}
+
+.download-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.btn-action {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-action:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.btn-update {
+  color: var(--theia-infoForeground);
+}
+
+.btn-delete {
+  color: var(--theia-errorForeground);
+}
+
+.bulk-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: var(--theia-input-background);
+  border-top: 1px solid var(--theia-panel-border);
+  font-size: 13px;
+}
+
+.btn-bulk-action {
+  padding: 8px 16px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.btn-bulk-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-bulk-action.btn-danger {
+  border-color: var(--theia-errorForeground);
+  color: var(--theia-errorForeground);
+}
+
+/* ============================================================================
+   Version Manager
+   ============================================================================ */
+
+.bazaar-version-manager {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.version-manager-container {
+  width: 100%;
+  max-width: 600px;
+  height: 80vh;
+  border-radius: 12px;
+  background: var(--theia-sideBar-background);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.version-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.item-thumbnail {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.version-info h2 {
+  margin: 0 0 4px 0;
+  font-size: 18px;
+}
+
+.version-info {
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+.update-badge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  background: var(--theia-infoForeground);
+  color: white;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.version-tabs {
+  display: flex;
+  background: var(--theia-toolbar-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.version-tabs .tab-btn {
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.version-tabs .tab-btn.active {
+  color: var(--theia-accent-color3);
+  border-bottom: 2px solid var(--theia-accent-color3);
+}
+
+.version-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.updates-view,
+.versions-view,
+.changelog-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.no-updates {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  text-align: center;
+  color: var(--theia-ui-font-color2);
+}
+
+.no-updates i {
+  color: var(--theia-successForeground);
+  margin-bottom: 12px;
+}
+
+.update-available-card {
+  padding: 20px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+}
+
+.update-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.update-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--theia-infoBackground);
+  color: var(--theia-infoForeground);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.breaking-warning {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  background: var(--theia-warningBackground);
+  border-radius: 6px;
+  color: var(--theia-warningForeground);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.update-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.update-changelog {
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 6px;
+}
+
+.update-changelog h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+}
+
+.update-changelog ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.update-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.btn-update-now {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 6px;
+  background: var(--theia-accent-color3);
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.btn-update-later {
+  padding: 12px 20px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+}
+
+.update-preferences {
+  padding: 16px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+}
+
+.update-preferences h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+}
+
+.preference-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.versions-header {
+  margin-bottom: 16px;
+}
+
+.versions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.version-card {
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.version-card.current {
+  border-color: var(--theia-successForeground);
+}
+
+.version-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.version-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.version-number {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.current-badge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  background: var(--theia-successForeground);
+  color: white;
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.latest-badge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  background: var(--theia-infoForeground);
+  color: white;
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.breaking-badge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  background: var(--theia-warningForeground);
+  color: white;
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.version-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.version-details {
+  padding: 16px;
+  background: var(--theia-input-background);
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.changelog-section h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+}
+
+.changelog-section ul {
+  margin: 0 0 12px 0;
+  padding-left: 20px;
+}
+
+.version-stats {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.version-stats .stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.version-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-rollback,
+.btn-download {
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.rollback-warning {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-warningBackground);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.rollback-warning i {
+  color: var(--theia-warningForeground);
+}
+
+.rollback-warning strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.changelog-timeline {
+  position: relative;
+}
+
+.timeline-entry {
+  display: flex;
+  gap: 16px;
+  position: relative;
+}
+
+.timeline-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.marker-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--theia-accent-color3);
+  border: 4px solid var(--theia-sideBar-background);
+}
+
+.marker-line {
+  width: 2px;
+  flex: 1;
+  background: var(--theia-panel-border);
+  min-height: 40px;
+}
+
+.timeline-content {
+  flex: 1;
+  padding-bottom: 24px;
+}
+
+.timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.timeline-version {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.timeline-date {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.timeline-breaking {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: var(--theia-warningBackground);
+  color: var(--theia-warningForeground);
+  border-radius: 4px;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.timeline-changes {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.timeline-meta {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.timeline-meta span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ============================================================================
+   Installed Items View
+   ============================================================================ */
+
+.bazaar-installed-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.installed-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.installed-item-card {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+}
+
+.installed-thumbnail {
+  width: 80px;
+  height: 60px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.installed-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.installed-info h4 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.installed-info p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.installed-size {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.installed-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.installed-actions button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.installed-actions .btn-update {
+  color: var(--theia-infoForeground);
+}
+
+.installed-actions .btn-uninstall {
+  color: var(--theia-errorForeground);
+}
+
+/* ============================================================================
+   Animations
+   ============================================================================ */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.bazaar-grid-item,
+.bazaar-list-item,
+.review-card,
+.download-card {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* ============================================================================
+   Responsive
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  .bazaar-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  .bazaar-search-panel {
+    width: 240px;
+  }
+
+  .preview-container {
+    flex-direction: column;
+    height: auto;
+    max-height: 95vh;
+    overflow-y: auto;
+  }
+
+  .preview-content {
+    flex-direction: column;
+  }
+
+  .preview-screenshots {
+    max-height: 300px;
+  }
+
+  .creator-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .review-grid {
+    grid-template-columns: 1fr;
+  }
+}

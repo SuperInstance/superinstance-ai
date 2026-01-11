@@ -1,0 +1,66 @@
+{
+  "name": "si-bazaar",
+  "version": "0.1.0",
+  "description": "Bazaar Community Marketplace for SuperInstance.AI - Browse, install, and publish community content including Godot scenes, scripts, shaders, 3D assets, and more",
+  "keywords": [
+    "theia-extension",
+    "marketplace",
+    "bazaar",
+    "community",
+    "godot-assets",
+    "asset-store",
+    "content-publishing"
+  ],
+  "license": "MIT",
+  "author": "SuperInstance.AI",
+  "homepage": "https://superinstance.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/cognitivemill"
+  },
+  "bugs": {
+    "url": "https://github.com/SuperInstance/cognitivemill/issues"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "main": "lib/node/bazaar-backend-module",
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/bazaar-frontend-module",
+      "backend": "lib/node/bazaar-backend-module"
+    }
+  ],
+  "dependencies": {
+    "@theia/core": "^1.54.0",
+    "@theia/editor": "^1.54.0",
+    "@theia/filesystem": "^1.54.0",
+    "@theia/monaco": "^1.54.0",
+    "@theia/workspace": "^1.54.0",
+    "inversify": "^6.0.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@theia/cli": "^1.54.0",
+    "@types/node": "^20.10.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "rimraf": "^5.0.0",
+    "typescript": "^5.3.0"
+  },
+  "scripts": {
+    "build": "theiaext build",
+    "clean": "rimraf lib",
+    "compile": "tsc",
+    "watch": "tsc -w"
+  },
+  "theia": {
+    "frontend": {
+      "config": {
+        "priority": 2000
+      }
+    }
+  }
+}

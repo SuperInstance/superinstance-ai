@@ -1,0 +1,51 @@
+name = "superinstance-gateway"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+[env.production]
+name = "superinstance-gateway"
+routes = [
+  { pattern = "api.superinstance.ai/*", zone_name = "superinstance.ai" }
+]
+
+[env.staging]
+name = "superinstance-gateway-staging"
+routes = [
+  { pattern = "api-staging.superinstance.ai/*", zone_name = "superinstance.ai" }
+]
+
+[env.development]
+name = "superinstance-gateway-dev"
+
+# KV Namespaces for rate limiting and caching
+[[kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "rate-limit-kv"
+preview_id = "rate-limit-kv-preview"
+
+# Durable Objects for session state
+[[durable_objects.bindings]]
+name = "SESSION_STORE"
+class_name = "SessionStore"
+
+# Environment variables
+[vars]
+ENVIRONMENT = "production"
+JWT_SECRET = "your-jwt-secret-here"
+DEFAULT_RATE_LIMIT = "100"
+RATE_LIMIT_WINDOW = "60"
+
+# Secrets (set via: wrangler secret put <SECRET_NAME>)
+# JWT_SECRET
+# WORKER_SESSION_URL
+# WORKER_MEMORY_URL
+# WORKER_ESCALATION_URL
+# WORKER_TRAINING_URL
+# WORKER_GODOT_URL
+# WORKER_ASSET_3D_URL
+# WORKER_ASSET_AUDIO_URL
+# WORKER_ASSET_2D_URL
+# WORKER_BAZAAR_URL
+# WORKER_GAMIFICATION_URL
+# WORKER_GODOT_GEN_URL
+# WORKER_MCP_URL

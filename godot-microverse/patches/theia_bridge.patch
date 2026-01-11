@@ -1,0 +1,333 @@
+# Theia Bridge Patch
+# Patches Microverse to support real-time communication with Theia IDE
+
+diff --git a/project.godot b/project.godot
+index original..modified
+--- a/project.godot
++++ b/project.godot
+@@ -18,6 +18,9 @@ config/name="Microverse"
+ config/features=PackedStringArray("4.4", "GL Compatibility")
+ config/icon="res://icon.svg"
+
++[autoload]
++
++SIBridge="*res://bridge/si_bridge.gd"
++SICollaboration="*res://bridge/collaboration_sync.gd"
+
+ [autoload]
+ # [Original autoloads continue...]
+
+diff --git a/script/CharacterController.gd b/script/CharacterController.gd
+index original..modified
+--- a/script/CharacterController.gd
++++ b/script/CharacterController.gd
+@@ -40,6 +40,14 @@ func _ready():
+ 	ai_agent = AIAgent.new()
+ 	add_child(ai_agent)
+
++	# SuperInstance: Theia IDE integration
++	_si_connect_to_theia()
++
++	# SuperInstance: Collaboration sync
++	_si_enable_collaboration()
++
+ 	# Create AI model display label
+ 	create_ai_model_label()
+
+@@ -original_line_count,5 +original_line_count,5 @@
+
+ func set_selected(selected: bool):
+ 	is_selected = selected
++	_si_broadcast_selection(selected)
+ 	# [Original code continues...]
+
++# ==============================================================================
++# SuperInstance: Theia IDE Bridge
++# ==============================================================================
++
++var _si_theia_connected: bool = false
++var _si_collaboration_enabled: bool = false
++
++## Connect to Theia IDE
++func _si_connect_to_theia() -> void:
++	var bridge = get_node_or_null("/root/SIBridge")
++	if not bridge:
++		return
++
++	# Connect to Theia bridge signals
++	if bridge.has_signal("theia_connected"):
++		bridge.theia_connected.connect(_si_on_theia_connected)
++
++	if bridge.has_signal("theia_command_received"):
++		bridge.theia_command_received.connect(_si_on_theia_command)
++
++	# Request connection
++	if bridge.has_method("connect_theia"):
++		bridge.connect_theia()
++
++## Handle Theia connection
++func _si_on_theia_connected() -> void:
++	_si_theia_connected = true
++	print("[Theia] Connected for character: %s" % name)
++
++	# Send initial state
++	_si_broadcast_state()
++
++## Handle Theia commands
++func _si_on_theia_command(command: Dictionary) -> void:
++	var target = command.get("target", "")
++	if target != name:
++		return
++
++	var action = command.get("action", "")
++
++	match action:
++		"move_to":
++			var pos = command.get("position", {})
++			move_to(Vector2(pos.get("x", 0), pos.get("y", 0)))
++		"set_personality":
++			_si_set_personality_from_command(command)
++		"get_state":
++			_si_broadcast_state()
++		"start_dialog":
++			# Trigger dialog if available
++			pass
++
++## Broadcast state to Theia
++func _si_broadcast_state() -> void:
++	if not _si_theia_connected:
++		return
++
++	var bridge = get_node_or_null("/root/SIBridge")
++	if not bridge or not bridge.has_method("send_theia"):
++		return
++
++	var state = {
++		"character_id": name,
++		"position": {"x": global_position.x, "y": global_position.y},
++		"is_selected": is_selected,
++		"is_sitting": is_sitting,
++		"facing_direction": facing_direction,
++		"personality": _si_get_personality_summary()
++	}
++
++	bridge.send_theia("character_state", state)
++
++## Broadcast selection change
++func _si_broadcast_selection(selected: bool) -> void:
++	if not _si_theia_connected:
++		return
++
++	var bridge = get_node_or_null("/root/SIBridge")
++	if not bridge or not bridge.has_method("send_theia"):
++		return
++
++	bridge.send_theia("character_selected", {
++		"character_id": name,
++		"selected": selected
++	})
++
++## Get personality summary
++func _si_get_personality_summary() -> Dictionary:
++	if ai_agent and ai_agent.has_method("get_personality_trait"):
++		return {
++			"openness": ai_agent.get_personality_trait("openness"),
++			"conscientiousness": ai_agent.get_personality_trait("conscientiousness"),
++			"extraversion": ai_agent.get_personality_trait("extraversion"),
++			"agreeableness": ai_agent.get_personality_trait("agreeableness"),
++			"neuroticism": ai_agent.get_personality_trait("neuroticism")
++		}
++	return {}
++
++## Set personality from command
++func _si_set_personality_from_command(command: Dictionary) -> void:
++	var personality = command.get("personality", {})
++
++	if ai_agent and ai_agent.has_method("set_personality_trait"):
++		for trait in personality.keys():
++			ai_agent.set_personality_trait(trait, personality[trait])
++
++## [End of Theia additions]
++
++# ==============================================================================
++# SuperInstance: Collaboration Sync
++# ==============================================================================
++
++## Enable collaboration for this character
++func _si_enable_collaboration() -> void:
++	var collab = get_node_or_null("/root/SICollaboration")
++	if not collab:
++		return
++
++	_si_collaboration_enabled = true
++
++	# Monitor property changes
++	_si_setup_property_monitoring()
++
++## Monitor property changes for collaboration
++func _si_setup_property_monitoring() -> void:
++	# In a full implementation, this would use property lists
++	# to automatically broadcast changes
++	pass
++
++## Broadcast position change
++func _si_broadcast_position() -> void:
++	if not _si_collaboration_enabled:
++		return
++
++	var collab = get_node_or_null("/root/SICollaboration")
++	if not collab or not collab.has_method("broadcast_node_transform"):
++		return
++
++	var transform = Transform3D()
++	transform.origin = Vector3(global_position.x, global_position.y, 0)
++
++	var scene = get_tree().current_scene
++	var node_path = scene.get_path_to(self) if scene else ""
++
++	collab.broadcast_node_transform(node_path, transform)
++
++## Apply remote position change
++func _si_apply_remote_position(position: Vector2) -> void:
++	global_position = position
++
++## [End of collaboration additions]
++
+diff --git a/script/ui/SettingsManager.gd b/script/ui/SettingsManager.gd
+index original..modified
+--- a/script/ui/SettingsManager.gd
++++ b/script/ui/SettingsManager.gd
+@@ -original_line_count,5 +original_line_count,5 @@
+
++# ==============================================================================
++# SuperInstance: Theia IDE Integration
++# ==============================================================================
++
++## Theia connection status
++var si_theia_connected: bool = false
++var si_theia_extension_version: String = "1.0.0"
++
++## Connect to Theia IDE
++func si_connect_to_theia() -> void:
++	var bridge = get_node_or_null("/root/SIBridge")
++	if not bridge:
++		push_warning("[Theia] SIBridge not found")
++		return
++
++	# Connect to bridge signals
++	if bridge.has_signal("theia_connected"):
++		bridge.theia_connected.connect(_si_on_theia_connected.bind(true))
++	if bridge.has_signal("backend_disconnected"):
++		bridge.backend_disconnected.connect(_si_on_theia_connected.bind(false))
++
++	# Request connection
++	if bridge.has_method("connect_theia"):
++		bridge.connect_theia()
++
++## Handle Theia connection state
++func _si_on_theia_connected(connected: bool) -> void:
++	si_theia_connected = connected
++	settings_changed.emit(si_get_theia_status())
++
++## Get Theia status for UI
++func si_get_theia_status() -> Dictionary:
++	return {
++		"connected": si_theia_connected,
++		"extension_version": si_theia_extension_version,
++		"features": [
++			"scene_preview",
++			"property_inspector",
++			"console_streaming",
++			"hot_reload"
++		]
++	}
++
++## Send settings to Theia
++func si_sync_settings_to_theia() -> void:
++	if not si_theia_connected:
++		return
++
++	var bridge = get_node_or_null("/root/SIBridge")
++	if not bridge or not bridge.has_method("send_theia"):
++		return
++
++	var current_settings = get_current_settings()
++	bridge.send_theia("settings_update", {
++		"settings": current_settings
++	})
++
++## [End of Theia additions]
++
+diff --git a/scene/ui/TheiaPanel.tscn b/scene/ui/TheiaPanel.tscn
+(new file - Theia IDE integration panel)
+[gd_scene load_steps=3 format=3 uid="uid://si_theia_panel"]
+
++[ext_resource type="Script" path="res://scene/ui/TheiaPanel.gd" id="1_theia"]
++
++[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1"]
++bg_color = Color(0.1, 0.1, 0.15, 0.9)
++corner_radius_top_left = 8
++corner_radius_top_right = 8
++corner_radius_bottom_right = 8
++corner_radius_bottom_left = 8
++
++[node name="TheiaPanel" type="Control"]
++layout_mode = 3
++anchors_preset = 15
++anchor_right = 1.0
++anchor_bottom = 1.0
++offset_left = 10.0
++offset_top = 10.0
++offset_right = -10.0
++offset_bottom = -10.0
++grow_horizontal = 2
++grow_vertical = 2
++script = ExtResource("1_theia")
++
++[node name="Background" type="NinePatchRect" parent="."]
++layout_mode = 1
++anchors_preset = 15
++anchor_right = 1.0
++anchor_bottom = 1.0
++color = Color(0.2, 0.2, 0.25, 0.8)
++
++[node name="VBoxContainer" type="VBoxContainer" parent="."]
++layout_mode = 1
++anchors_preset = 15
++anchor_right = 1.0
++anchor_bottom = 1.0
++offset_left = 10.0
++offset_top = 10.0
++offset_right = -10.0
++offset_bottom = -10.0
++
++[node name="TitleBar" type="HBoxContainer" parent="VBoxContainer"]
++layout_mode = 2
++
++[node name="TitleLabel" type="Label" parent="VBoxContainer/TitleBar"]
++layout_mode = 2
++text = "Theia IDE Connection"
++
++[node name="StatusLabel" type="Label" parent="VBoxContainer/TitleBar"]
++layout_mode = 2
++size_flags_horizontal = 3
++text = "Disconnected"
++horizontal_alignment = 2
++
++[node name="Content" type="VBoxContainer" parent="VBoxContainer"]
++layout_mode = 2
++size_flags_vertical = 3
++
++[node name="SceneTree" type="Tree" parent="VBoxContainer/Content"]
++layout_mode = 2
++size_flags_vertical = 3
++
++[node name="PropertiesPanel" type="ScrollContainer" parent="VBoxContainer/Content"]
++layout_mode = 2
++size_flags_vertical = 3
++
++[node name="PropertyList" type="GridContainer" parent="VBoxContainer/Content/PropertiesPanel"]
++layout_mode = 2
++columns = 2
++
++# Theia integration panel for real-time IDE communication

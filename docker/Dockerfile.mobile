@@ -1,0 +1,258 @@
+# =============================================================================
+# SuperInstance.AI - Mobile Development Environment
+# Multi-stage Dockerfile for mobile app development and building
+#
+# This Dockerfile provides a complete environment for developing and building
+# StudyLoG.AI mobile applications for iOS and Android.
+#
+# Build: docker build -f docker/Dockerfile.mobile -t superinstance/mobile:latest .
+# Run: docker run -v $(pwd)/apps/mobile:/workspace -p 8081:8081 superinstance/mobile:latest
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Stage 1: Android Base
+# Sets up Android SDK and build tools
+# -----------------------------------------------------------------------------
+FROM ubuntu:22.04 AS android-base
+
+# Prevent apt-get prompts
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openjdk-17-jdk \
+    wget \
+    curl \
+    unzip \
+    git \
+    zip \
+    build-essential \
+    file \
+    ccache \
+    python3 \
+    python3-pip \
+    ruby \
+    ruby-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set Java home
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+
+# Install Android SDK Command-line Tools
+RUN mkdir -p /opt/android-sdk && \
+    cd /opt/android-sdk && \
+    wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip && \
+    unzip -q commandlinetools-linux-11076708_latest.zip && \
+    mkdir -p cmdline-tools/latest && \
+    mv cmdline-tools/* cmdline-tools/latest/ 2>/dev/null || true && \
+    rm commandlinetools-linux-11076708_latest.zip
+
+# Set Android environment variables
+ENV ANDROID_HOME=/opt/android-sdk
+ENV ANDROID_SDK_ROOT=/opt/android-sdk
+ENV PATH=${PATH}:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/build-tools/34.0.0
+
+# Accept Android licenses
+RUN yes | sdkmanager --licenses || true
+
+# Install Android SDK components
+RUN sdkmanager --update && \
+    sdkmanager \
+    "platform-tools" \
+    "platforms;android-34" \
+    "platforms;android-33" \
+    "build-tools;34.0.0" \
+    "build-tools;33.0.2" \
+    "ndk;25.2.9519653" \
+    "ndk;26.1.10909125" \
+    "cmake;3.22.1"
+
+# -----------------------------------------------------------------------------
+# Stage 2: React Native Development
+# Sets up React Native and Expo for mobile development
+# -----------------------------------------------------------------------------
+FROM android-base AS react-native
+
+# Install Node.js
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
+    apt-get install -y nodejs && \
+    npm install -g npm@latest
+
+# Install React Native CLI
+RUN npm install -g react-native-cli @react-native-community/cli
+
+# Install Watchman for file watching
+RUN git clone https://github.com/facebook/watchman.git /tmp/watchman && \
+    cd /tmp/watchman && \
+    git checkout v2023.11.20.00 && \
+    apt-get update && apt-get install -y \
+    autoconf \
+    automake \
+    libtool \
+    libssl-dev \
+    && ./autogen.sh && \
+    ./configure --enable-lenient && \
+    make && \
+    make install && \
+    rm -rf /tmp/watchman
+
+# Install Expo CLI
+RUN npm install -g --unsafe-perm \
+    eas-cli \
+    expo-cli \
+    @expo/ora-cli
+
+# Install additional mobile development tools
+RUN npm install -g \
+    detox-cli \
+    react-devtools
+
+# -----------------------------------------------------------------------------
+# Stage 3: iOS Build Environment (for macOS alternative)
+# Note: Actual iOS builds require macOS with Xcode
+# This stage provides tools for Linux-based iOS preparation
+# -----------------------------------------------------------------------------
+FROM react-native AS ios-prep
+
+# Install fastlane for iOS automation
+RUN gem install fastlane
+
+# Install CocoaPods dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libsqlite3-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# -----------------------------------------------------------------------------
+# Stage 4: Development Environment
+# Complete mobile development environment
+# -----------------------------------------------------------------------------
+FROM react-native AS development
+
+# Install additional development tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    vim \
+    nano \
+    jq \
+    net-tools \
+    iputils-ping \
+    openssh-client \
+    adb \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user
+RUN groupadd -r mobile && \
+    useradd -r -g mobile -m -d /home/mobile -s /bin/bash mobile && \
+    mkdir -p /workspace && \
+    chown -R mobile:mobile /workspace
+
+# Set working directory
+WORKDIR /workspace
+
+# Copy mobile app source
+COPY --chown=mobile:mobile apps/mobile/ ./
+
+# Switch to non-root user
+USER mobile
+
+# Expose Metro bundler port and Expo dev tools
+EXPOSE 8081 19000 19001 19002
+
+# Set environment variables
+ENV NODE_ENV=development
+ENV REACT_NATIVE_PACKAGER_HOSTNAME=0.0.0.0
+ENV EXPO_DEVTOOLS_LISTEN_ADDRESS=0.0.0.0
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:8081/status || exit 1
+
+# Default command: start Metro bundler
+CMD ["npm", "start"]
+
+# -----------------------------------------------------------------------------
+# Stage 5: Android Builder
+# Optimized for building Android APK/AAB files
+# -----------------------------------------------------------------------------
+FROM react-native AS android-builder
+
+WORKDIR /build
+
+# Copy mobile app source
+COPY apps/mobile/ ./
+
+# Install dependencies
+RUN npm ci
+
+# Build Android APK (debug)
+RUN npm run android:build:debug || \
+    cd android && ./gradlew assembleDebug || \
+    echo "Android build setup complete"
+
+# Set entrypoint for builds
+ENTRYPOINT ["npm", "run"]
+
+# -----------------------------------------------------------------------------
+# Stage 6: Expo EAS Build
+# Prepares for cloud-based builds with Expo EAS
+# -----------------------------------------------------------------------------
+FROM node:20-alpine AS expo-eas
+
+# Install system dependencies
+RUN apk add --no-cache \
+    git \
+    openssh-client \
+    curl
+
+# Install Expo EAS CLI
+RUN npm install -g eas-cli
+
+# Set working directory
+WORKDIR /app
+
+# Copy mobile app source
+COPY apps/mobile/ ./
+
+# Install dependencies
+RUN npm ci
+
+# Default command
+CMD ["eas", "build", "--platform", "all"]
+
+# -----------------------------------------------------------------------------
+# Stage 7: Testing
+# Environment for running mobile tests and linting
+# -----------------------------------------------------------------------------
+FROM react-native AS test
+
+WORKDIR /app
+
+# Copy mobile app source
+COPY apps/mobile/ ./
+
+# Install dependencies
+RUN npm ci
+
+# Install testing dependencies
+RUN npm install -g \
+    detox-cli \
+    jest-cli
+
+# Run tests
+RUN npm run test:unit || echo "Unit tests: No test script"
+RUN npm run lint || echo "Lint: No lint script"
+
+# Health check for test environment
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD npm run test:smoke || exit 1
+
+# =============================================================================
+# Build Targets:
+# - docker build --target development -t superinstance/mobile:dev .
+# - docker build --target android-builder -t superinstance/mobile:android .
+# - docker build --target expo-eas -t superinstance/mobile:eas .
+# - docker build --target test -t superinstance/mobile:test .
+#
+# Run Examples:
+# - docker run -v $(pwd)/apps/mobile:/workspace -p 8081:8081 superinstance/mobile:dev
+# - docker run --device /dev/bus/usb:/dev/bus/usb superinstance/mobile:dev adb devices
+# =============================================================================

@@ -1,0 +1,236 @@
+# ============================================================================
+# SuperInstance.AI - Development Wrangler Configuration
+# ============================================================================
+#
+# Cloudflare Workers development environment configuration.
+# Used for local development and testing via:
+#   wrangler dev --config wrangler.dev.toml
+#
+# Environment: Development
+# Purpose: Local development and testing
+# ============================================================================
+
+# ============================================================================
+# Global Configuration
+# ============================================================================
+
+name = "superinstance-development"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ============================================================================
+# D1 Database Bindings
+# ============================================================================
+# Development D1 databases (local and remote)
+
+[[d1_databases]]
+binding = "SESSION_DB"
+database_name = "session-db-dev"
+database_id = "local" # Uses local DB in wrangler dev
+
+[[d1_databases]]
+binding = "ESCALATION_DB"
+database_name = "escalation-db-dev"
+database_id = "local"
+
+[[d1_databases]]
+binding = "MEMORY_DB"
+database_name = "memory-db-dev"
+database_id = "local"
+
+[[d1_databases]]
+binding = "TRAINING_DB"
+database_name = "training-db-dev"
+database_id = "local"
+
+[[d1_databases]]
+binding = "MCP_DB"
+database_name = "mcp-db-dev"
+database_id = "local"
+
+[[d1_databases]]
+binding = "SCHEDULER_DB"
+database_name = "scheduler-db-dev"
+database_id = "local"
+
+[[d1_databases]]
+binding = "GPU_DB"
+database_name = "gpu-db-dev"
+database_id = "local"
+
+[[d1_databases]]
+binding = "BATCH_DB"
+database_name = "batch-db-dev"
+database_id = "local"
+
+# ============================================================================
+# KV Namespace Bindings
+# ============================================================================
+# Development KV namespaces (uses local KV in wrangler dev)
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "local"
+preview_id = "local"
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "local"
+preview_id = "local"
+
+[[kv_namespaces]]
+binding = "SESSION_CACHE"
+id = "local"
+preview_id = "local"
+
+[[kv_namespaces]]
+binding = "VECTOR_CACHE"
+id = "local"
+preview_id = "local"
+
+# ============================================================================
+# R2 Bucket Bindings
+# ============================================================================
+# Development R2 buckets
+
+[[r2_buckets]]
+binding = "TRAINING_EXPORTS"
+bucket_name = "training-exports-dev"
+
+[[r2_buckets]]
+binding = "GENERATED_ASSETS"
+bucket_name = "generated-assets-dev"
+
+[[r2_buckets]]
+binding = "USER_UPLOADS"
+bucket_name = "user-uploads-dev"
+
+# ============================================================================
+# Vectorize Index Bindings
+# ============================================================================
+# Development Vectorize indexes (optional in dev)
+
+[[vectorize]]
+binding = "MEMORY_INDEX"
+index_name = "memory-index-dev"
+index_id = "" # Optional for development
+
+# ============================================================================
+# Environment Variables
+# ============================================================================
+# Development environment variables
+
+[vars]
+ENVIRONMENT = "development"
+LOG_LEVEL = "debug"
+DEBUG = "true"
+
+# Cache Settings (short TTL for development)
+CACHE_TTL = "300"
+SESSION_CACHE_TTL = "180"
+VECTOR_CACHE_TTL = "600"
+
+# Rate Limiting (disabled in development)
+RATE_LIMIT_ENABLED = "false"
+RATE_LIMIT_REQUESTS_PER_MINUTE = "10000"
+RATE_LIMIT_BURST = "10000"
+
+# Feature Flags
+VECTORIZE_ENABLED = "false" # Disable vector search in local dev
+LEARNING_ENABLED = "true"
+CONSOLIDATION_ENABLED = "true"
+
+# Performance (minimal batching in dev)
+MAX_BATCH_SIZE = "5"
+BATCH_WINDOW_MS = "2000"
+MAX_CONCURRENT_AGENTS = "2"
+
+# Development Flags
+ENABLE_TEST_ENDPOINTS = "true"
+MOCK_EXTERNAL_SERVICES = "true" # Mock external APIs in dev
+HOT_RELOAD = "true"
+CORS_ENABLED = "true"
+CORS_ORIGIN = "*"
+
+# ============================================================================
+# Build Configuration
+# ============================================================================
+
+[build]
+command = "npm run build:dev"
+cwd = "."
+
+# ============================================================================
+# Development Server Settings
+# ============================================================================
+
+[dev]
+port = 8787
+local_protocol = "http"
+upstream_protocol = "https"
+
+# ============================================================================
+# Limits
+# ============================================================================
+
+[limits]
+cpu_ms = 150 # Higher for debugging
+
+# ============================================================================
+# Development Deployment Settings
+# ============================================================================
+
+[deployment]
+strategy = "rolling"
+canary_percent = 100
+
+[rollback]
+enabled = false # No rollback in dev
+
+# ============================================================================
+# Monitoring & Analytics
+# ============================================================================
+
+[observability]
+enabled = true
+sampling_rate = 1.0 # 100% sampling in dev
+
+# ============================================================================
+# Development Mode Settings
+# ============================================================================
+
+[dev]
+port = 8787
+local = true
+
+# =============================================================================
+# Local Development Services
+# =============================================================================
+
+# Local service URLs (when using local alternatives)
+[dev.services]
+# AI_ROUTER_URL = "http://localhost:3001"
+# GODOT_BRIDGE_URL = "http://localhost:3002"
+# ASSET_GENERATION_URL = "http://localhost:3003"
+
+# ============================================================================
+# Note on Secrets in Development
+# ============================================================================
+#
+# Development secrets can use placeholder values or local test keys.
+#
+# Set development secrets:
+#   wrangler secret put JWT_SECRET --config wrangler.dev.toml --local
+#
+# Common dev secrets (can use placeholder values):
+#   JWT_SECRET = "dev-secret-do-not-use-in-production"
+#   OPENAI_API_KEY = (your test key or leave unset)
+#   ANTHROPIC_API_KEY = (your test key or leave unset)
+#
+# For local development, you can also create a .dev.vars file:
+#   JWT_SECRET=dev-secret
+#   OPENAI_API_KEY=sk-test...
+#   ANTHROPIC_API_KEY=sk-ant-test...
+#
+# Note: .dev.vars is automatically loaded by wrangler dev
+# ============================================================================

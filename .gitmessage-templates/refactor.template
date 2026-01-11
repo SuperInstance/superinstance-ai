@@ -1,0 +1,29 @@
+# Refactoring Commit Template
+# Use this template for code restructuring without behavior changes
+
+refactor(<scope>): <imperative description of the refactoring
+
+# Why is this refactoring needed?
+#
+
+
+# What was changed?
+#
+
+
+# Why is this an improvement?
+#
+
+
+# Are there any performance implications?
+#
+
+
+# Note: No functional changes - internal restructuring only
+
+
+# References:
+# Related to #<issue>
+
+
+# Co-authored-by: Name <email@example.com>

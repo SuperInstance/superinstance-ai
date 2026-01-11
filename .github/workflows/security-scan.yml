@@ -1,0 +1,464 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Security Scan Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Runs comprehensive security scanning including CodeQL analysis,
+# dependency vulnerability scanning, and secret detection.
+#
+# Triggers: push, pull_request, workflow_dispatch, schedule (daily)
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Security Scan
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      scan_type:
+        description: 'Type of scan to run'
+        required: true
+        type: choice
+        options:
+          - all
+          - codeql
+          - dependencies
+          - secrets
+          - containers
+  schedule:
+    - cron: '0 6 * * *'  # Daily at 6 AM UTC
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+  dependencies: write
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # CodeQL Analysis - Static code security analysis
+  # ═══════════════════════════════════════════════════════════════════════════════
+  codeql:
+    name: CodeQL Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        language:
+          - javascript
+          - typescript
+          - go
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended,security-and-quality
+          config: |
+            query-filters:
+              - exclude:
+                  id: js/unused-local-variable
+              - exclude:
+                  id: ts/unused-local-variable
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Dependency Audit - Scan for vulnerable dependencies
+  # ═══════════════════════════════════════════════════════════════════════════════
+  dependency-audit:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run pnpm Audit
+        run: pnpm audit --audit-level moderate
+        continue-on-error: true
+
+      - name: Run npm audit (Root)
+        run: npm audit --audit-level=moderate
+        continue-on-error: true
+
+      - name: Run Snyk Test
+        uses: snyk/actions/node@master
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high
+
+      - name: Snyk Test (Monorepo)
+        uses: snyk/actions/node@master
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --all-projects --detection-depth=5
+
+      - name: Upload Snyk Results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: snyk.sarif
+          category: snyk
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Secret Detection - Scan for leaked secrets
+  # ═══════════════════════════════════════════════════════════════════════════════
+  secret-scan:
+    name: Secret Detection
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: TruffleHog Secret Scan
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.repository.default_branch }}
+          head: HEAD
+          extra_args: --only-verified
+
+      - name: Gitleaks Secret Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+
+      - name: Detect-Secrets Scan
+        run: |
+          pip install detect-secrets
+          detect-secrets scan > secrets.json
+        continue-on-error: true
+
+      - name: Upload Secret Scan Results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: secret-scan-results
+          path: secrets.json
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Dependency Review - Review dependency changes
+  # ═══════════════════════════════════════════════════════════════════════════════
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: moderate
+          deny-licenses: GPL-3.0, AGPL-3.0
+
+      - name: Check for New Dependencies
+        run: |
+          git fetch origin ${{ github.base_ref }}
+          NEW_DEPS=$(git diff origin/${{ github.base_ref }} HEAD -- pnpm-lock.yaml | grep -c "^+.*name:" || echo "0")
+          echo "New dependencies added: $NEW_DEPS"
+          if [ "$NEW_DEPS" -gt "10" ]; then
+            echo "::warning::More than 10 new dependencies added. Please review carefully."
+          fi
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Go Security Scan - Scan Go code for vulnerabilities
+  # ═══════════════════════════════════════════════════════════════════════════════
+  go-security:
+    name: Go Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache: true
+
+      - name: Run GoSec
+        working-directory: backend/workers-native/router
+        run: |
+          go install github.com/securego/gosec/v2/cmd/gosec@latest
+          gosec -fmt sarif -out gosec-results.sarif ./...
+        continue-on-error: true
+
+      - name: Upload GoSec Results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: backend/workers-native/router/gosec-results.sarif
+          category: gosec
+
+      - name: Run Govulncheck
+        working-directory: backend/workers-native/router
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Rust Security Scan - Scan Rust/Wasm code for vulnerabilities
+  # ═══════════════════════════════════════════════════════════════════════════════
+  rust-security:
+    name: Rust Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: wasm32-wasi, wasm32-unknown-unknown
+
+      - name: Install Cargo Audit
+        run: cargo install cargo-audit
+
+      - name: Run Cargo Audit
+        run: cargo audit
+        continue-on-error: true
+
+      - name: Run Cargo Deny
+        uses: EmbarkStudios/cargo-deny-action@v1
+        with:
+          command: check
+          arguments: --all-features
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Container Image Scan - Scan Docker images
+  # ═══════════════════════════════════════════════════════════════════════════════
+  container-scan:
+    name: Container Image Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        image:
+          - router
+          - worker
+          - theia
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Test Image
+        run: |
+          docker build -f docker/Dockerfile.${{ matrix.image }} -t test-${{ matrix.image }}:latest .
+
+      - name: Run Trivy Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: test-${{ matrix.image }}:latest
+          format: 'sarif'
+          output: 'trivy-results-${{ matrix.image }}.sarif'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Upload Trivy Results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-results-${{ matrix.image }}.sarif
+          category: trivy-${{ matrix.image }}
+
+      - name: Run Grype Scan
+        uses: anchore/scan-action@v4
+        with:
+          image: test-${{ matrix.image }}:latest
+          format: sarif
+          output: grype-results-${{ matrix.image }}.sarif
+          severity-cutoff: high
+        continue-on-error: true
+
+      - name: Upload Grype Results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: grype-results-${{ matrix.image }}.sarif
+          category: grype-${{ matrix.image }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # License Compliance - Check license compliance
+  # ═══════════════════════════════════════════════════════════════════════════════
+  license-check:
+    name: License Compliance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run License Checker
+        run: |
+          pnpm exec --package=license-checker -- license-checker \
+            --production \
+            --failOn "GPL;AGPL" \
+            --json > licenses.json
+        continue-on-error: true
+
+      - name: Upload License Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: license-report
+          path: licenses.json
+          retention-days: 30
+
+      - name: Comment on PR
+        uses: actions/github-script@v7
+        if: github.event_name == 'pull_request'
+        with:
+          script: |
+            const fs = require('fs');
+            const licenses = JSON.parse(fs.readFileSync('licenses.json', 'utf8'));
+            const body = Object.entries(licenses).map(([name, info]) => {
+              return `**${name}**: ${info.licenses} (${info.publisher})`;
+            }).join('\n');
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## License Report\n\n${body}`
+            });
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Security Report Summary
+  # ═══════════════════════════════════════════════════════════════════════════════
+  security-summary:
+    name: Security Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+      - codeql
+      - dependency-audit
+      - secret-scan
+      - go-security
+      - rust-security
+      - container-scan
+      - license-check
+    if: always()
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "# Security Scan Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Scan | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| CodeQL | ${{ needs.codeql.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Dependency Audit | ${{ needs.dependency-audit.result == 'success' && '✅ Passed' || '⚠️ Issues' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Secret Scan | ${{ needs.secret-scan.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Go Security | ${{ needs.go-security.result == 'success' && '✅ Passed' || '⚠️ Issues' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Rust Security | ${{ needs.rust-security.result == 'success' && '✅ Passed' || '⚠️ Issues' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Container Scan | ${{ needs.container-scan.result == 'success' && '✅ Passed' || '⚠️ Issues' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| License Check | ${{ needs.license-check.result == 'success' && '✅ Passed' || '⚠️ Issues' }} |" >> $GITHUB_STEP_SUMMARY
+
+      - name: Create Issue on Critical Findings
+        if: |
+          needs.secret-scan.result == 'failure' ||
+          needs.codeql.result == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Security Scan Failed: ${context.sha}`,
+              body: 'Critical security findings detected. Please review the scan results.',
+              labels: ['security', 'high-priority']
+            });
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # SLSA Provenance - Generate SLSA provenance
+  # ═══════════════════════════════════════════════════════════════════════════════
+  slsa-provenance:
+    name: SLSA Provenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [codeql, dependency-audit]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate SLSA Provenance
+        uses: slsa-framework/slsa-github-generator@v2
+        with:
+          workflow-ref: ${{ github.workflow_ref }}
+          run-id: ${{ github.run_id }}
+
+      - name: Upload Provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: slsa-provenance
+          path: "*.attestation"
+          retention-days: 90

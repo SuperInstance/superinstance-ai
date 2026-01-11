@@ -1,0 +1,35 @@
+# Cloudflare Pages Configuration for Demo Application
+name = "superinstance-demo"
+compatibility_date = "2024-01-01"
+
+[env.production]
+name = "superinstance-demo"
+routes = [
+  { pattern = "demo.superinstance.ai/*", zone_name = "superinstance.ai" }
+]
+
+[env.preview]
+name = "superinstance-demo-preview"
+
+[build]
+command = "npm run build"
+cwd = "."
+watch_paths = ["src/**", "index.html", "package.json"]
+
+[build.environment]
+NODE_VERSION = "18"
+
+[[build.processing.css]]
+bundle = true
+minify = true
+
+[[build.processing.js]]
+bundle = true
+minify = true
+
+# Assets
+[[build.processing.images]]
+compress = true
+
+[build.upload]
+format = "directory"

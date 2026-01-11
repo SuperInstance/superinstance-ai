@@ -1,0 +1,22 @@
+# Documentation Commit Template
+# Use this template for documentation-only changes
+
+docs(<scope>): <imperative description of documentation change>
+
+# What was updated?
+#
+
+
+# Why was this update necessary?
+#
+
+
+# Any breaking changes to API/docs?
+#
+
+
+# References:
+# Related to #<issue>
+
+
+# Co-authored-by: Name <email@example.com>

@@ -1,0 +1,82 @@
+[gd_scene load_steps=3 format=3 uid="uid://demo-main-scene"]
+
+[ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_horizon_color = Color(0.055, 0.055, 0.055, 1)
+ground_horizon_color = Color(0.055, 0.055, 0.055, 1)
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Environment" type="WorldEnvironment"]
+environment = SubResource("ProceduralSkyMaterial_1")
+
+[node name="CameraController" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 5, 12)
+fov = 60.0
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.433013, 0.25, 0, 0.5, 0.866025, -0.5, -0.75, 0.433013, 0, 5, 0)
+light_energy = 0.8
+shadow_enabled = true
+
+[node name="NetworkVisualizer" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Layers" type="Node3D" parent="NetworkVisualizer"]
+
+[node name="Connections" type="Node3D" parent="NetworkVisualizer"]
+
+[node name="TokenSpawner" type="Node3D" parent="."]
+
+[node name="SpawnPath" type="Path3D" parent="TokenSpawner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+curve = SubResource("Curve3D_1")
+
+[sub_resource type="Curve3D" id="Curve3D_1"]
+_data = {
+"points": PackedVector3Array(0, 0.5, 0, 0, 0, 0, 0, -3, 0, 0, 0, 0, -1, 0.2, 0.5, 0, 0, 0, -2, 0.5, 0, 0, 0, 0, 0, 0, 0, -3, 0.2, -0.5, 0, 0, 0, -2, 0, 0, 0, 0, 0, 0, 0, -3, 0, 0, 0, 0, 0, -1, 0.2, 0.5, 0, 0, 0, 0, 0, 0, 0, -3, 0, -0.5, 0, 0, 0, 0, 0, 0, 0, -2, 0, 0, 0, 0, 0, 0, 0, -3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 1
+
+[node name="TokenContainer" type="Node3D" parent="TokenSpawner"]
+
+[node name="UILayer" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="UILayer"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -200.0
+offset_right = 320.0
+offset_bottom = -20.0
+grow_vertical = 0
+
+[node name="StartButton" type="Button" parent="UILayer/VBoxContainer"]
+layout_mode = 2
+text = "Start Demo"
+
+[node name="InfoLabel" type="Label" parent="UILayer/VBoxContainer"]
+layout_mode = 2
+text = "Cognitive Mill Demo
+Press Start to begin"
+
+[node name="LayerLabel" type="Label" parent="UILayer/VBoxContainer"]
+layout_mode = 2
+text = "Layer: Ready"
+
+[node name="SpeedSlider" type="HSlider" parent="UILayer/VBoxContainer"]
+layout_mode = 2
+min_value = 0.25
+max_value = 2.0
+value = 1.0
+tick_count = 4

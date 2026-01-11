@@ -1,0 +1,3676 @@
+/**
+ * StudyLoG.AI - Digital Tutor Styles
+ *
+ * Complete styling for the digital tutor widget and all components.
+ */
+
+/* ============================================================================
+   Widget Container
+   ============================================================================ */
+
+.si-digital-tutor-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--theia-editor-background);
+  color: var(--theia-ui-font-color1);
+  font-family: var(--theia-ui-font-family);
+}
+
+.tutor-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ============================================================================
+   Header
+   ============================================================================ */
+
+.tutor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--theia-toolbar-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+  flex-shrink: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.back-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.back-btn:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+/* ============================================================================
+   Avatar
+   ============================================================================ */
+
+.tutor-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  flex-shrink: 0;
+}
+
+.tutor-avatar.avatar-robot {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+}
+
+.tutor-avatar.avatar-owl {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.tutor-avatar.avatar-cat {
+  background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+}
+
+.tutor-avatar.avatar-fox {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.tutor-avatar.animate {
+  animation: avatar-bounce 1s ease-in-out infinite;
+}
+
+@keyframes avatar-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.header-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.header-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.header-subtitle {
+  margin: 0;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.header-action-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-action-btn:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+/* ============================================================================
+   Content Area
+   ============================================================================ */
+
+.tutor-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.tutor-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.tutor-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tutor-content::-webkit-scrollbar-thumb {
+  background: var(--theia-ui-font-color3);
+  border-radius: 4px;
+}
+
+/* ============================================================================
+   Navigation
+   ============================================================================ */
+
+.tutor-nav {
+  display: flex;
+  background: var(--theia-toolbar-background);
+  border-top: 1px solid var(--theia-panel-border);
+  padding: 0 8px;
+  flex-shrink: 0;
+}
+
+.tutor-nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 8px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  font-size: 10px;
+  cursor: pointer;
+  position: relative;
+  gap: 4px;
+}
+
+.tutor-nav-item i {
+  font-size: 16px;
+}
+
+.tutor-nav-item:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.tutor-nav-item.active {
+  color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.tutor-nav-item.active::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--theia-accent-color3);
+}
+
+.nav-badge {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  background: var(--theia-errorForeground);
+  color: white;
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================================================
+   Welcome Panel
+   ============================================================================ */
+
+.welcome-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.welcome-greeting {
+  padding: 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  color: white;
+}
+
+.greeting-text {
+  margin: 0 0 12px 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.tip-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+}
+
+.tip-icon {
+  font-size: 16px;
+}
+
+.tip-text {
+  flex: 1;
+  font-size: 13px;
+}
+
+/* Stats Overview */
+.stats-overview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.stat-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.stat-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+  text-transform: uppercase;
+}
+
+.stat-trend {
+  font-size: 10px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.stat-trend.positive {
+  color: var(--theia-successForeground);
+}
+
+.stat-trend.negative {
+  color: var(--theia-errorForeground);
+}
+
+/* Quick Actions */
+.quick-actions-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.quick-action-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.quick-action-card:hover {
+  border-color: var(--card-color, var(--theia-accent-color3));
+  background: var(--theia-widget-selectionBorder);
+}
+
+.card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: white;
+}
+
+.card-content {
+  flex: 1;
+  text-align: left;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card-description {
+  margin: 0;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.card-arrow {
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+}
+
+/* Daily Challenge */
+.daily-challenge {
+  padding: 16px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border-radius: 12px;
+  color: white;
+}
+
+.daily-challenge.completed {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.challenge-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.challenge-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.challenge-info {
+  flex: 1;
+}
+
+.challenge-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.challenge-xp {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.challenge-content h5 {
+  margin: 0 0 4px 0;
+  font-size: 13px;
+}
+
+.challenge-content p {
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.challenge-start-btn {
+  margin-top: 12px;
+  padding: 8px 16px;
+  border: 2px solid white;
+  background: transparent;
+  color: white;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.challenge-start-btn:hover {
+  background: white;
+  color: #f59e0b;
+}
+
+.challenge-completed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Continue Learning */
+.continue-learning {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.continue-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.continue-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--theia-accent-color3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: white;
+}
+
+.continue-info {
+  flex: 1;
+}
+
+.continue-info h4 {
+  margin: 0 0 4px 0;
+  font-size: 13px;
+}
+
+.continue-info p {
+  margin: 0 0 8px 0;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.progress-bar {
+  height: 4px;
+  background: var(--theia-input-background);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--theia-accent-color3);
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.continue-btn {
+  padding: 6px 12px;
+  background: var(--theia-accent-color3);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* Recent Badges */
+.recent-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.badges-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.badge-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--theia-sideBar-background);
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.badge-icon {
+  color: var(--theia-accent-color3);
+}
+
+.badge-name {
+  font-weight: 500;
+}
+
+/* ============================================================================
+   Code Explainer
+   ============================================================================ */
+
+.code-explainer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.explainer-tabs {
+  display: flex;
+  background: var(--theia-toolbar-background);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.explainer-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.explainer-tab:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.explainer-tab.active {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.language-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--theia-sideBar-background);
+  border-radius: 6px;
+}
+
+.language-selector label {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.language-selector select {
+  flex: 1;
+  padding: 4px 8px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 11px;
+}
+
+.sample-code-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.code-input-container {
+  flex: 1;
+  min-height: 150px;
+}
+
+.code-input {
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  padding: 12px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 12px;
+  background: var(--theia-editor-background);
+  color: var(--theia-editor-foreground);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  resize: none;
+}
+
+.explainer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.primary-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.primary-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.secondary-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--theia-panel-border);
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Explanation Results */
+.explanation-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.explanation-summary,
+.key-points-section,
+.related-concepts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.explanation-summary h3,
+.key-points-section h3,
+.related-concepts h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.explanation-summary p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.explanation-meta {
+  display: flex;
+  gap: 12px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* Code Display */
+.code-display {
+  background: var(--theia-editor-background);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--theia-editorGroupHeader-tabsBackground);
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.code-language {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--theia-ui-font-color2);
+}
+
+.copy-btn {
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.copy-btn:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.code-content {
+  padding: 12px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.code-line {
+  display: flex;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.code-line:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.code-line.highlighted {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.line-number {
+  min-width: 24px;
+  text-align: right;
+  color: var(--theia-ui-font-color3);
+  user-select: none;
+}
+
+.line-content {
+  flex: 1;
+}
+
+/* Key Points */
+.key-points-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.key-point {
+  padding: 10px 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 6px;
+  border-left: 3px solid var(--theia-ui-font-color3);
+}
+
+.key-point.critical {
+  border-left-color: var(--theia-accent-color3);
+}
+
+.key-point-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.key-point-text {
+  flex: 1;
+  font-size: 12px;
+}
+
+.expand-icon {
+  color: var(--theia-ui-font-color2);
+  font-size: 10px;
+}
+
+.key-point-code-ref {
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--theia-editor-background);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.ref-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--theia-ui-font-color2);
+}
+
+.ref-snippet {
+  display: block;
+  padding: 4px 8px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+  font-family: monospace;
+}
+
+.highlight-btn {
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--theia-panel-border);
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  border-radius: 4px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+/* Concept Tags */
+.concept-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.concept-tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: var(--theia-sideBar-background);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 20px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.concept-tag:hover {
+  border-color: var(--theia-accent-color3);
+}
+
+/* Suggestions */
+.suggestion-card {
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  border-left-width: 4px;
+  border-left-style: solid;
+  overflow: hidden;
+}
+
+.suggestion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.suggestion-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.suggestion-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.suggestion-impact {
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.suggestion-details {
+  padding: 0 12px 12px;
+}
+
+.suggestion-description {
+  margin: 0 0 12px 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.suggestion-comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.code-comparison {
+  padding: 8px;
+  background: var(--theia-editor-background);
+  border-radius: 4px;
+}
+
+.comparison-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+.code-comparison pre {
+  margin: 0;
+  font-size: 11px;
+  overflow-x: auto;
+}
+
+.comparison-arrow {
+  text-align: center;
+  color: var(--theia-ui-font-color2);
+}
+
+.suggestion-reasoning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  background: var(--theia-infoBackground);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.suggestion-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.apply-suggestion-btn,
+.dismiss-suggestion-btn {
+  flex: 1;
+  padding: 6px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.apply-suggestion-btn {
+  background: var(--theia-accent-color3);
+  color: white;
+  border-color: var(--theia-accent-color3);
+}
+
+.dismiss-suggestion-btn {
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+}
+
+/* Empty State */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  text-align: center;
+  color: var(--theia-ui-font-color2);
+}
+
+.empty-state i {
+  font-size: 40px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+.empty-state p {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+}
+
+.empty-state span {
+  font-size: 12px;
+}
+
+/* ============================================================================
+   Quiz Panel
+   ============================================================================ */
+
+.quiz-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.quiz-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px;
+}
+
+.setup-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.setup-header i {
+  font-size: 24px;
+  color: var(--theia-accent-color3);
+}
+
+.setup-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.setup-header p {
+  margin: 4px 0 0 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.setup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.setup-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.topic-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.topic-card:hover {
+  border-color: var(--theia-ui-font-color3);
+}
+
+.topic-card.selected {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.topic-card i {
+  font-size: 20px;
+}
+
+.topic-input {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.topic-input label {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.topic-input input {
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+}
+
+.difficulty-options {
+  display: flex;
+  gap: 8px;
+}
+
+.difficulty-option {
+  flex: 1;
+  padding: 10px;
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.difficulty-option.selected {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.question-count-options {
+  display: flex;
+  gap: 8px;
+}
+
+.count-option {
+  flex: 1;
+  padding: 10px;
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.count-option.selected {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.start-quiz-btn {
+  padding: 14px 24px;
+  border: none;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.start-quiz-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Question Card */
+.question-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.quiz-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--theia-input-background);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-text {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+  text-align: center;
+}
+
+.question-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.question-code {
+  padding: 12px;
+  background: var(--theia-editor-background);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.question-code pre {
+  margin: 0;
+  font-size: 11px;
+}
+
+.question-text {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.difficulty-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.difficulty-badge.beginner {
+  background: var(--theia-successBackground);
+  color: var(--theia-successForeground);
+}
+
+.difficulty-badge.intermediate {
+  background: var(--theia-warningBackground);
+  color: var(--theia-warningForeground);
+}
+
+.difficulty-badge.advanced {
+  background: var(--theia-errorBackground);
+  color: var(--theia-errorForeground);
+}
+
+.points-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--theia-accent-color3);
+}
+
+.question-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quiz-option-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.quiz-option-btn:hover {
+  border-color: var(--theia-ui-font-color3);
+}
+
+.quiz-option-btn.selected {
+  border-color: var(--theia-accent-color3);
+}
+
+.quiz-option-btn.correct {
+  border-color: var(--theia-successForeground);
+  background: var(--theia-successBackground);
+}
+
+.quiz-option-btn.incorrect {
+  border-color: var(--theia-errorForeground);
+  background: var(--theia-errorBackground);
+}
+
+.option-letter {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--theia-input-background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.quiz-option-btn.correct .option-letter {
+  background: var(--theia-successForeground);
+  color: white;
+}
+
+.quiz-option-btn.incorrect .option-letter {
+  background: var(--theia-errorForeground);
+  color: white;
+}
+
+.option-text {
+  flex: 1;
+  text-align: left;
+  font-size: 13px;
+}
+
+.correct-badge {
+  padding: 2px 8px;
+  background: var(--theia-successForeground);
+  color: white;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Hint */
+.hint-section {
+  padding: 12px;
+  background: var(--theia-infoBackground);
+  border-radius: 8px;
+}
+
+.hint-content,
+.show-hint-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.show-hint-btn,
+.hide-hint-btn {
+  padding: 6px 12px;
+  border: none;
+  background: var(--theia-infoForeground);
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Explanation */
+.explanation-content {
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.explanation-content h4 {
+  margin: 0 0 8px 0;
+  font-size: 13px;
+}
+
+.explanation-content p {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* Question Navigation */
+.question-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.nav-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.nav-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.submit-btn {
+  background: var(--theia-accent-color3);
+  color: white;
+  border-color: var(--theia-accent-color3);
+}
+
+.next-btn {
+  background: var(--theia-successForeground);
+  color: white;
+  border-color: var(--theia-successForeground);
+}
+
+/* Results Card */
+.results-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.results-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+}
+
+.results-icon.passed {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: white;
+}
+
+.results-icon.failed {
+  background: var(--theia-ui-font-color3);
+  color: var(--theia-ui-font-color2);
+}
+
+.results-title {
+  margin: 0;
+  font-size: 24px;
+}
+
+.results-message {
+  margin: 0;
+  font-size: 14px;
+  color: var(--theia-ui-font-color2);
+}
+
+.score-display {
+  position: relative;
+  width: 150px;
+  height: 150px;
+}
+
+.score-circle svg {
+  width: 100%;
+  height: 100%;
+}
+
+.score-bg {
+  fill: none;
+  stroke: var(--theia-input-background);
+  stroke-width: 8;
+}
+
+.score-fill {
+  fill: none;
+  stroke: var(--theia-successForeground);
+  stroke-width: 8;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dasharray 0.5s ease;
+}
+
+.score-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.score-percentage {
+  display: block;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--theia-ui-font-color1);
+}
+
+.score-label {
+  display: block;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  width: 100%;
+}
+
+.stat {
+  text-align: center;
+}
+
+.stat-value {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--theia-accent-color3);
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.results-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.retry-btn,
+.new-quiz-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.retry-btn {
+  border: 1px solid var(--theia-panel-border);
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+}
+
+.new-quiz-btn {
+  border: none;
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+/* ============================================================================
+   Tutorial View
+   ============================================================================ */
+
+.tutorial-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.tutorial-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.tutorial-view-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.tutorial-list-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.list-header {
+  padding: 16px;
+}
+
+.list-header h2 {
+  margin: 0 0 4px 0;
+  font-size: 18px;
+}
+
+.list-header p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.tutorial-filters {
+  display: flex;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.filter-group label {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.filter-group select {
+  padding: 4px 8px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 4px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 11px;
+}
+
+.tutorials-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.tutorial-card {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+}
+
+.tutorial-card.completed {
+  border-left: 3px solid var(--theia-successForeground);
+}
+
+.tutorial-card.in-progress {
+  border-left: 3px solid var(--theia-accent-color3);
+}
+
+.tutorial-thumbnail {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.thumbnail-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+}
+
+.completion-badge {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 20px;
+  height: 20px;
+  background: var(--theia-successForeground);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 10px;
+}
+
+.tutorial-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tutorial-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tutorial-description {
+  margin: 0;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tutorial-meta {
+  display: flex;
+  gap: 8px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+.difficulty-beginner {
+  color: var(--theia-successForeground);
+}
+
+.difficulty-intermediate {
+  color: var(--theia-warningForeground);
+}
+
+.difficulty-advanced {
+  color: var(--theia-errorForeground);
+}
+
+.tutorial-tags {
+  display: flex;
+  gap: 4px;
+}
+
+.tag {
+  padding: 2px 6px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+  font-size: 9px;
+  color: var(--theia-ui-font-color2);
+}
+
+.tutorial-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+
+.start-btn,
+.continue-btn,
+.review-btn {
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.start-btn {
+  background: var(--theia-accent-color3);
+  color: white;
+  border: none;
+}
+
+.continue-btn {
+  background: var(--theia-successForeground);
+  color: white;
+  border: none;
+}
+
+.review-btn {
+  border: 1px solid var(--theia-panel-border);
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+}
+
+/* Tutorial Step View */
+.tutorial-step-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.step-number {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--theia-accent-color3);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.step-info {
+  flex: 1;
+}
+
+.step-type {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+  text-transform: uppercase;
+}
+
+.step-title {
+  margin: 4px 0 0 0;
+  font-size: 16px;
+}
+
+.step-progress {
+  text-align: right;
+}
+
+.step-progress span {
+  display: block;
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+.step-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.step-text p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.step-code-example {
+  padding: 12px;
+  background: var(--theia-editor-background);
+  border-radius: 8px;
+}
+
+.step-code-example h4 {
+  margin: 0 0 8px 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.code-block {
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.code-block code {
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 12px;
+}
+
+.step-exercise {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.step-exercise h4 {
+  margin: 0 0 8px 0;
+  font-size: 13px;
+}
+
+.exercise-prompt {
+  margin: 0 0 12px 0;
+  font-size: 13px;
+}
+
+.exercise-editor {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 12px;
+  background: var(--theia-editor-background);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.exercise-hints {
+  margin-top: 12px;
+}
+
+.hint-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--theia-panel-border);
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hint-content {
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--theia-infoBackground);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.step-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.step-navigation {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.complete-btn {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.complete-btn.completed {
+  background: var(--theia-successForeground);
+}
+
+/* ============================================================================
+   Concept Viewer
+   ============================================================================ */
+
+.concept-viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.browser-header {
+  padding: 16px;
+}
+
+.browser-header h2 {
+  margin: 0 0 4px 0;
+  font-size: 18px;
+}
+
+.browser-header p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.concept-controls {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.search-box {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 8px 12px 8px 32px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+}
+
+.clear-search {
+  position: absolute;
+  right: 8px;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+}
+
+.domain-filter select {
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 12px;
+}
+
+.results-count {
+  padding: 8px 16px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.concepts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.concept-card {
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.concept-card:hover {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.concept-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.concept-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.concept-definition {
+  margin: 0 0 12px 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.concept-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+}
+
+.concept-domain {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* Concept Detail */
+.concept-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-left h1 {
+  margin: 0 0 8px 0;
+  font-size: 20px;
+}
+
+.detail-meta {
+  display: flex;
+  gap: 8px;
+}
+
+.domain-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.aliases-section {
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.aliases-section h4 {
+  margin: 0 0 8px 0;
+  font-size: 12px;
+}
+
+.aliases-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alias-tag {
+  padding: 2px 8px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.definition-section,
+.explanation-section,
+.examples-section,
+.misconceptions-section,
+.related-section,
+.prerequisites-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.definition-section h3,
+.explanation-section h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.definition-text,
+.explanation-text {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 6px;
+  border: none;
+  color: var(--theia-ui-font-color1);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.code-example {
+  margin-top: 8px;
+}
+
+.example-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.language-badge {
+  padding: 2px 6px;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 4px;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.copy-btn {
+  padding: 4px 8px;
+  border: none;
+  background: var(--theia-input-background);
+  color: var(--theia-ui-font-color2);
+  border-radius: 4px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.misconception-item {
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.misconception-wrong,
+.misconception-correct {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.misconception-wrong {
+  color: var(--theia-errorForeground);
+}
+
+.misconception-correct {
+  color: var(--theia-successForeground);
+}
+
+.related-list,
+.prerequisites-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.related-concept-btn,
+.prerequisite-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--theia-button-secondaryBackground);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 20px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.references-section {
+  margin-top: 16px;
+}
+
+.references-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reference-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--theia-ui-font-color1);
+  font-size: 12px;
+}
+
+.reference-link:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.tags-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+/* ============================================================================
+   Learning Path
+   ============================================================================ */
+
+.learning-path {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.path-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px;
+}
+
+.setup-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.setup-header i {
+  font-size: 24px;
+  color: var(--theia-accent-color3);
+}
+
+.setup-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.setup-header p {
+  margin: 4px 0 0 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.setup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.setup-section h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.section-description {
+  margin: 0;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.domains-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.domain-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.domain-option:hover {
+  border-color: var(--domain-color, var(--theia-ui-font-color3));
+}
+
+.domain-option.selected {
+  border-color: var(--domain-color, var(--theia-accent-color3));
+  background: var(--theia-widget-selectionBorder);
+}
+
+.domain-option i {
+  font-size: 20px;
+}
+
+.goals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.goal-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--theia-sideBar-background);
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.goal-option.selected {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.time-options {
+  display: flex;
+  gap: 8px;
+}
+
+.time-option {
+  flex: 1;
+  padding: 10px;
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+}
+
+.time-option.selected {
+  border-color: var(--theia-accent-color3);
+}
+
+.generate-path-btn {
+  padding: 14px 24px;
+  border: none;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.generate-path-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.current-level-indicator {
+  text-align: center;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* Path Visualization */
+.path-visualization {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.viz-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.viz-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.viz-controls {
+  display: flex;
+  gap: 4px;
+}
+
+.viz-controls button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--theia-panel-border);
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.viz-info {
+  display: flex;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--theia-sideBar-background);
+}
+
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.viz-canvas-container {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+}
+
+.viz-canvas {
+  position: relative;
+  min-height: 400px;
+}
+
+.connections-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.connection-line {
+  stroke: var(--theia-ui-font-color3);
+  stroke-width: 2;
+}
+
+.path-node {
+  position: absolute;
+  width: 100px;
+  height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: var(--theia-sideBar-background);
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.path-node:hover {
+  transform: scale(1.05);
+}
+
+.path-node.available {
+  border-color: var(--theia-successForeground);
+}
+
+.path-node.in-progress {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.path-node.completed {
+  border-color: var(--theia-successForeground);
+  background: var(--theia-successBackground);
+}
+
+.path-node.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.node-icon {
+  font-size: 18px;
+  color: var(--theia-ui-font-color1);
+}
+
+.node-label {
+  font-size: 9px;
+  color: var(--theia-ui-font-color2);
+  text-transform: uppercase;
+}
+
+.node-check {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 20px;
+  height: 20px;
+  background: var(--theia-successForeground);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 10px;
+}
+
+.node-lock {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  color: var(--theia-ui-font-color3);
+  font-size: 12px;
+}
+
+.viz-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-dot.available {
+  background: var(--theia-successForeground);
+}
+
+.legend-dot.in-progress {
+  background: var(--theia-accent-color3);
+}
+
+.legend-dot.completed {
+  background: var(--theia-successForeground);
+}
+
+.legend-dot.locked {
+  background: var(--theia-ui-font-color3);
+}
+
+/* ============================================================================
+   Progress View
+   ============================================================================ */
+
+.progress-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-left i {
+  font-size: 20px;
+  color: var(--theia-accent-color3);
+}
+
+.header-left h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.header-left p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.refresh-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--theia-panel-border);
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.xp-progress-container {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.xp-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.xp-level {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.xp-amount {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.xp-bar {
+  position: relative;
+  height: 20px;
+  background: var(--theia-input-background);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  border-radius: 10px;
+  transition: width 0.3s ease;
+}
+
+.xp-glow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 20px;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3));
+  animation: glow-move 2s linear infinite;
+}
+
+@keyframes glow-move {
+  0% { transform: translateX(-20px); }
+  100% { transform: translateX(100px); }
+}
+
+.xp-percentage {
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+.streak-display {
+  padding: 16px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border-radius: 8px;
+  color: white;
+}
+
+.streak-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.flame-icon {
+  font-size: 24px;
+}
+
+.streak-count {
+  display: flex;
+  flex-direction: column;
+}
+
+.streak-number {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.streak-label {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.streak-week {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.streak-day {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+}
+
+.streak-day.active {
+  background: white;
+  color: #f59e0b;
+}
+
+.streak-best {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.badge-showcase {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.badge-showcase h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px 0;
+}
+
+.badge-count {
+  padding: 2px 8px;
+  background: var(--theia-input-background);
+  border-radius: 10px;
+  font-size: 10px;
+}
+
+.badges-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.badge-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.badge-item.rarity-common {
+  border-color: #9ca3af;
+}
+
+.badge-item.rarity-rare {
+  border-color: #3b82f6;
+}
+
+.badge-item.rarity-epic {
+  border-color: #8b5cf6;
+}
+
+.badge-item.rarity-legendary {
+  border-color: #f59e0b;
+}
+
+.badge-icon-wrapper {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--theia-ui-font-color2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge-icon {
+  font-size: 18px;
+  color: var(--theia-ui-font-color1);
+}
+
+.badge-name {
+  font-size: 10px;
+  text-align: center;
+}
+
+.badge-progress {
+  width: 100%;
+  height: 4px;
+  background: var(--theia-input-background);
+  border-radius: 2px;
+  margin-top: 4px;
+}
+
+.badge-progress-fill {
+  height: 100%;
+  background: var(--theia-accent-color3);
+  border-radius: 2px;
+}
+
+.empty-badges {
+  padding: 24px;
+  text-align: center;
+  color: var(--theia-ui-font-color2);
+}
+
+.badge-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.badge-modal-content {
+  padding: 24px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  max-width: 300px;
+  text-align: center;
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: var(--theia-input-background);
+  color: var(--theia-ui-font-color2);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.badge-detail {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge-detail.rarity-common {
+  background: #9ca3af;
+}
+
+.badge-detail.rarity-rare {
+  background: #3b82f6;
+}
+
+.badge-detail.rarity-epic {
+  background: #8b5cf6;
+}
+
+.badge-detail.rarity-legendary {
+  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+}
+
+.badge-detail-icon {
+  font-size: 36px;
+  color: white;
+}
+
+.badge-modal-content h2 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+}
+
+.badge-description {
+  margin: 0 0 16px 0;
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+.badge-meta {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.rarity-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.rarity-tag.rarity-common {
+  background: #9ca3af;
+  color: white;
+}
+
+.rarity-tag.rarity-rare {
+  background: #3b82f6;
+  color: white;
+}
+
+.rarity-tag.rarity-epic {
+  background: #8b5cf6;
+  color: white;
+}
+
+.rarity-tag.rarity-legendary {
+  background: #f59e0b;
+  color: white;
+}
+
+.earned-date {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.skills-section {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.skills-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px 0;
+}
+
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.skill-card {
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.skill-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.skill-name {
+  margin: 0;
+  font-size: 13px;
+}
+
+.skill-level {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.skill-progress-bar {
+  height: 4px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 2px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.skill-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.skill-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+}
+
+.skill-xp {
+  color: var(--theia-ui-font-color1);
+}
+
+.skill-next {
+  color: var(--theia-ui-font-color2);
+}
+
+.skill-streak {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: #f59e0b;
+}
+
+.recent-activity {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.recent-activity h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px 0;
+}
+
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.activity-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  background: var(--theia-input-background);
+  border-radius: 6px;
+}
+
+.activity-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.activity-icon.quiz {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.activity-icon.tutorial {
+  background: var(--theia-successForeground);
+  color: white;
+}
+
+.activity-info {
+  flex: 1;
+}
+
+.activity-type {
+  display: block;
+  font-size: 12px;
+}
+
+.activity-date {
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+.activity-score {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.empty-activity {
+  padding: 24px;
+  text-align: center;
+  color: var(--theia-ui-font-color2);
+}
+
+.goals-section {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.goals-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px 0;
+}
+
+.goals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.goal-item {
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+}
+
+.goal-info {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.goal-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.goal-target {
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+.goal-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.goal-progress-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.goal-progress-fill {
+  height: 100%;
+  background: var(--theia-accent-color3);
+  border-radius: 3px;
+}
+
+.goal-percentage {
+  font-size: 10px;
+  font-weight: 600;
+  min-width: 36px;
+  text-align: right;
+}
+
+.mastered-topics {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.mastered-topics h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px 0;
+}
+
+.topics-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mastered-topic-tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: var(--theia-successBackground);
+  color: var(--theia-successForeground);
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+/* ============================================================================
+   Tutor Settings
+   ============================================================================ */
+
+.tutor-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.settings-header i {
+  font-size: 24px;
+  color: var(--theia-accent-color3);
+}
+
+.settings-header h2 {
+  margin: 0;
+}
+
+.settings-header p {
+  margin: 4px 0 0 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.settings-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 16px;
+}
+
+.settings-section {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.settings-section h3 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+}
+
+.section-description {
+  margin: 0 0 16px 0;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.avatar-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.avatar-option.selected {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.avatar-option i {
+  font-size: 20px;
+}
+
+.avatar-option span {
+  font-size: 10px;
+}
+
+.custom-avatar-input {
+  margin-top: 12px;
+}
+
+.custom-avatar-input label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.custom-avatar-input input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+}
+
+.personality-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.personality-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.personality-option.selected {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.preference-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.preference-info {
+  flex: 1;
+}
+
+.preference-info label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.preference-description {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.preference-select {
+  padding: 6px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+  font-size: 12px;
+}
+
+.toggle-switch {
+  width: 44px;
+  height: 24px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 12px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.toggle-switch.on {
+  background: var(--theia-accent-color3);
+}
+
+.toggle-slider {
+  width: 18px;
+  height: 18px;
+  background: white;
+  border-radius: 50%;
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  transition: transform 0.2s ease;
+}
+
+.toggle-switch.on .toggle-slider {
+  transform: translateX(20px);
+}
+
+.goal-options {
+  display: flex;
+  gap: 8px;
+}
+
+.goal-option {
+  flex: 1;
+  padding: 10px;
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+}
+
+.goal-option.selected {
+  border-color: var(--theia-accent-color3);
+}
+
+.preference-slider {
+  flex: 1;
+  height: 4px;
+  -webkit-appearance: none;
+  background: var(--theia-ui-font-color3);
+  border-radius: 2px;
+  outline: none;
+}
+
+.preference-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--theia-accent-color3);
+  cursor: pointer;
+}
+
+.slider-value {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+  min-width: 24px;
+  text-align: right;
+}
+
+.domains-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.domain-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--theia-input-background);
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.domain-chip.selected {
+  border-color: var(--chip-color, var(--theia-accent-color3));
+  background: var(--theia-widget-selectionBorder);
+}
+
+.settings-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.reset-btn {
+  padding: 10px 16px;
+  border: 1px solid var(--theia-panel-border);
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.save-btn {
+  padding: 10px 16px;
+  border: none;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.save-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================================================
+   Processing & Error States
+   ============================================================================ */
+
+.tutor-processing {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: white;
+  z-index: 100;
+}
+
+.processing-spinner i {
+  font-size: 32px;
+}
+
+.tutor-error-toast {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--theia-errorBackground);
+  color: var(--theia-errorForeground);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  z-index: 100;
+}
+
+.tutor-error-toast button {
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* ============================================================================
+   Loading State
+   ============================================================================ */
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: var(--theia-ui-font-color2);
+}
+
+.loading-state i {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+
+/* ============================================================================
+   Responsive
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  .stats-overview,
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .quick-actions-grid,
+  .concepts-grid,
+  .tutorials-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .domains-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .badges-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

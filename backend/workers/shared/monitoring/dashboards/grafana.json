@@ -1,0 +1,460 @@
+{
+  "dashboard": {
+    "title": "SuperInstance.AI Workers Performance",
+    "description": "Comprehensive monitoring dashboard for all backend workers",
+    "tags": ["superinstance", "workers", "performance"],
+    "timezone": "UTC",
+    "schemaVersion": 38,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Request Rate (RPS)",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(http_requests_total[1m])",
+            "legendFormat": "{{method}} {{path}} - {{status}}"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Request Latency (p50, p95, p99)",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(http_request_duration_ms_bucket[5m]))",
+            "legendFormat": "p50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(http_request_duration_ms_bucket[5m]))",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(http_request_duration_ms_bucket[5m]))",
+            "legendFormat": "p99"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Error Rate by Worker",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 8, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(http_errors_total[5m])",
+            "legendFormat": "{{worker}} - {{status_class}}"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Active Requests",
+        "type": "gauge",
+        "gridPos": {"x": 8, "y": 8, "w": 4, "h": 8},
+        "targets": [
+          {
+            "expr": "http_requests_active"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Memory Usage",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "memory_usage_bytes / 1024 / 1024",
+            "legendFormat": "{{worker}} MB"
+          },
+          {
+            "expr": "memory_usage_percentage",
+            "legendFormat": "{{worker}} %"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "KV Operation Latency",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 16, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(kv_get_duration_ms_bucket[5m]))",
+            "legendFormat": "KV GET p95"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(kv_put_duration_ms_bucket[5m]))",
+            "legendFormat": "KV PUT p95"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(kv_delete_duration_ms_bucket[5m]))",
+            "legendFormat": "KV DELETE p95"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "D1 Query Latency",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 16, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(db_query_duration_ms_bucket[5m]))",
+            "legendFormat": "{{table}} p95"
+          },
+          {
+            "expr": "rate(db_query_duration_ms_sum[5m]) / rate(db_query_duration_ms_count[5m])",
+            "legendFormat": "{{table}} avg"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Cache Hit Rate",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 24, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "cache_hits_total / (cache_hits_total + cache_misses_total) * 100",
+            "legendFormat": "Hit Rate %"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Session Worker Metrics",
+        "type": "graph",
+        "gridPos": {"x": 6, "y": 24, "w": 9, "h": 8},
+        "targets": [
+          {
+            "expr": "session_created_total",
+            "legendFormat": "Sessions Created"
+          },
+          {
+            "expr": "websocket_connections_total",
+            "legendFormat": "WebSocket Connections"
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Escalation Worker Metrics",
+        "type": "graph",
+        "gridPos": {"x": 15, "y": 24, "w": 9, "h": 8},
+        "targets": [
+          {
+            "expr": "escalation_decisions_total{tier=\"BOT\"}",
+            "legendFormat": "BOT Decisions"
+          },
+          {
+            "expr": "escalation_decisions_total{tier=\"BRAIN\"}",
+            "legendFormat": "BRAIN Decisions"
+          },
+          {
+            "expr": "escalation_decisions_total{tier=\"HUMAN\"}",
+            "legendFormat": "HUMAN Decisions"
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "title": "Godot Worker Metrics",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 32, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "godot_websocket_connections_total",
+            "legendFormat": "WebSocket Connections"
+          },
+          {
+            "expr": "godot_active_websockets",
+            "legendFormat": "Active Connections"
+          },
+          {
+            "expr": "rate(godot_rpc_call_duration_ms_count[5m])",
+            "legendFormat": "RPC Calls/sec"
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "title": "Gamification Metrics",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 32, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(gamification_xp_awarded_total[5m])",
+            "legendFormat": "XP/sec"
+          },
+          {
+            "expr": "gamification_level_ups_total",
+            "legendFormat": "Level Ups"
+          },
+          {
+            "expr": "gamification_streak_days",
+            "legendFormat": "Active Streaks"
+          }
+        ]
+      },
+      {
+        "id": 13,
+        "title": "Audio Worker Metrics",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 40, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(audio_tts_requests_total[5m])",
+            "legendFormat": "TTS Requests/sec"
+          },
+          {
+            "expr": "rate(audio_stt_requests_total[5m])",
+            "legendFormat": "STT Requests/sec"
+          }
+        ]
+      },
+      {
+        "id": 14,
+        "title": "Training Collector Metrics",
+        "type": "graph",
+        "gridPos": {"x": 8, "y": 40, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "training_decisions_collected_total",
+            "legendFormat": "Decisions Collected"
+          },
+          {
+            "expr": "training_exports_total",
+            "legendFormat": "Exports"
+          }
+        ]
+      },
+      {
+        "id": 15,
+        "title": "Marketplace Metrics",
+        "type": "graph",
+        "gridPos": {"x": 16, "y": 40, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "marketplace_listings_published_total",
+            "legendFormat": "Listings"
+          },
+          {
+            "expr": "marketplace_purchases_total",
+            "legendFormat": "Purchases"
+          }
+        ]
+      },
+      {
+        "id": 16,
+        "title": "LangGraph Workflow Metrics",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 48, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(workflow_executions_total[5m])",
+            "legendFormat": "Executions/sec"
+          },
+          {
+            "expr": "workflow_active_executions",
+            "legendFormat": "Active Workflows"
+          },
+          {
+            "expr": "rate(workflow_completions_total[5m])",
+            "legendFormat": "Completions/sec"
+          }
+        ]
+      },
+      {
+        "id": 17,
+        "title": "LangGraph Token Usage",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 48, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(workflow_tokens_used_total[5m])",
+            "legendFormat": "Tokens/sec"
+          },
+          {
+            "expr": "workflow_cost_total",
+            "legendFormat": "Total Cost ($)"
+          }
+        ]
+      },
+      {
+        "id": 18,
+        "title": "LoRA Training Queue",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 56, "w": 4, "h": 4},
+        "targets": [
+          {
+            "expr": "lora_training_queue_depth",
+            "legendFormat": "Queue Depth"
+          }
+        ]
+      },
+      {
+        "id": 19,
+        "title": "LoRA Active Jobs",
+        "type": "stat",
+        "gridPos": {"x": 4, "y": 56, "w": 4, "h": 4},
+        "targets": [
+          {
+            "expr": "lora_training_active_jobs",
+            "legendFormat": "Active Jobs"
+          }
+        ]
+      },
+      {
+        "id": 20,
+        "title": "LoRA Training Duration",
+        "type": "graph",
+        "gridPos": {"x": 8, "y": 56, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(lora_training_job_duration_milliseconds_bucket[5m]))",
+            "legendFormat": "p95 Duration"
+          },
+          {
+            "expr": "rate(lora_training_job_duration_milliseconds_sum[5m]) / rate(lora_training_job_duration_milliseconds_count[5m])",
+            "legendFormat": "Avg Duration"
+          }
+        ]
+      },
+      {
+        "id": 21,
+        "title": "LoRA Adapter Metrics",
+        "type": "graph",
+        "gridPos": {"x": 16, "y": 56, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(lora_adapter_promotions_total[5m])",
+            "legendFormat": "Promotions/sec"
+          },
+          {
+            "expr": "rate(lora_adapter_rollbacks_total[5m])",
+            "legendFormat": "Rollbacks/sec"
+          },
+          {
+            "expr": "lora_validation_loss",
+            "legendFormat": "Validation Loss"
+          }
+        ]
+      },
+      {
+        "id": 22,
+        "title": "Preference Interactions",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 64, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(preference_interactions_captured_total[5m])",
+            "legendFormat": "Interactions/sec"
+          },
+          {
+            "expr": "preference_analyses_active",
+            "legendFormat": "Active Analyses"
+          }
+        ]
+      },
+      {
+        "id": 23,
+        "title": "Preference Generation",
+        "type": "graph",
+        "gridPos": {"x": 8, "y": 64, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(preference_generations_requested_total[5m])",
+            "legendFormat": "Requests/sec"
+          },
+          {
+            "expr": "rate(preference_generations_completed_total[5m])",
+            "legendFormat": "Completions/sec"
+          },
+          {
+            "expr": "preference_personalization_weight",
+            "legendFormat": "Personalization Weight"
+          }
+        ]
+      },
+      {
+        "id": 24,
+        "title": "Playtesting Sessions",
+        "type": "graph",
+        "gridPos": {"x": 16, "y": 64, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "playtesting_sessions_active",
+            "legendFormat": "Active Sessions"
+          },
+          {
+            "expr": "rate(playtesting_sessions_started_total[5m])",
+            "legendFormat": "Starts/sec"
+          },
+          {
+            "expr": "rate(playtesting_bugs_detected_total[5m])",
+            "legendFormat": "Bugs/sec"
+          }
+        ]
+      },
+      {
+        "id": 25,
+        "title": "Test Coverage",
+        "type": "gauge",
+        "gridPos": {"x": 0, "y": 72, "w": 6, "h": 6},
+        "targets": [
+          {
+            "expr": "playtesting_overall_coverage",
+            "legendFormat": "Coverage"
+          }
+        ]
+      },
+      {
+        "id": 26,
+        "title": "Bug Detection by Severity",
+        "type": "graph",
+        "gridPos": {"x": 6, "y": 72, "w": 9, "h": 6},
+        "targets": [
+          {
+            "expr": "rate(playtesting_bugs_detected_total{severity=\"critical\"}[5m])",
+            "legendFormat": "Critical"
+          },
+          {
+            "expr": "rate(playtesting_bugs_detected_total{severity=\"high\"}[5m])",
+            "legendFormat": "High"
+          },
+          {
+            "expr": "rate(playtesting_bugs_detected_total{severity=\"medium\"}[5m])",
+            "legendFormat": "Medium"
+          },
+          {
+            "expr": "rate(playtesting_bugs_detected_total{severity=\"low\"}[5m])",
+            "legendFormat": "Low"
+          }
+        ]
+      },
+      {
+        "id": 27,
+        "title": "Agent Performance",
+        "type": "graph",
+        "gridPos": {"x": 15, "y": 72, "w": 9, "h": 6},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(playtesting_agent_think_duration_milliseconds_bucket[5m]))",
+            "legendFormat": "p95 Think Time"
+          },
+          {
+            "expr": "playtesting_agent_effectiveness",
+            "legendFormat": "Effectiveness"
+          }
+        ]
+      }
+    ]
+  }
+}

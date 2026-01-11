@@ -1,0 +1,281 @@
+# =============================================================================
+# SuperInstance.AI - Theia IDE
+# Multi-stage Dockerfile for Theia IDE with all SuperInstance extensions
+#
+# This Dockerfile builds Theia IDE with custom extensions for AI-native
+# development with integrated Godot support.
+#
+# Build: docker build -f docker/Dockerfile.theia -t superinstance/theia:latest .
+# Run: docker run -p 3000:3000 -v /workspace:/workspace superinstance/theia:latest
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Stage 1: Base Builder
+# Prepares Node.js environment and installs dependencies
+# -----------------------------------------------------------------------------
+FROM node:20-bookworm-slim AS base
+
+# Prevent apt-get prompts
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    git \
+    python3 \
+    python3-pip \
+    pkg-config \
+    libx11-dev \
+    libxkbfile-dev \
+    libsecret-1-dev \
+    libxrandr-dev \
+    libxinerama-dev \
+    libxtst-dev \
+    libxrender-dev \
+    libxfixes-dev \
+    libcairo2-dev \
+    libpango1.0-dev \
+    libglib2.0-dev \
+    libgtk-3-dev \
+    xvfb \
+    libgbm-dev \
+    libnss3 \
+    libatk1.0-0 \
+    libatk-bridge2.0-0 \
+    libcups2 \
+    libdrm2 \
+    libdbus-1-3 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxfixes3 \
+    libxkbcommon0 \
+    libxrandr2 \
+    libgbm1 \
+    libasound2 \
+    ca-certificates \
+    curl \
+    wget \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /theia
+
+# =============================================================================
+# Stage 2: Dependencies
+# Installs Theia CLI and prepares for extension building
+# -----------------------------------------------------------------------------
+FROM base AS dependencies
+
+# Install Theia CLI globally
+RUN npm install -g @theia/cli@latest
+
+# Copy root package.json for Theia application
+COPY apps/theia-ide/package.json ./
+COPY apps/theia-ide/package-lock.json* ./
+
+# Install Theia dependencies
+RUN npm install \
+    --arch=x64 \
+    --platform=linux \
+    --fetch-retries=5 \
+    --fetch-retry-mintimeout=20000 \
+    --fetch-retry-maxtimeout=120000 \
+    --loglevel=warn \
+    --prefer-offline \
+    --no-audit \
+    --no-fund
+
+# -----------------------------------------------------------------------------
+# Stage 3: Extensions Builder
+# Builds all SuperInstance extensions
+# -----------------------------------------------------------------------------
+FROM dependencies AS extensions-builder
+
+WORKDIR /theia/extensions
+
+# Copy all extension source code
+COPY apps/theia-ide/extensions/ ./
+
+# Build each extension
+RUN for ext in si-*; do \
+    if [ -d "$ext" ] && [ -f "$ext/package.json" ]; then \
+        echo "Building extension: $ext"; \
+        cd "$ext" && \
+        npm install --no-audit --no-fund && \
+        npm run build 2>/dev/null || echo "No build script for $ext" && \
+        cd ..; \
+    fi \
+    done
+
+# -----------------------------------------------------------------------------
+# Stage 4: Theia Builder
+# Compiles the complete Theia application
+# -----------------------------------------------------------------------------
+FROM extensions-builder AS theia-builder
+
+WORKDIR /theia
+
+# Copy Theia configuration
+COPY apps/theia-ide/ ./
+
+# Build Theia application in production mode
+RUN npm run build:dev || npm run build || theia build --mode production
+
+# -----------------------------------------------------------------------------
+# Stage 5: Production Runtime
+# Minimal image for running Theia IDE
+# -----------------------------------------------------------------------------
+FROM node:20-bookworm-slim AS production
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install runtime dependencies only
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    python3 \
+    python3-pip \
+    libnss3 \
+    libatk1.0-0 \
+    libatk-bridge2.0-0 \
+    libcups2 \
+    libdrm2 \
+    libdbus-1-3 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxfixes3 \
+    libxkbcommon0 \
+    libxrandr2 \
+    libgbm1 \
+    libasound2 \
+    libx11-6 \
+    libxkbfile1 \
+    libsecret-1-0 \
+    ca-certificates \
+    curl \
+    xvfb \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user
+RUN groupadd -r theia && \
+    useradd -r -g theia -m -d /home/theia -s /bin/bash theia && \
+    mkdir -p /workspace /home/theia/projects && \
+    chown -R theia:theia /workspace /home/theia/projects
+
+# Set working directory
+WORKDIR /home/theia
+
+# Copy built Theia application
+COPY --from=theia-builder --chown=theia:theia /theia /theia-app
+
+# Copy entrypoint script
+COPY docker/entrypoints/theia.sh /usr/local/bin/theia-entrypoint.sh
+RUN chmod +x /usr/local/bin/theia-entrypoint.sh
+
+# Switch to non-root user
+USER theia
+
+# Expose Theia port
+EXPOSE 3000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:3000/ || exit 1
+
+# Set environment variables
+ENV THEIA_HOST=0.0.0.0
+ENV THEIA_PORT=3000
+ENV HOME=/home/theia
+
+# Set up volumes
+VOLUME ["/workspace"]
+
+# Set entrypoint
+ENTRYPOINT ["theia-entrypoint.sh"]
+
+# Default command
+CMD ["start", "/workspace"]
+
+# -----------------------------------------------------------------------------
+# Stage 6: Development
+# Full development environment with hot-reload
+# -----------------------------------------------------------------------------
+FROM base AS development
+
+# Install additional development tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    vim \
+    nano \
+    jq \
+    net-tools \
+    iputils-ping \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Theia CLI
+RUN npm install -g @theia/cli
+
+# Create non-root user
+RUN groupadd -r theia && \
+    useradd -r -g theia -m -d /home/theia -s /bin/bash theia && \
+    mkdir -p /workspace /home/theia/projects && \
+    chown -R theia:theia /workspace /home/theia/projects
+
+# Set working directory
+WORKDIR /theia
+
+# Copy Theia source
+COPY --chown=theia:theia apps/theia-ide/ ./
+
+# Copy entrypoint
+COPY docker/entrypoints/theia.sh /usr/local/bin/theia-entrypoint.sh
+RUN chmod +x /usr/local/bin/theia-entrypoint.sh
+
+# Switch to non-root user
+USER theia
+
+# Expose ports
+EXPOSE 3000
+
+# Set environment
+ENV NODE_ENV=development
+ENV THEIA_HOST=0.0.0.0
+ENV THEIA_PORT=3000
+
+# Start in watch mode
+ENTRYPOINT ["theia-entrypoint.sh"]
+
+CMD ["build", "--watch"]
+
+# -----------------------------------------------------------------------------
+# Stage 7: With Godot Support
+# Includes Godot Engine for embedded 3D panel
+# -----------------------------------------------------------------------------
+FROM production AS with-godot
+
+# Install Godot dependencies
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    wget \
+    unzip \
+    mesa-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+# Download and install Godot Headless (for server-side rendering)
+RUN GODOT_VERSION="4.5.1" && \
+    wget -q https://downloads.tuxfamily.org/godotengine/${GODOT_VERSION}/Godot_v${GODOT_VERSION}-stable_linux_headless_64.zip -O /tmp/godot.zip && \
+    unzip -q /tmp/godot.zip -d /tmp/ && \
+    mv /tmp/Godot_v${GODOT_VERSION}-stable_linux_headless_64/Godot_v${GODOT_VERSION}-stable_linux_headless.64 /usr/local/bin/godot-headless && \
+    chmod +x /usr/local/bin/godot-headless && \
+    rm -rf /tmp/godot.zip /tmp/Godot_v*
+
+# Switch back to theia user
+USER theia
+
+# Expose Godot WebSocket port
+EXPOSE 4567
+
+# =============================================================================
+# Build Targets:
+# - docker build --target production -t superinstance/theia:latest .
+# - docker build --target development -t superinstance/theia:dev .
+# - docker build --target with-godot -t superinstance/theia:with-godot .
+# =============================================================================

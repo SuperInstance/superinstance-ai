@@ -1,0 +1,553 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Test Extensions Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Runs comprehensive tests for all Theia IDE extensions including unit tests,
+# integration tests, and extension-specific validation.
+#
+# Triggers: push, pull_request, workflow_dispatch
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Test Extensions
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      extension:
+        description: 'Specific extension to test (empty for all)'
+        required: false
+        type: string
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Extension Discovery - Find all extensions to test
+  # ═══════════════════════════════════════════════════════════════════════════════
+  discover:
+    name: Discover Extensions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      extensions: ${{ steps.discover.outputs.extensions }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Find Extensions
+        id: discover
+        run: |
+          EXTENSIONS=$(find apps/theia-ide/extensions -name "package.json" -not -path "*/node_modules/*" | xargs -I{} dirname {} | jq -R -s -c 'split("\n") | map(select(length > 0)) | map(sub("^apps/theia-ide/extensions/"; ""))')
+          echo "extensions=$EXTENSIONS" >> $GITHUB_OUTPUT
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # si-gassist Extension Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-si-gassist:
+    name: Test si-gassist Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide/extensions/si-gassist
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: apps/theia-ide/extensions/si-gassist
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test Voice Widget
+        working-directory: apps/theia-ide/extensions/si-gassist
+        run: pnpm test:widget
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./apps/theia-ide/extensions/si-gassist/coverage/lcov.info
+          flags: si-gassist
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # si-multi-model Extension Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-si-multi-model:
+    name: Test si-multi-model Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide/extensions/si-multi-model
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: apps/theia-ide/extensions/si-multi-model
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./apps/theia-ide/extensions/si-multi-model/coverage/lcov.info
+          flags: si-multi-model
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # si-godot-embed Extension Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-si-godot-embed:
+    name: Test si-godot-embed Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide/extensions/si-godot-embed
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: apps/theia-ide/extensions/si-godot-embed
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./apps/theia-ide/extensions/si-godot-embed/coverage/lcov.info
+          flags: si-godot-embed
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # si-agent-director Extension Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-si-agent-director:
+    name: Test si-agent-director Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide/extensions/si-agent-director
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: apps/theia-ide/extensions/si-agent-director
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test Agent Orchestration
+        working-directory: apps/theia-ide/extensions/si-agent-director
+        run: pnpm test:orchestration
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./apps/theia-ide/extensions/si-agent-director/coverage/lcov.info
+          flags: si-agent-director
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # si-cognitive-mill Extension Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-si-cognitive-mill:
+    name: Test si-cognitive-mill Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide/extensions/si-cognitive-mill
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: apps/theia-ide/extensions/si-cognitive-mill
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./apps/theia-ide/extensions/si-cognitive-mill/coverage/lcov.info
+          flags: si-cognitive-mill
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # si-intelligence-ranch Extension Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-si-intelligence-ranch:
+    name: Test si-intelligence-ranch Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide/extensions/si-intelligence-ranch
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: apps/theia-ide/extensions/si-intelligence-ranch
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./apps/theia-ide/extensions/si-intelligence-ranch/coverage/lcov.info
+          flags: si-intelligence-ranch
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # si-sitka-sound Extension Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-si-sitka-sound:
+    name: Test si-sitka-sound Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide/extensions/si-sitka-sound
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: apps/theia-ide/extensions/si-sitka-sound
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test Boids Simulation
+        working-directory: apps/theia-ide/extensions/si-sitka-sound
+        run: pnpm test:boids
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./apps/theia-ide/extensions/si-sitka-sound/coverage/lcov.info
+          flags: si-sitka-sound
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # si-a2ui-renderer Extension Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-si-a2ui-renderer:
+    name: Test si-a2ui-renderer Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide/extensions/si-a2ui-renderer
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: apps/theia-ide/extensions/si-a2ui-renderer
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./apps/theia-ide/extensions/si-a2ui-renderer/coverage/lcov.info
+          flags: si-a2ui-renderer
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # si-bazaar Extension Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-si-bazaar:
+    name: Test si-bazaar Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide/extensions/si-bazaar
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: apps/theia-ide/extensions/si-bazaar
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test Marketplace Integration
+        working-directory: apps/theia-ide/extensions/si-bazaar
+        run: pnpm test:marketplace
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./apps/theia-ide/extensions/si-bazaar/coverage/lcov.info
+          flags: si-bazaar
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Theia IDE Build Test - Test full IDE build with extensions
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-theia-build:
+    name: Test Theia IDE Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: apps/theia-ide
+        run: pnpm install
+
+      - name: Build Theia IDE
+        working-directory: apps/theia-ide
+        run: pnpm build
+        env:
+          NODE_ENV: production
+
+      - name: Verify Build Output
+        working-directory: apps/theia-ide
+        run: |
+          if [ ! -d "lib" ]; then
+            echo "Build output directory not found"
+            exit 1
+          fi
+          echo "Theia build successful"
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: theia-build-artifacts
+          path: apps/theia-ide/lib/
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Extension Package Validation
+  # ═══════════════════════════════════════════════════════════════════════════════
+  validate-packages:
+    name: Validate Extension Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        extension:
+          - si-gassist
+          - si-multi-model
+          - si-godot-embed
+          - si-agent-director
+          - si-cognitive-mill
+          - si-intelligence-ranch
+          - si-sitka-sound
+          - si-a2ui-renderer
+          - si-bazaar
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Validate package.json
+        working-directory: apps/theia-ide/extensions/${{ matrix.extension }}
+        run: |
+          # Validate package.json schema
+          pnpm exec --package=ajv -- ajv validate \
+            -s ./node_modules/@theia/application-package/schema/application.schema.json \
+            -d package.json
+        continue-on-error: true
+
+      - name: Check Peer Dependencies
+        working-directory: apps/theia-ide/extensions/${{ matrix.extension }}
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm ls --depth=0
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Aggregate Test Results
+  # ═══════════════════════════════════════════════════════════════════════════════
+  aggregate-results:
+    name: Aggregate Results
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+      - test-si-gassist
+      - test-si-multi-model
+      - test-si-godot-embed
+      - test-si-agent-director
+      - test-si-cognitive-mill
+      - test-si-intelligence-ranch
+      - test-si-sitka-sound
+      - test-si-a2ui-renderer
+      - test-si-bazaar
+      - test-theia-build
+    if: always()
+    steps:
+      - name: Check All Results
+        run: |
+          if [[ "${{ needs.test-si-gassist.result }}" != "success" ]] || \
+             [[ "${{ needs.test-si-multi-model.result }}" != "success" ]] || \
+             [[ "${{ needs.test-si-godot-embed.result }}" != "success" ]] || \
+             [[ "${{ needs.test-si-agent-director.result }}" != "success" ]] || \
+             [[ "${{ needs.test-si-cognitive-mill.result }}" != "success" ]] || \
+             [[ "${{ needs.test-si-intelligence-ranch.result }}" != "success" ]] || \
+             [[ "${{ needs.test-si-sitka-sound.result }}" != "success" ]] || \
+             [[ "${{ needs.test-si-a2ui-renderer.result }}" != "success" ]] || \
+             [[ "${{ needs.test-si-bazaar.result }}" != "success" ]] || \
+             [[ "${{ needs.test-theia-build.result }}" != "success" ]]; then
+            echo "::error::One or more extension tests failed"
+            exit 1
+          fi
+          echo "All extension tests passed!"

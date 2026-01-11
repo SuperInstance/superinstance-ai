@@ -1,0 +1,92 @@
+{
+  "name": "@superinstance/studylog-ide",
+  "version": "0.1.0",
+  "description": "StudyLoG.AI by SuperInstance.AI - Gamified AI/STEM education on a customizable IDE",
+  "private": true,
+  "scripts": {
+    "prepare": "theia build",
+    "start": "theia start",
+    "build": "theia build --mode production",
+    "build:dev": "theia build",
+    "watch": "theia build --watch",
+    "clean": "theia clean",
+    "test": "vitest",
+    "test:integration": "vitest --config tests/integration/vitest.config.ts",
+    "test:integration:coverage": "vitest --config tests/integration/vitest.config.ts --coverage",
+    "test:unit": "vitest --config tests/unit/vitest.config.ts",
+    "test:e2e": "playwright test",
+    "test:all": "pnpm test:integration && pnpm test:e2e",
+    "bench": "vitest run --mode benchmark --reporter=verbose benchmarks/",
+    "bench:new": "npx tsx benchmarks/new-systems/run-benchmarks.ts",
+    "bench:flecs": "pnpm test benchmarks/new-systems/flecs-ecs.bench.ts",
+    "bench:langgraph": "pnpm test benchmarks/new-systems/langgraph.bench.ts",
+    "bench:lora": "pnpm test benchmarks/new-systems/lora-training.bench.ts",
+    "bench:preference": "pnpm test benchmarks/new-systems/preference-learning.bench.ts",
+    "bench:asset": "pnpm test benchmarks/new-systems/asset-generation.bench.ts",
+    "deploy:workers": "npm run deploy:multi-model-router && npm run deploy:sleep-trainer",
+    "deploy:multi-model-router": "cd workers/multi-model-router && wrangler publish",
+    "deploy:sleep-trainer": "cd workers/sleep-trainer && wrangler publish",
+    "worker:dev": "cd workers/multi-model-router && wrangler dev",
+    "dev": "pnpm --filter './apps/**' --filter './backend/**' --filter './packages/**' dev",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --ext .ts,.tsx",
+    "audit": "pnpm audit",
+    "check:versions": "node scripts/check-versions.js",
+    "sync:versions": "node scripts/sync-versions.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@theia/cli": "latest",
+    "css-loader": "^7.1.2",
+    "less": "^4.5.1",
+    "playwright": "^1.57.0",
+    "sass": "^1.97.2",
+    "sass-loader": "^16.0.6",
+    "source-map-loader": "^5.0.0",
+    "style-loader": "^4.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.16",
+    "wrangler": "^4.58.0"
+  },
+  "dependencies": {
+    "@theia/core": "latest",
+    "@theia/editor": "latest",
+    "@theia/messages": "latest",
+    "@theia/monaco": "latest",
+    "@theia/navigator": "latest",
+    "@theia/outline-view": "latest",
+    "@theia/output": "latest",
+    "@theia/preferences": "latest",
+    "@theia/search-in-workspace": "latest",
+    "@theia/terminal": "latest",
+    "@theia/workspace": "latest",
+    "inversify": "^6.2.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "reflect-metadata": "^0.2.2"
+  },
+  "theia": {
+    "target": "browser",
+    "frontend": {
+      "config": {
+        "applicationName": "StudyLoG.AI",
+        "defaultTheme": "dark"
+      }
+    }
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "typescript": "^5.9.3",
+      "wrangler": "^4.58.0",
+      "react": "^18.3.1",
+      "react-dom": "^18.3.1",
+      "@types/react": "^18.3.12",
+      "@types/react-dom": "^18.3.1",
+      "vitest": "^2.1.9"
+    }
+  }
+}

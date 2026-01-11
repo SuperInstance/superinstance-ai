@@ -1,0 +1,867 @@
+/**
+ * Memory Worker - Cloudflare Worker for Memory System
+ *
+ * Wraps the memory-system.ts library as a Cloudflare Worker with D1 persistence
+ * and Vectorize integration for semantic search.
+ *
+ * Features:
+ * - 6-tier hierarchical memory (working, short-term, long-term, episodic, semantic, procedural)
+ * - Temporal landmark tracking
+ * - Memory consolidation (episodic -> semantic/procedural)
+ * - Autobiographical narrative generation
+ * - Semantic search via Vectorize
+ * - Learning insights and analytics
+ * - GraphQL-style batch queries
+ *
+ * Deploy: wrangler publish
+ */
+
+import { Router } from 'itty-router';
+import {
+  handleBatchMemory,
+  handleBatchGetMemories,
+  handleBatchSearch,
+  handleBatchStore,
+  handleBatchMetrics,
+} from './batch-routes';
+import {
+  MemoryConsolidationEngine,
+  MemoryType,
+  MemoryImportance,
+  TemporalLandmarkType,
+  getMemoryEngine,
+  type Memory,
+  type SemanticMemory,
+  type ProceduralMemory,
+  type ConsolidationResult,
+} from '../../../studylog-github/backend/lib/memory-system';
+
+// ============================================================================
+// Validation Utilities
+// ============================================================================
+
+import {
+  validateRequest,
+  validateStudentId,
+  validateUuid,
+  validateSearchParams,
+  sanitizeString,
+  validationErrorResponse,
+  sanitizeErrorResponse,
+  VALIDATION_CORS_HEADERS,
+  MAX_REQUEST_SIZE,
+  MAX_STRING_LENGTH,
+} from '../../../shared/src/validator';
+
+// ============================================================================
+// Environment Types
+// ============================================================================
+
+export interface Env {
+  // D1 Database for persistence
+  DB: D1Database;
+
+  // Vectorize for semantic search
+  VECTORIZE?: VectorizeIndex;
+
+  // KV for caching (optional)
+  CACHE?: KVNamespace;
+
+  // API Keys for embedding generation
+  OPENAI_API_KEY?: string;
+  ANTHROPIC_API_KEY?: string;
+
+  // Environment variables
+  ENVIRONMENT?: 'development' | 'production';
+}
+
+// ============================================================================
+// Request/Response Types
+// ============================================================================
+
+interface StoreMemoryRequest {
+  studentId: string;
+  content: string;
+  memoryType?: MemoryType;
+  importance?: MemoryImportance;
+  emotionalValence?: number;
+  topic?: string;
+  location?: string;
+  participants?: string[];
+  relatedConcepts?: string[];
+  source?: string;
+  tags?: string[];
+  metadata?: Record<string, unknown>;
+}
+
+interface SearchRequest {
+  studentId: string;
+  query: string;
+  limit?: number;
+  threshold?: number;
+}
+
+interface ConsolidationRequest {
+  studentId: string;
+  force?: boolean;
+}
+
+// ============================================================================
+// Router Setup
+// ============================================================================
+
+const router = Router();
+
+// CORS headers
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+};
+
+// ============================================================================
+// Routes
+// ============================================================================
+
+router.options('*', () => new Response(null, { headers: corsHeaders }));
+
+// Health check
+router.get('/', () => {
+  return new Response(
+    JSON.stringify({
+      status: 'healthy',
+      service: 'memory-worker',
+      version: '1.0.0',
+      features: [
+        '6-tier hierarchical memory',
+        'Temporal landmark tracking',
+        'Memory consolidation',
+        'Autobiographical narrative',
+        'Semantic search',
+        'Learning insights',
+      ],
+    }),
+    {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    }
+  );
+});
+
+// Store a new memory
+router.post('/api/memory/store', async (req) => {
+  const env = req.env as Env;
+
+  // Validate request size and body
+  const validation = await validateRequest(req as unknown as Request, {
+    maxSize: MAX_REQUEST_SIZE.DEFAULT,
+    schema: {
+      studentId: { type: 'string', required: true },
+      content: { type: 'string', required: true, maxLength: MAX_STRING_LENGTH.CONTENT },
+      memoryType: { type: 'string', required: false },
+      importance: { type: 'number', min: 0, max: 1, required: false },
+      emotionalValence: { type: 'number', min: -1, max: 1, required: false },
+      topic: { type: 'string', required: false, maxLength: MAX_STRING_LENGTH.DEFAULT },
+      location: { type: 'string', required: false, maxLength: MAX_STRING_LENGTH.DEFAULT },
+      participants: { type: 'array', required: false },
+      relatedConcepts: { type: 'array', required: false },
+      source: { type: 'string', required: false, maxLength: MAX_STRING_LENGTH.ID },
+      tags: { type: 'array', required: false },
+      metadata: { type: 'object', required: false },
+    },
+    sanitize: true,
+  });
+
+  if (!validation.valid) {
+    return validationErrorResponse(validation.errors!, 400, VALIDATION_CORS_HEADERS);
+  }
+
+  const body = validation.data as StoreMemoryRequest;
+
+  // Validate student ID
+  if (!validateStudentId(body.studentId)) {
+    return validationErrorResponse(['Invalid studentId format'], 400, VALIDATION_CORS_HEADERS);
+  }
+
+  try {
+    const engine = getMemoryEngine();
+
+    // Load student's profile from D1 if exists
+    await loadStudentProfile(env.DB, engine, body.studentId);
+
+    // Store the memory
+    const memory = engine.storeMemory(
+      body.studentId,
+      body.content,
+      body.memoryType || MemoryType.EPISODIC,
+      {
+        importance: body.importance,
+        emotionalValence: body.emotionalValence,
+        topic: body.topic,
+        location: body.location,
+        participants: body.participants,
+        relatedConcepts: body.relatedConcepts,
+        source: body.source,
+        tags: body.tags,
+        metadata: body.metadata,
+      }
+    );
+
+    // Save to D1
+    await saveMemoryToD1(env.DB, memory);
+
+    // Index for semantic search if Vectorize is enabled
+    if (env.VECTORIZE) {
+      await indexMemory(env, memory).catch((err) => {
+        console.error('[Vectorize] Failed to index memory:', err);
+      });
+    }
+
+    return new Response(JSON.stringify({ memory }), {
+      headers: { ...VALIDATION_CORS_HEADERS, 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    console.error('[Memory] Store error:', error);
+    return sanitizeErrorResponse(error, VALIDATION_CORS_HEADERS);
+  }
+});
+
+// Get memory by ID
+router.get('/api/memory/:memoryId', async (req) => {
+  const env = req.env as Env;
+  const memoryId = req.param?.memoryId;
+
+  if (!memoryId) {
+    return new Response(JSON.stringify({ error: 'memoryId is required' }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const result = await env.DB
+    .prepare('SELECT * FROM memories WHERE id = ?')
+    .bind(memoryId)
+    .first();
+
+  if (!result) {
+    return new Response(JSON.stringify({ error: 'Memory not found' }), {
+      status: 404,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  return new Response(JSON.stringify({ memory: result }), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+});
+
+// Get student memories
+router.get('/api/memory/student/:studentId', async (req) => {
+  const env = req.env as Env;
+  const studentId = req.param?.studentId;
+  const url = new URL(req.url);
+  const limit = parseInt(url.searchParams.get('limit') || '100');
+  const tier = url.searchParams.get('tier') as MemoryType | null;
+  const memoryType = url.searchParams.get('type') as MemoryType | null;
+
+  if (!studentId) {
+    return new Response(JSON.stringify({ error: 'studentId is required' }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  let query = 'SELECT * FROM memories WHERE student_id = ?';
+  const params: (string | number)[] = [studentId];
+
+  if (tier) {
+    query += ' AND tier = ?';
+    params.push(tier);
+  }
+
+  if (memoryType) {
+    query += ' AND memory_type = ?';
+    params.push(memoryType);
+  }
+
+  query += ' ORDER BY timestamp DESC LIMIT ?';
+  params.push(limit);
+
+  const result = await env.DB.prepare(query).bind(...params).all();
+
+  return new Response(JSON.stringify({ memories: result.results }), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+});
+
+// Trigger consolidation
+router.post('/api/memory/consolidate', async (req) => {
+  const env = req.env as Env;
+
+  // Validate request size and body
+  const validation = await validateRequest(req as unknown as Request, {
+    maxSize: MAX_REQUEST_SIZE.DEFAULT,
+    schema: {
+      studentId: { type: 'string', required: true },
+      force: { type: 'boolean', required: false },
+    },
+    sanitize: true,
+  });
+
+  if (!validation.valid) {
+    return validationErrorResponse(validation.errors!, 400, VALIDATION_CORS_HEADERS);
+  }
+
+  const body = validation.data as ConsolidationRequest;
+
+  // Validate student ID
+  if (!validateStudentId(body.studentId)) {
+    return validationErrorResponse(['Invalid studentId format'], 400, VALIDATION_CORS_HEADERS);
+  }
+
+  try {
+    const engine = getMemoryEngine();
+
+    // Load student's profile
+    await loadStudentProfile(env.DB, engine, body.studentId);
+
+    // Check if consolidation is needed
+    if (!body.force && !engine.needsConsolidation(body.studentId)) {
+      return new Response(
+        JSON.stringify({
+          message: 'Consolidation not yet needed',
+          needsConsolidation: false,
+        }),
+        {
+          headers: { ...VALIDATION_CORS_HEADERS, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Perform consolidation
+    const result = engine.consolidateMemories(body.studentId);
+
+    // Save results to D1
+    await saveConsolidationResults(env.DB, body.studentId, result);
+
+    return new Response(JSON.stringify(result), {
+      headers: { ...VALIDATION_CORS_HEADERS, 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    console.error('[Memory] Consolidate error:', error);
+    return sanitizeErrorResponse(error, VALIDATION_CORS_HEADERS);
+  }
+});
+
+// Get autobiographical narrative
+router.get('/api/memory/narrative/:studentId', async (req) => {
+  const env = req.env as Env;
+  const studentId = req.param?.studentId;
+
+  if (!studentId) {
+    return new Response(JSON.stringify({ error: 'studentId is required' }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const engine = getMemoryEngine();
+
+  // Load student's profile
+  await loadStudentProfile(env.DB, engine, studentId);
+
+  // Generate narrative
+  const narrative = engine.generateAutobiographicalNarrative(studentId);
+
+  return new Response(JSON.stringify(narrative), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+});
+
+// Get learning insights
+router.get('/api/memory/insights/:studentId', async (req) => {
+  const env = req.env as Env;
+  const studentId = req.param?.studentId;
+
+  if (!studentId) {
+    return new Response(JSON.stringify({ error: 'studentId is required' }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const engine = getMemoryEngine();
+
+  // Load student's profile
+  await loadStudentProfile(env.DB, engine, studentId);
+
+  // Get insights
+  const insights = engine.getLearningInsights(studentId);
+
+  return new Response(JSON.stringify(insights), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+});
+
+// Semantic search
+router.post('/api/memory/search', async (req) => {
+  const env = req.env as Env;
+
+  // Validate request size and body
+  const validation = await validateRequest(req as unknown as Request, {
+    maxSize: MAX_REQUEST_SIZE.DEFAULT,
+    schema: {
+      studentId: { type: 'string', required: true },
+      query: { type: 'string', required: true, maxLength: MAX_STRING_LENGTH.CONTENT },
+      limit: { type: 'number', min: 1, max: 100, required: false },
+      threshold: { type: 'number', min: 0, max: 1, required: false },
+    },
+    sanitize: true,
+  });
+
+  if (!validation.valid) {
+    return validationErrorResponse(validation.errors!, 400, VALIDATION_CORS_HEADERS);
+  }
+
+  const body = validation.data as SearchRequest;
+
+  // Validate student ID
+  if (!validateStudentId(body.studentId)) {
+    return validationErrorResponse(['Invalid studentId format'], 400, VALIDATION_CORS_HEADERS);
+  }
+
+  if (!env.VECTORIZE) {
+    return new Response(
+      JSON.stringify({ error: 'Vectorize not configured' }),
+      {
+        status: 501,
+        headers: { ...VALIDATION_CORS_HEADERS, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  try {
+    // Generate embedding for query
+    const embedding = await generateEmbedding(env, body.query);
+
+    // Search Vectorize
+    const matches = await env.VECTORIZE.query(embedding, {
+      namespace: body.studentId,
+      topK: body.limit || 10,
+      returnMetadata: true,
+    });
+
+    // Fetch full memories for matches
+    const memoryIds = matches.map((m) => m.id);
+    const memories = await fetchMemoriesByIds(env.DB, memoryIds);
+
+    return new Response(
+      JSON.stringify({
+        results: matches.map((match, i) => ({
+          memory: memories[i],
+          score: match.score,
+        })),
+      }),
+      {
+        headers: { ...VALIDATION_CORS_HEADERS, 'Content-Type': 'application/json' },
+      }
+    );
+  } catch (error) {
+    console.error('[Memory] Search error:', error);
+    return sanitizeErrorResponse(error, VALIDATION_CORS_HEADERS);
+  }
+});
+
+// Get temporal landmarks
+router.get('/api/memory/landmarks/:studentId', async (req) => {
+  const env = req.env as Env;
+  const studentId = req.param?.studentId;
+
+  if (!studentId) {
+    return new Response(JSON.stringify({ error: 'studentId is required' }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const result = await env.DB
+    .prepare(
+      'SELECT * FROM memories WHERE student_id = ? AND is_temporal_landmark = 1 ORDER BY timestamp DESC'
+    )
+    .bind(studentId)
+    .all();
+
+  return new Response(
+    JSON.stringify({
+      landmarks: result.results,
+      count: result.results.length,
+    }),
+    {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    }
+  );
+});
+
+// Get student statistics
+router.get('/api/memory/stats/:studentId', async (req) => {
+  const env = req.env as Env;
+  const studentId = req.param?.studentId;
+
+  if (!studentId) {
+    return new Response(JSON.stringify({ error: 'studentId is required' }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const engine = getMemoryEngine();
+
+  // Load student's profile
+  await loadStudentProfile(env.DB, engine, studentId);
+
+  // Get stats
+  const stats = engine.getStudentStats(studentId);
+
+  return new Response(JSON.stringify(stats), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+});
+
+// ============================================================================
+// Batch Routes
+// ============================================================================
+
+/**
+ * POST /api/memory/batch
+ * GraphQL-style batch operations endpoint
+ */
+router.post('/api/memory/batch', handleBatchMemory);
+
+/**
+ * POST /api/memory/batch/get
+ * Batch get memories by IDs
+ */
+router.post('/api/memory/batch/get', handleBatchGetMemories);
+
+/**
+ * POST /api/memory/batch/search
+ * Batch semantic search
+ */
+router.post('/api/memory/batch/search', handleBatchSearch);
+
+/**
+ * POST /api/memory/batch/store
+ * Batch store memories
+ */
+router.post('/api/memory/batch/store', handleBatchStore);
+
+/**
+ * GET /api/memory/batch/metrics
+ * Batch processing metrics
+ */
+router.get('/api/memory/batch/metrics', handleBatchMetrics);
+
+// ============================================================================
+// D1 Persistence Functions
+// ============================================================================
+
+/**
+ * Load a student's memory profile from D1 into the in-memory engine
+ */
+async function loadStudentProfile(
+  db: D1Database,
+  engine: MemoryConsolidationEngine,
+  studentId: string
+): Promise<void> {
+  // Load episodic memories
+  const episodicResult = await db
+    .prepare('SELECT * FROM memories WHERE student_id = ? AND memory_type = ?')
+    .bind(studentId, 'episodic')
+    .all();
+
+  // Load semantic memories
+  const semanticResult = await db
+    .prepare('SELECT * FROM semantic_memories WHERE student_id = ?')
+    .bind(studentId)
+    .all();
+
+  // Load procedural memories
+  const proceduralResult = await db
+    .prepare('SELECT * FROM procedural_memories WHERE student_id = ?')
+    .bind(studentId)
+    .all();
+
+  // Load profile metadata
+  const profileResult = await db
+    .prepare('SELECT * FROM learning_profiles WHERE student_id = ?')
+    .bind(studentId)
+    .first();
+
+  if (!profileResult && episodicResult.results.length === 0) {
+    // No existing profile - will be created on first storeMemory
+    return;
+  }
+
+  // Restore state to engine
+  const state = {
+    profiles: {
+      [studentId]: {
+        episodicMemories: episodicResult.results,
+        semanticMemories: semanticResult.results,
+        proceduralMemories: proceduralResult.results,
+        workingMemory: JSON.parse((profileResult?.working_memory as string) || '[]'),
+        shortTermMemory: JSON.parse((profileResult?.short_term_memory as string) || '[]'),
+        longTermMemory: JSON.parse((profileResult?.long_term_memory as string) || '[]'),
+        totalImportanceAccumulated: (profileResult?.total_importance as number) || 0,
+        lastConsolidation: (profileResult?.last_consolidation as number) || Date.now(),
+        consolidationCount: (profileResult?.consolidation_count as number) || 0,
+        landmarks: [],
+        memoriesByTopic: JSON.parse((profileResult?.memories_by_topic as string) || '{}'),
+        avgRetention: (profileResult?.avg_retention as number) || 1.0,
+      },
+    },
+    globalConsolidations: 0,
+  };
+
+  engine.restoreState(state);
+}
+
+/**
+ * Save a memory to D1 database
+ */
+async function saveMemoryToD1(db: D1Database, memory: Memory): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO memories (
+        id, student_id, content, memory_type, tier, importance,
+        emotional_valence, timestamp, expires_at, access_count,
+        last_accessed, consolidation_count, topic, location,
+        participants, related_concepts, is_temporal_landmark,
+        landmark_type, landmark_reason, source, tags, metadata
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      memory.id,
+      memory.studentId,
+      memory.content,
+      memory.memoryType,
+      memory.tier,
+      memory.importance,
+      memory.emotionalValence,
+      memory.timestamp,
+      memory.expiresAt || null,
+      memory.accessCount,
+      memory.lastAccessed,
+      memory.consolidationCount,
+      memory.topic || null,
+      memory.location || null,
+      JSON.stringify(memory.participants),
+      JSON.stringify(memory.relatedConcepts),
+      memory.isTemporalLandmark ? 1 : 0,
+      memory.landmarkType || null,
+      memory.landmarkReason || null,
+      memory.source || null,
+      JSON.stringify(memory.tags),
+      JSON.stringify(memory.metadata)
+    )
+    .run();
+}
+
+/**
+ * Save consolidation results to D1
+ */
+async function saveConsolidationResults(
+  db: D1Database,
+  studentId: string,
+  result: ConsolidationResult
+): Promise<void> {
+  // Save new semantic memories
+  for (const semantic of result.newSemanticMemories) {
+    await db
+      .prepare(
+        `INSERT OR REPLACE INTO semantic_memories (
+          id, student_id, content, patterns, rules, confidence,
+          source_memory_ids, timestamp, last_updated, topic, examples
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        semantic.id,
+        semantic.studentId,
+        semantic.content,
+        JSON.stringify(semantic.patterns),
+        JSON.stringify(semantic.rules),
+        semantic.confidence,
+        JSON.stringify(semantic.sourceMemoryIds),
+        semantic.timestamp,
+        semantic.lastUpdated,
+        semantic.topic,
+        JSON.stringify(semantic.examples)
+      )
+      .run();
+  }
+
+  // Save new procedural memories
+  for (const procedural of result.newProceduralMemories) {
+    await db
+      .prepare(
+        `INSERT OR REPLACE INTO procedural_memories (
+          id, student_id, skill, proficiency_level, practice_count,
+          success_count, last_practiced, strength, source_memory_ids, metadata
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        procedural.id,
+        procedural.studentId,
+        procedural.skill,
+        procedural.proficiencyLevel,
+        procedural.practiceCount,
+        procedural.successCount,
+        procedural.lastPracticed,
+        procedural.strength,
+        JSON.stringify(procedural.sourceMemoryIds),
+        JSON.stringify(procedural.metadata)
+      )
+      .run();
+  }
+
+  // Update profile metadata
+  const engine = getMemoryEngine();
+  const state = engine.getState();
+  const profile = state.profiles[studentId];
+
+  if (profile) {
+    await db
+      .prepare(
+        `INSERT OR REPLACE INTO learning_profiles (
+          student_id, working_memory, short_term_memory, long_term_memory,
+          total_importance, last_consolidation, consolidation_count,
+          memories_by_topic, avg_retention
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        studentId,
+        JSON.stringify(Array.from(profile.workingMemory)),
+        JSON.stringify(Array.from(profile.shortTermMemory)),
+        JSON.stringify(Array.from(profile.longTermMemory)),
+        profile.totalImportanceAccumulated,
+        profile.lastConsolidation,
+        profile.consolidationCount,
+        JSON.stringify(Object.fromEntries(profile.memoriesByTopic)),
+        profile.avgRetention
+      )
+      .run();
+  }
+}
+
+/**
+ * Fetch memories by IDs from D1
+ */
+async function fetchMemoriesByIds(
+  db: D1Database,
+  memoryIds: string[]
+): Promise<Memory[]> {
+  if (memoryIds.length === 0) return [];
+
+  const placeholders = memoryIds.map(() => '?').join(',');
+  const result = await db
+    .prepare(`SELECT * FROM memories WHERE id IN (${placeholders})`)
+    .bind(...memoryIds)
+    .all();
+
+  return result.results as unknown as Memory[];
+}
+
+// ============================================================================
+// Vectorize Integration
+// ============================================================================
+
+/**
+ * Index a memory in Vectorize for semantic search
+ */
+async function indexMemory(env: Env, memory: Memory): Promise<void> {
+  if (!env.VECTORIZE) return;
+
+  // Generate embedding
+  const embedding = await generateEmbedding(env, memory.content);
+
+  // Index in Vectorize
+  await env.VECTORIZE.upsert([
+    {
+      id: memory.id,
+      values: embedding,
+      namespace: memory.studentId,
+      metadata: {
+        content: memory.content,
+        topic: memory.topic || '',
+        timestamp: memory.timestamp.toString(),
+        importance: memory.importance.toString(),
+        isLandmark: memory.isTemporalLandmark.toString(),
+      },
+    },
+  ]);
+}
+
+/**
+ * Generate embedding for text
+ */
+async function generateEmbedding(env: Env, text: string): Promise<number[]> {
+  // Use OpenAI embeddings by default, fall back to Anthropic
+  if (env.OPENAI_API_KEY) {
+    const response = await fetch('https://api.openai.com/v1/embeddings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'text-embedding-3-small',
+        input: text,
+      }),
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      return data.data[0].embedding;
+    }
+  }
+
+  // Fallback: generate a simple hash-based embedding
+  // This is not ideal for production but ensures the worker doesn't fail
+  return generateFallbackEmbedding(text);
+}
+
+/**
+ * Fallback embedding generation using hash
+ * This is a simplified version - in production you'd want a real embedding service
+ */
+function generateFallbackEmbedding(text: string): number[] {
+  const dimension = 1536; // Match OpenAI's dimension
+  const embedding = new Array(dimension).fill(0);
+
+  // Simple hash-based embedding
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    hash = text.charCodeAt(i) + ((hash << 5) - hash);
+    const index = Math.abs(hash) % dimension;
+    embedding[index] = (text.charCodeAt(i) / 255) * 2 - 1; // Normalize to [-1, 1]
+  }
+
+  return embedding;
+}
+
+// ============================================================================
+// Export
+// ============================================================================
+
+export default {
+  fetch: (request: Request, env: Env, ctx: ExecutionContext) => {
+    return router
+      .handle(request, env, ctx)
+      .catch((err) => {
+        console.error('[Memory Worker] Error:', err);
+        return new Response(JSON.stringify({ error: err.message }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      });
+  },
+};

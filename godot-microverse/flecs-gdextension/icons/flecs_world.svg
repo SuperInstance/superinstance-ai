@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Background circle -->
+  <circle cx="64" cy="64" r="56" fill="#4a5568" opacity="0.2"/>
+
+  <!-- E letter for ECS -->
+  <text x="40" y="80" font-family="Arial, sans-serif" font-size="48" font-weight="bold" fill="#4a5568">E</text>
+
+  <!-- Connection lines representing entities -->
+  <circle cx="70" cy="45" r="8" fill="#48bb78"/>
+  <circle cx="90" cy="55" r="6" fill="#48bb78"/>
+  <circle cx="85" cy="75" r="7" fill="#48bb78"/>
+  <circle cx="75" cy="95" r="5" fill="#48bb78"/>
+
+  <!-- Lines connecting entity nodes -->
+  <line x1="70" y1="45" x2="90" y2="55" stroke="#48bb78" stroke-width="2"/>
+  <line x1="90" y1="55" x2="85" y2="75" stroke="#48bb78" stroke-width="2"/>
+  <line x1="85" y1="75" x2="75" y2="95" stroke="#48bb78" stroke-width="2"/>
+  <line x1="75" y1="95" x2="70" y2="45" stroke="#48bb78" stroke-width="2"/>
+</svg>

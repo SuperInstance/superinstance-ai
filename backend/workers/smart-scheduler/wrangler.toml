@@ -1,0 +1,248 @@
+# ============================================================================
+# Cloudflare Workers Configuration
+# Smart Scheduler Worker
+# ============================================================================
+#
+# Configuration for deploying the Smart Scheduler Worker to Cloudflare Workers.
+# This worker handles intelligent task routing and batch processing for cost
+# optimization across different AI providers.
+#
+# @version 1.0.0
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Worker Metadata
+# ----------------------------------------------------------------------------
+
+name = "smart-scheduler"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ----------------------------------------------------------------------------
+# Account Information
+# ----------------------------------------------------------------------------
+
+# Your Cloudflare Account ID
+# Found in the Cloudflare dashboard under Workers & Pages
+# account_id = "your-account-id-here"
+
+# ----------------------------------------------------------------------------
+# Build Configuration
+# ----------------------------------------------------------------------------
+
+[build]
+command = "pnpm build"
+cwd = "."
+watch_dirs = ["src"]
+
+[build.upload]
+format = "modules"
+main = "./dist/index.ts"
+
+# ----------------------------------------------------------------------------
+# D1 Database Bindings
+# ----------------------------------------------------------------------------
+
+# Primary database for task and batch tracking
+[[d1_databases]]
+binding = "DB"
+database_name = "smart-scheduler-db"
+database_id = "your-d1-database-id"
+
+# ----------------------------------------------------------------------------
+# KV Namespace Bindings
+# ----------------------------------------------------------------------------
+
+# Device capabilities cache
+[[kv_namespaces]]
+binding = "DEVICE_CACHE"
+id = "your-device-cache-kv-id"
+
+# Cost estimates cache
+[[kv_namespaces]]
+binding = "COST_CACHE"
+id = "your-cost-cache-kv-id"
+
+# ----------------------------------------------------------------------------
+# Queue Bindings
+# ----------------------------------------------------------------------------
+
+# Batch processing queue
+[[queues.producers]]
+binding = "BATCH_QUEUE"
+queue = "smart-scheduler-batch-queue"
+
+# ----------------------------------------------------------------------------
+# Workers AI Bindings (Optional)
+# ----------------------------------------------------------------------------
+
+# Uncomment to enable Workers AI for direct inference
+# [ai]
+# binding = "AI"
+
+# ----------------------------------------------------------------------------
+# Environment Variables
+# ----------------------------------------------------------------------------
+
+# Production environment variables
+[vars]
+ENVIRONMENT = "production"
+LOG_LEVEL = "info"
+MAX_BATCH_SIZE = "50"
+DEFAULT_BATCH_PRIORITY = "batch"
+CACHE_TTL_DEVICE = "3600"
+CACHE_TTL_COST = "300"
+
+# ----------------------------------------------------------------------------
+# Secrets (use wrangler secret put to set these)
+# ----------------------------------------------------------------------------
+#
+# Set secrets using:
+#   wrangler secret put <SECRET_NAME> --env production
+#
+# Required secrets:
+#   - OPENAI_API_KEY: OpenAI API key for GPT models
+#   - ANTHROPIC_API_KEY: Anthropic API key for Claude models
+#   - GROQ_API_KEY: Groq API key for fast inference
+#   - DEEPSEEK_API_KEY: DeepSeek API key for cost-effective models
+#   - ZHIPU_API_KEY: Zhipu AI API key for GLM models
+#
+# Optional secrets:
+#   - HUGGINGFACE_API_KEY: Hugging Face API key
+#   - VASTAI_API_KEY: Vast.ai API key for spot instances
+#
+# Example commands:
+#   wrangler secret put OPENAI_API_KEY
+#   wrangler secret put ANTHROPIC_API_KEY
+
+# ----------------------------------------------------------------------------
+# Development Configuration
+# ----------------------------------------------------------------------------
+
+[env.dev]
+name = "smart-scheduler-dev"
+vars = { ENVIRONMENT = "development", LOG_LEVEL = "debug" }
+
+[env.dev.d1_databases]
+binding = "DB"
+database_name = "smart-scheduler-db-dev"
+database_id = "your-dev-d1-database-id"
+
+[env.dev.kv_namespaces]
+DEVICE_CACHE = { id = "your-dev-device-cache-kv-id" }
+COST_CACHE = { id = "your-dev-cost-cache-kv-id" }
+
+# ----------------------------------------------------------------------------
+# Staging Configuration
+# ----------------------------------------------------------------------------
+
+[env.staging]
+name = "smart-scheduler-staging"
+vars = { ENVIRONMENT = "staging", LOG_LEVEL = "info" }
+
+[env.staging.d1_databases]
+binding = "DB"
+database_name = "smart-scheduler-db-staging"
+database_id = "your-staging-d1-database-id"
+
+[env.staging.kv_namespaces]
+DEVICE_CACHE = { id = "your-staging-device-cache-kv-id" }
+COST_CACHE = { id = "your-staging-cost-cache-kv-id" }
+
+# ----------------------------------------------------------------------------
+# Routing (if using custom domain)
+# ----------------------------------------------------------------------------
+
+# Custom domain configuration (optional)
+# routes = [
+#   { pattern = "schedule.example.com/*", zone_name = "example.com" }
+# ]
+
+# ----------------------------------------------------------------------------
+# Triggers and Cron Jobs
+# ----------------------------------------------------------------------------
+
+# Scheduled jobs for maintenance tasks
+[triggers]
+crons = [
+  # Clean up expired queue entries every hour
+  "0 * * * *",
+  # Clean up old cache entries daily
+  "0 0 * * *",
+  # Generate daily cost report
+  "0 23 * * *",
+]
+
+# ----------------------------------------------------------------------------
+# Limits and Timeouts
+# ----------------------------------------------------------------------------
+
+# Worker limits (Cloudflare defaults shown)
+# [limits]
+# cpu_ms = 50              # CPU time limit per request
+# max_active_blobs = 100   # Maximum active blobs
+# max_blob_bytes = 5242880 # Maximum blob size (5MB)
+
+# ----------------------------------------------------------------------------
+# Placement (Enterprise feature)
+# ----------------------------------------------------------------------------
+
+# Uncomment to control where your Worker runs
+# [placement]
+# mode = "smart"
+
+# ----------------------------------------------------------------------------
+# Analytics Engine (Optional)
+# ----------------------------------------------------------------------------
+
+# Uncomment to enable Analytics Engine for cost tracking
+# [[analytics_engine_datasets]]
+# binding = "ANALYTICS"
+# dataset = "smart_scheduler_analytics"
+
+# ----------------------------------------------------------------------------
+# Durable Objects (Optional)
+# ----------------------------------------------------------------------------
+
+# Uncomment if using Durable Objects for stateful batch coordination
+# [[durable_objects.bindings]]
+# name = "BATCH_COORDINATOR"
+# class_name = "BatchCoordinator"
+
+# ----------------------------------------------------------------------------
+# Service Bindings (for calling other Workers)
+# ----------------------------------------------------------------------------
+
+# Example: Connect to multi-model-router worker
+# [[services]]
+# binding = "MULTI_MODEL_ROUTER"
+# service = "multi-model-router"
+# environment = "production"
+
+# ----------------------------------------------------------------------------
+# Rulesets (for custom routing rules)
+# ----------------------------------------------------------------------------
+
+# Uncomment to define custom routing rules
+# [rules]
+# [[rules.rule]]
+# type = "ESModule"
+# globs = ["**/*.ts"]
+# fallthrough = true
+
+# ----------------------------------------------------------------------------
+# Observability
+# ----------------------------------------------------------------------------
+
+# Enable logging
+[observability]
+enabled = true
+
+# Log forwarding (optional)
+# logpush = true
+# logpush_dataset_name = "smart-scheduler-logs"
+
+# ----------------------------------------------------------------------------
+# End of Configuration
+# ============================================================================

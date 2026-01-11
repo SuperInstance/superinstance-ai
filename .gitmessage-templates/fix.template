@@ -1,0 +1,41 @@
+# Bug Fix Commit Template
+# Use this template for bug fixes
+#
+# Replace bracketed values with your actual content
+
+fix(<scope>): <imperative description of the fix>
+
+# What was the bug?
+#
+
+
+# What was the root cause?
+#
+
+
+# How does this fix it?
+#
+
+
+# How was this tested?
+#
+
+
+# Steps to reproduce (if applicable):
+# 1.
+# 2.
+# 3.
+
+
+# Before (broken behavior):
+
+
+# After (fixed behavior):
+
+
+# References:
+# Fixes #<issue>
+# Related: #<issue>
+
+
+# Co-authored-by: Name <email@example.com>

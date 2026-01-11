@@ -1,0 +1,36 @@
+{
+  "name": "@superinstance/compression-middleware",
+  "version": "1.0.0",
+  "description": "HTTP response compression middleware for Cloudflare Workers with gzip, Brotli, and zstd support",
+  "main": "compression.ts",
+  "type": "module",
+  "scripts": {
+    "test": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint compression.ts",
+    "build": "tsc"
+  },
+  "keywords": [
+    "compression",
+    "gzip",
+    "brotli",
+    "zstd",
+    "cloudflare",
+    "workers",
+    "middleware"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  },
+  "peerDependencies": {
+    "itty-router": "^4.0.0"
+  },
+  "files": [
+    "compression.ts",
+    "README.md"
+  ]
+}

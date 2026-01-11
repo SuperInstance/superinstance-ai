@@ -1,0 +1,209 @@
+# ============================================================================
+# SuperInstance.AI - Staging Wrangler Configuration
+# ============================================================================
+#
+# Cloudflare Workers staging environment configuration.
+# Used for staging deployments via:
+#   wrangler deploy --config wrangler.staging.toml
+#
+# Environment: Staging
+# Purpose: Pre-production testing environment
+# ============================================================================
+
+# ============================================================================
+# Global Configuration
+# ============================================================================
+
+name = "superinstance-staging"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ============================================================================
+# D1 Database Bindings
+# ============================================================================
+# Staging D1 databases (separate from production)
+
+[[d1_databases]]
+binding = "SESSION_DB"
+database_name = "session-db-staging"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "ESCALATION_DB"
+database_name = "escalation-db-staging"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "MEMORY_DB"
+database_name = "memory-db-staging"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "TRAINING_DB"
+database_name = "training-db-staging"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "MCP_DB"
+database_name = "mcp-db-staging"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "SCHEDULER_DB"
+database_name = "scheduler-db-staging"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "GPU_DB"
+database_name = "gpu-db-staging"
+database_id = "" # TODO: Set via setup-d1.ts
+
+[[d1_databases]]
+binding = "BATCH_DB"
+database_name = "batch-db-staging"
+database_id = "" # TODO: Set via setup-d1.ts
+
+# ============================================================================
+# KV Namespace Bindings
+# ============================================================================
+# Staging KV namespaces
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "" # TODO: Set via setup-kv.ts
+preview_id = "" # TODO: Set via setup-kv.ts
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "" # TODO: Set via setup-kv.ts
+preview_id = "" # TODO: Set via setup-kv.ts
+
+[[kv_namespaces]]
+binding = "SESSION_CACHE"
+id = "" # TODO: Set via setup-kv.ts
+preview_id = "" # TODO: Set via setup-kv.ts
+
+[[kv_namespaces]]
+binding = "VECTOR_CACHE"
+id = "" # TODO: Set via setup-kv.ts
+preview_id = "" # TODO: Set via setup-kv.ts
+
+# ============================================================================
+# R2 Bucket Bindings
+# ============================================================================
+# Staging R2 buckets
+
+[[r2_buckets]]
+binding = "TRAINING_EXPORTS"
+bucket_name = "training-exports-staging"
+
+[[r2_buckets]]
+binding = "GENERATED_ASSETS"
+bucket_name = "generated-assets-staging"
+
+[[r2_buckets]]
+binding = "USER_UPLOADS"
+bucket_name = "user-uploads-staging"
+
+# ============================================================================
+# Vectorize Index Bindings
+# ============================================================================
+# Staging Vectorize indexes
+
+[[vectorize]]
+binding = "MEMORY_INDEX"
+index_name = "memory-index-staging"
+index_id = "" # TODO: Set via setup-vectorize.ts
+
+# ============================================================================
+# Environment Variables
+# ============================================================================
+# Staging environment variables
+
+[vars]
+ENVIRONMENT = "staging"
+LOG_LEVEL = "debug"
+DEBUG = "true"
+
+# Cache Settings
+CACHE_TTL = "1800"
+SESSION_CACHE_TTL = "900"
+VECTOR_CACHE_TTL = "3600"
+
+# Rate Limiting (more permissive in staging)
+RATE_LIMIT_ENABLED = "false"
+RATE_LIMIT_REQUESTS_PER_MINUTE = "1000"
+RATE_LIMIT_BURST = "2000"
+
+# Feature Flags
+VECTORIZE_ENABLED = "true"
+LEARNING_ENABLED = "true"
+CONSOLIDATION_ENABLED = "true"
+
+# Performance (smaller batches in staging)
+MAX_BATCH_SIZE = "50"
+BATCH_WINDOW_MS = "10000"
+MAX_CONCURRENT_AGENTS = "5"
+
+# Testing Flags
+ENABLE_TEST_ENDPOINTS = "true"
+MOCK_EXTERNAL_SERVICES = "false"
+
+# ============================================================================
+# Build Configuration
+# ============================================================================
+
+[build]
+command = "npm run build"
+cwd = "."
+
+# ============================================================================
+# Staging Routes
+# ============================================================================
+
+# Staging subdomain routes
+[[routes]]
+pattern = "staging-api.superinstance.ai/*"
+zone_name = "superinstance.ai"
+
+# ============================================================================
+# Limits
+# ============================================================================
+
+[limits]
+cpu_ms = 150 # Higher for debugging in staging
+
+# ============================================================================
+# Staging Deployment Settings
+# ============================================================================
+
+[deployment]
+strategy = "blue-green"
+canary_percent = 100 # Full traffic after health check
+
+[rollback]
+enabled = true
+max_versions = 10 # Keep more versions in staging
+
+# ============================================================================
+# Monitoring & Analytics
+# ============================================================================
+
+[observability]
+enabled = true
+sampling_rate = 1.0 # 100% sampling in staging
+
+# ============================================================================
+# Note on Secrets
+# ============================================================================
+#
+# Staging secrets should be separate from production.
+# Use wrangler secret put with staging config:
+#
+#   wrangler secret put JWT_SECRET --config wrangler.staging.toml
+#
+# Or use the secrets management script:
+#
+#   npx tsx scripts/deploy/secrets.ts set --worker <worker-name> --secret <secret-name> --environment staging
+#
+# ============================================================================

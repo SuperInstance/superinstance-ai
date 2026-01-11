@@ -1,0 +1,32 @@
+{
+  "id": "student_maya_demo",
+  "name": "Maya",
+  "grade": 8,
+  "curriculum_track": "8th_grade_robotics",
+  "curriculum_week": 8,
+  "skills": {
+    "mechanical_assembly": 0.65,
+    "circuit_debugging": 0.40,
+    "embedded_programming": 0.30,
+    "computer_vision": 0.15,
+    "vector_math": 0.20,
+    "system_integration": 0.45
+  },
+  "meta_skills": {
+    "error_recovery": 0.50,
+    "abstraction_lift": 0.35,
+    "documentation_reading": 0.60,
+    "safety_practices": 0.45
+  },
+  "interests": {
+    "marine_biology": 0.85,
+    "robotics": 0.70,
+    "agriculture": 0.10,
+    "aerospace": 0.20
+  },
+  "velocity": {
+    "skill_gain_per_hour": 0.18,
+    "concept_mastery_half_life": 7.0
+  },
+  "next_deadline": "2024-01-20T23:59:59Z"
+}

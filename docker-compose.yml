@@ -1,0 +1,538 @@
+# =============================================================================
+# SuperInstance.AI - Docker Compose Configuration
+# Local Development Stack
+#
+# This docker-compose file sets up the complete SuperInstance.AI development
+# environment with all workers, databases, and services.
+#
+# Usage:
+#   docker compose up -d                    # Start all services
+#   docker compose up -d router redis       # Start specific services
+#   docker compose down                     # Stop all services
+#   docker compose logs -f router           # View logs for a service
+# =============================================================================
+
+version: '3.9'
+
+services:
+  # =============================================================================
+  # Go Native Router - High-performance HTTP router
+  # =============================================================================
+  router:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.router
+      target: production
+      args:
+        VERSION: ${VERSION:-1.0.0}
+        BUILD_TIME: ${BUILD_TIME}
+        GIT_COMMIT: ${GIT_COMMIT}
+    image: superinstance/router:latest
+    container_name: si-router
+    hostname: router
+    restart: unless-stopped
+    ports:
+      - "8080:8080"    # Main HTTP port
+      - "8181:8181"    # Metrics endpoint
+      - "6060:6060"    # pprof (dev only)
+    environment:
+      - ROUTER_HOST=0.0.0.0
+      - ROUTER_PORT=8080
+      - ROUTER_LOG_LEVEL=${LOG_LEVEL:-info}
+      - ROUTER_METRICS_ENABLED=true
+      - ROUTER_CACHE_ENABLED=true
+      - ROUTER_CORS_ENABLED=true
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./docker/config/router.yaml:/app/config/router.yaml:ro
+      - router-cache:/tmp/cache
+    networks:
+      - superinstance
+      - public
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # =============================================================================
+  # Session Worker - Session management with D1 and KV
+  # =============================================================================
+  session-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+      target: production
+      args:
+        WORKER_NAME: session
+    image: superinstance/session-worker:latest
+    container_name: si-session-worker
+    hostname: session-worker
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      - NODE_ENV=development
+      - PORT=8787
+      - WORKER_TYPE=session
+      - KV_ENABLED=true
+      - D1_ENABLED=true
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./backend/workers/session:/app/src:ro
+      - session-data:/data
+    networks:
+      - superinstance
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8787/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # =============================================================================
+  # Escalation Worker - BOT/BRAIN/HUMAN decision routing
+  # =============================================================================
+  escalation-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+      target: production
+      args:
+        WORKER_NAME: escalation
+    image: superinstance/escalation-worker:latest
+    container_name: si-escalation-worker
+    hostname: escalation-worker
+    restart: unless-stopped
+    ports:
+      - "8788:8788"
+    environment:
+      - NODE_ENV=development
+      - PORT=8788
+      - WORKER_TYPE=escalation
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ./backend/workers/escalation:/app/src:ro
+    networks:
+      - superinstance
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8788/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # =============================================================================
+  # Memory Worker - 6-tier hierarchical memory system
+  # =============================================================================
+  memory-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+      target: production
+      args:
+        WORKER_NAME: memory
+    image: superinstance/memory-worker:latest
+    container_name: si-memory-worker
+    hostname: memory-worker
+    restart: unless-stopped
+    ports:
+      - "8789:8789"
+    environment:
+      - NODE_ENV=development
+      - PORT=8789
+      - WORKER_TYPE=memory
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=superinstance_dev
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - ./backend/workers/memory:/app/src:ro
+      - memory-data:/data
+    networks:
+      - superinstance
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8789/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  # =============================================================================
+  # Training Collector - Decision/outcome data collection
+  # =============================================================================
+  training-collector:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+      target: production
+      args:
+        WORKER_NAME: training-collector
+    image: superinstance/training-collector:latest
+    container_name: si-training-collector
+    hostname: training-collector
+    restart: unless-stopped
+    ports:
+      - "8790:8790"
+    environment:
+      - NODE_ENV=development
+      - PORT=8790
+      - WORKER_TYPE=training
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - R2_ENABLED=false  # Disabled in local dev
+    volumes:
+      - ./backend/workers/training-collector:/app/src:ro
+      - training-data:/data
+    networks:
+      - superinstance
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8790/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # =============================================================================
+  # MCP Server - Model Context Protocol server
+  # =============================================================================
+  mcp-server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+      target: production
+      args:
+        WORKER_NAME: mcp-server
+    image: superinstance/mcp-server:latest
+    container_name: si-mcp-server
+    hostname: mcp-server
+    restart: unless-stopped
+    ports:
+      - "8791:8791"
+    environment:
+      - NODE_ENV=development
+      - PORT=8791
+      - WORKER_TYPE=mcp
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./backend/workers/mcp-server:/app/src:ro
+    networks:
+      - superinstance
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8791/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # =============================================================================
+  # Smart Scheduler - Intelligent task scheduling
+  # =============================================================================
+  smart-scheduler:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+      target: production
+      args:
+        WORKER_NAME: smart-scheduler
+    image: superinstance/smart-scheduler:latest
+    container_name: si-smart-scheduler
+    hostname: smart-scheduler
+    restart: unless-stopped
+    ports:
+      - "8792:8792"
+    environment:
+      - NODE_ENV=development
+      - PORT=8792
+      - WORKER_TYPE=scheduler
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./backend/workers/smart-scheduler:/app/src:ro
+    networks:
+      - superinstance
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8792/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # =============================================================================
+  # GPU Orchestrator - GPU resource management
+  # =============================================================================
+  gpu-orchestrator:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+      target: production
+      args:
+        WORKER_NAME: gpu-orchestrator
+    image: superinstance/gpu-orchestrator:latest
+    container_name: si-gpu-orchestrator
+    hostname: gpu-orchestrator
+    restart: unless-stopped
+    ports:
+      - "8793:8793"
+    environment:
+      - NODE_ENV=development
+      - PORT=8793
+      - WORKER_TYPE=gpu
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - NVIDIA_VISIBLE_DEVICES=${NVIDIA_VISIBLE_DEVICES:-all}
+    runtime: nvidia  # Requires nvidia-docker2
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    volumes:
+      - ./backend/workers/gpu-orchestrator:/app/src:ro
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    networks:
+      - superinstance
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8793/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # =============================================================================
+  # Batch Processor - Background job processing
+  # =============================================================================
+  batch-processor:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+      target: production
+      args:
+        WORKER_NAME: batch-processor
+    image: superinstance/batch-processor:latest
+    container_name: si-batch-processor
+    hostname: batch-processor
+    restart: unless-stopped
+    ports:
+      - "8794:8794"
+    environment:
+      - NODE_ENV=development
+      - PORT=8794
+      - WORKER_TYPE=batch
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=superinstance_dev
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - ./backend/workers/batch-processor:/app/src:ro
+      - batch-data:/data
+    networks:
+      - superinstance
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8794/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  # =============================================================================
+  # Redis Cache - In-memory caching and KV simulation
+  # =============================================================================
+  redis:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.redis
+      target: development
+    image: superinstance/redis:latest
+    container_name: si-redis
+    hostname: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: >
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1000
+    volumes:
+      - redis-data:/data
+      - ./docker/config/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      - superinstance
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  # =============================================================================
+  # PostgreSQL - Relational database for testing
+  # =============================================================================
+  postgres:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.postgres
+      target: development
+    image: superinstance/postgres:latest
+    container_name: si-postgres
+    hostname: postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_HOST_AUTH_METHOD=trust
+      - POSTGRES_DB=superinstance_dev
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/config/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./docker/config/init-scripts:/docker-entrypoint-initdb.d:ro
+    networks:
+      - superinstance
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # =============================================================================
+  # Theia IDE - AI-native development environment
+  # =============================================================================
+  theia:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.theia
+      target: production
+    image: superinstance/theia:latest
+    container_name: si-theia
+    hostname: theia
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - THEIA_HOST=0.0.0.0
+      - THEIA_PORT=3000
+      - NODE_ENV=development
+    volumes:
+      - ./workspace:/workspace
+      - theia-plugins:/home/theia/.theia
+    networks:
+      - superinstance
+      - public
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # =============================================================================
+  # Nginx Reverse Proxy
+  # =============================================================================
+  nginx:
+    image: nginx:alpine
+    container_name: si-nginx
+    hostname: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/config/nginx-ssl:/etc/nginx/ssl:ro
+      - nginx-logs:/var/log/nginx
+    networks:
+      - public
+    depends_on:
+      - router
+      - theia
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  superinstance:
+    name: si-superinstance
+    driver: bridge
+    internal: true
+  public:
+    name: si-public
+    driver: bridge
+
+# =============================================================================
+# Volumes
+# =============================================================================
+volumes:
+  router-cache:
+    name: si-router-cache
+  redis-data:
+    name: si-redis-data
+  postgres-data:
+    name: si-postgres-data
+  session-data:
+    name: si-session-data
+  memory-data:
+    name: si-memory-data
+  training-data:
+    name: si-training-data
+  batch-data:
+    name: si-batch-data
+  theia-plugins:
+    name: si-theia-plugins
+  nginx-logs:
+    name: si-nginx-logs

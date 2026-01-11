@@ -1,0 +1,27 @@
+{
+  "name": "@superinstance/si-sitka-sound",
+  "version": "1.0.0",
+  "description": "Sitka Sound Engine - asymmetrical information simulation, murmuration, A2A fleet communication, game theory",
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/si-sitka-sound-frontend-module",
+      "backend": "lib/node/si-sitka-sound-backend-module"
+    }
+  ],
+  "dependencies": {
+    "@theia/core": "^1.44.0",
+    "@theia/widget": "^1.44.0",
+    "@theia/communication": "^1.44.0",
+    "react": "^18.0.0",
+    "recharts": "^2.8.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/react": "^18.0.0",
+    "typescript": "^5.0.0"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "watch": "tsc -b -w"
+  }
+}

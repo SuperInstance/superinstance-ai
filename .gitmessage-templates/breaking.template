@@ -1,0 +1,48 @@
+# Breaking Change Commit Template
+# Use this template for commits that introduce breaking changes
+#
+# IMPORTANT: The '!' after scope indicates a breaking change
+# Example: feat(agent-director)!: change AgentConfig interface
+
+<type>(<scope>)!: <imperative description of the breaking change>
+
+# What is changing?
+#
+
+
+# Why is this change necessary?
+#
+
+
+# What do users need to do to migrate?
+#
+
+
+# Migration steps:
+# 1.
+# 2.
+# 3.
+
+
+# Before (deprecated):
+
+
+# After (new way):
+
+
+# Deprecation timeline:
+# - [ ] This release (introduces deprecation)
+# - [ ] Next release (removes deprecated code)
+
+
+# BREAKING CHANGE: <detailed description of breaking change>
+# The <component> interface has changed from <old> to <new>.
+# Users must update their code to <migration steps>.
+
+
+# References:
+# Breaking change proposal: #<issue>
+# Related: #<issue>
+
+
+# Co-authored-by: Name <email@example.com>

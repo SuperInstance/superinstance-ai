@@ -1,0 +1,305 @@
+# =============================================================================
+# SuperInstance.AI - Docker Compose Development Overrides
+# Development Environment Overrides
+#
+# This docker-compose file extends the base configuration with development
+# specific settings like hot-reload, debugging ports, and source mounting.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# =============================================================================
+
+version: '3.9'
+
+services:
+  # =============================================================================
+  # Go Native Router - Development with hot-reload
+  # =============================================================================
+  router:
+    build:
+      target: development
+    environment:
+      - ROUTER_LOG_LEVEL=debug
+      - ROUTER_PPROF_ENABLED=true
+      - ROUTER_TRACE_ENABLED=true
+    volumes:
+      - ./backend/workers-native/router:/src:rw
+      - ./backend/workers-native/router/.air.toml:/src/.air.toml:ro
+    ports:
+      - "8080:8080"
+      - "8181:8181"
+      - "6060:6060"  # pprof
+      - "9090:9090"  # Additional debug port
+
+  # =============================================================================
+  # Session Worker - Development with source mounting
+  # =============================================================================
+  session-worker:
+    build:
+      target: development
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+      - HOT_RELOAD=true
+    volumes:
+      - ./backend/workers/session:/app:rw
+      - ./packages:/packages:ro
+      - ./backend/lib:/backend/lib:ro
+      - session-node-modules:/app/node_modules
+    command: ["npm", "run", "dev"]
+
+  # =============================================================================
+  # Escalation Worker - Development
+  # =============================================================================
+  escalation-worker:
+    build:
+      target: development
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+      - HOT_RELOAD=true
+    volumes:
+      - ./backend/workers/escalation:/app:rw
+      - ./packages:/packages:ro
+      - escalation-node-modules:/app/node_modules
+    command: ["npm", "run", "dev"]
+
+  # =============================================================================
+  # Memory Worker - Development
+  # =============================================================================
+  memory-worker:
+    build:
+      target: development
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+      - HOT_RELOAD=true
+    volumes:
+      - ./backend/workers/memory:/app:rw
+      - ./packages:/packages:ro
+      - memory-node-modules:/app/node_modules
+    command: ["npm", "run", "dev"]
+
+  # =============================================================================
+  # Training Collector - Development
+  # =============================================================================
+  training-collector:
+    build:
+      target: development
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+      - HOT_RELOAD=true
+    volumes:
+      - ./backend/workers/training-collector:/app:rw
+      - ./packages:/packages:ro
+      - training-node-modules:/app/node_modules
+    command: ["npm", "run", "dev"]
+
+  # =============================================================================
+  # MCP Server - Development
+  # =============================================================================
+  mcp-server:
+    build:
+      target: development
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+      - HOT_RELOAD=true
+    volumes:
+      - ./backend/workers/mcp-server:/app:rw
+      - ./packages:/packages:ro
+      - mcp-node-modules:/app/node_modules
+    command: ["npm", "run", "dev"]
+
+  # =============================================================================
+  # Smart Scheduler - Development
+  # =============================================================================
+  smart-scheduler:
+    build:
+      target: development
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+      - HOT_RELOAD=true
+    volumes:
+      - ./backend/workers/smart-scheduler:/app:rw
+      - ./packages:/packages:ro
+      - scheduler-node-modules:/app/node_modules
+    command: ["npm", "run", "dev"]
+
+  # =============================================================================
+  # GPU Orchestrator - Development with GPU passthrough
+  # =============================================================================
+  gpu-orchestrator:
+    build:
+      target: development
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+      - GPU_DEBUG=true
+    volumes:
+      - ./backend/workers/gpu-orchestrator:/app:rw
+      - ./packages:/packages:ro
+      - gpu-node-modules:/app/node_modules
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    runtime: nvidia
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, utility]
+    command: ["npm", "run", "dev"]
+
+  # =============================================================================
+  # Batch Processor - Development
+  # =============================================================================
+  batch-processor:
+    build:
+      target: development
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+      - HOT_RELOAD=true
+      - BATCH_DEBUG=true
+    volumes:
+      - ./backend/workers/batch-processor:/app:rw
+      - ./packages:/packages:ro
+      - batch-node-modules:/app/node_modules
+    command: ["npm", "run", "dev"]
+
+  # =============================================================================
+  # Redis - Development with persistence disabled for faster restarts
+  # =============================================================================
+  redis:
+    build:
+      target: development
+    command: >
+      redis-server
+      --loglevel debug
+      --save ""
+      --appendonly no
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+      - "6380:6380"  # Additional port for sentinel
+
+  # =============================================================================
+  # PostgreSQL - Development with query logging
+  # =============================================================================
+  postgres:
+    build:
+      target: development
+    environment:
+      - POSTGRES_HOST_AUTH_METHOD=trust
+      - POSTGRES_DB=superinstance_dev
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    command: >
+      postgres
+      -c log_statement=all
+      -c log_duration=on
+      -c log_line_prefix='%t [%p]: [%l-1] user=%u,db=%d,app=%a,client=%h '
+      -c log_connections=on
+      -c log_disconnections=on
+      -c log_lock_waits=on
+    ports:
+      - "5432:5432"
+      - "5433:5433"  # Additional port for replicas
+
+  # =============================================================================
+  # Theia IDE - Development with watch mode
+  # =============================================================================
+  theia:
+    build:
+      target: development
+    environment:
+      - NODE_ENV=development
+      - THEIA_HOST=0.0.0.0
+      - THEIA_PORT=3000
+      - WATCH_MODE=true
+    volumes:
+      - ./workspace:/workspace:rw
+      - ./apps/theia-ide/extensions:/theia/extensions:rw
+      - ./apps/theia-ide:/theia:rw
+      - theia-node-modules:/theia/node_modules
+    command: ["build", "--watch"]
+    ports:
+      - "3000:3000"
+      - "3001:3001"  # Additional port for HMR
+
+  # =============================================================================
+  # Nginx - Development with verbose logging
+  # =============================================================================
+  nginx:
+    volumes:
+      - ./docker/config/nginx-dev.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/config/nginx-ssl:/etc/nginx/ssl:ro
+      - nginx-logs-dev:/var/log/nginx
+    environment:
+      - NGINX_ENTRYPOINT_QUIET_LOGS=0
+
+  # =============================================================================
+  # Jaeger - Distributed tracing for development
+  # =============================================================================
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: si-jaeger-dev
+    hostname: jaeger
+    restart: unless-stopped
+    ports:
+      - "5775:5775/udp"
+      - "6831:6831/udp"
+      - "6832:6832/udp"
+      - "5778:5778"
+      - "16686:16686"  # Jaeger UI
+      - "14268:14268"
+      - "14250:14250"
+      - "9411:9411"
+    environment:
+      - COLLECTOR_ZIPKIN_HOST_PORT=:9411
+      - COLLECTOR_OTLP_ENABLED=true
+    networks:
+      - superinstance
+
+  # =============================================================================
+  # Mailhog - Email testing for development
+  # =============================================================================
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: si-mailhog-dev
+    hostname: mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    networks:
+      - superinstance
+
+# =============================================================================
+# Development volumes for node_modules caching
+# =============================================================================
+volumes:
+  session-node-modules:
+    name: si-session-node-modules
+  escalation-node-modules:
+    name: si-escalation-node-modules
+  memory-node-modules:
+    name: si-memory-node-modules
+  training-node-modules:
+    name: si-training-node-modules
+  mcp-node-modules:
+    name: si-mcp-node-modules
+  scheduler-node-modules:
+    name: si-scheduler-node-modules
+  gpu-node-modules:
+    name: si-gpu-node-modules
+  batch-node-modules:
+    name: si-batch-node-modules
+  theia-node-modules:
+    name: si-theia-node-modules
+  nginx-logs-dev:
+    name: si-nginx-logs-dev

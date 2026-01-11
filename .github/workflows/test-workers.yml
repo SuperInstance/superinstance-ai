@@ -1,0 +1,599 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Test Workers Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Runs comprehensive tests for all Cloudflare Workers including unit tests,
+# integration tests, and worker-specific validation.
+#
+# Triggers: push, pull_request, workflow_dispatch
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Test Workers
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      worker:
+        description: 'Specific worker to test (empty for all)'
+        required: false
+        type: string
+      test_type:
+        description: 'Type of tests to run'
+        required: true
+        type: choice
+        options:
+          - all
+          - unit
+          - integration
+          - e2e
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Worker Discovery - Find all workers to test
+  # ═══════════════════════════════════════════════════════════════════════════════
+  discover:
+    name: Discover Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      workers: ${{ steps.discover.outputs.workers }}
+      has-tests: ${{ steps.discover.outputs.has-tests }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Find Workers
+        id: discover
+        run: |
+          WORKERS=$(find backend/workers -name "package.json" -not -path "*/node_modules/*" | xargs -I{} dirname {} | jq -R -s -c 'split("\n") | map(select(length > 0)) | map(sub("^backend/workners/"; ""))')
+          echo "workers=$WORKERS" >> $GITHUB_OUTPUT
+
+          # Check which workers have tests
+          HAS_TESTS=$(find backend/workers -name "*.test.ts" -o -name "*.spec.ts" | wc -l)
+          echo "has-tests=$HAS_TESTS" >> $GITHUB_OUTPUT
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Gateway Worker Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-gateway:
+    name: Test Gateway Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/gateway
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/gateway
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Run Integration Tests
+        working-directory: backend/workers/gateway
+        run: pnpm test:integration
+        continue-on-error: true
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/gateway/coverage/lcov.info
+          flags: gateway-worker
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Session Worker Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-session:
+    name: Test Session Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/session
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/session
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test D1 Integration
+        working-directory: backend/workers/session
+        run: pnpm test:d1
+        continue-on-error: true
+
+      - name: Test KV Integration
+        working-directory: backend/workers/session
+        run: pnpm test:kv
+        continue-on-error: true
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/session/coverage/lcov.info
+          flags: session-worker
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Memory Worker Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-memory:
+    name: Test Memory Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/memory
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/memory
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test Memory Consolidation
+        working-directory: backend/workers/memory
+        run: pnpm test:consolidation
+
+      - name: Test Vector Search
+        working-directory: backend/workers/memory
+        run: pnpm test:vector
+        continue-on-error: true
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/memory/coverage/lcov.info
+          flags: memory-worker
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Escalation Worker Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-escalation:
+    name: Test Escalation Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/escalation
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/escalation
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test BOT/BRAIN/HUMAN Routing
+        working-directory: backend/workers/escalation
+        run: pnpm test:escalation
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/escalation/coverage/lcov.info
+          flags: escalation-worker
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Multi-Model Router Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-multi-model-router:
+    name: Test Multi-Model Router
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/multi-model-router
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/multi-model-router
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test Provider Fallback
+        working-directory: backend/workers/multi-model-router
+        run: pnpm test:fallback
+
+      - name: Test Response Caching
+        working-directory: backend/workers/multi-model-router
+        run: pnpm test:cache
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/multi-model-router/coverage/lcov.info
+          flags: multi-model-router
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Training Collector Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-training-collector:
+    name: Test Training Collector
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/training-collector
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/training-collector
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test R2 Storage
+        working-directory: backend/workers/training-collector
+        run: pnpm test:r2
+        continue-on-error: true
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/training-collector/coverage/lcov.info
+          flags: training-collector
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # MCP Server Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-mcp-server:
+    name: Test MCP Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/mcp-server
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/mcp-server
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test MCP Protocol Compliance
+        working-directory: backend/workers/mcp-server
+        run: pnpm test:protocol
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/mcp-server/coverage/lcov.info
+          flags: mcp-server
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Godot Integration Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-godot-integration:
+    name: Test Godot Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/godot-integration
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/godot-integration
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test WebSocket Bridge
+        working-directory: backend/workers/godot-integration
+        run: pnpm test:websocket
+        continue-on-error: true
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/godot-integration/coverage/lcov.info
+          flags: godot-integration
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Gamification Worker Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-gamification:
+    name: Test Gamification Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/gamification
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/gamification
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test Achievement System
+        working-directory: backend/workers/gamification
+        run: pnpm test:achievements
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/gamification/coverage/lcov.info
+          flags: gamification-worker
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Bazaar Marketplace Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-bazaar:
+    name: Test Bazaar Marketplace
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/bazaar-marketplace
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/bazaar-marketplace
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Test Fork System
+        working-directory: backend/workers/bazaar-marketplace
+        run: pnpm test:fork
+
+      - name: Test Rating System
+        working-directory: backend/workers/bazaar-marketplace
+        run: pnpm test:ratings
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/bazaar-marketplace/coverage/lcov.info
+          flags: bazaar-marketplace
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Asset Workers Tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  test-asset-workers:
+    name: Test Asset Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        worker:
+          - asset-audio
+          - asset-3d
+          - asset-2d
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: pnpm install
+
+      - name: Run Unit Tests
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: pnpm test -- --coverage --reporter=verbose
+
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./backend/workers/${{ matrix.worker }}/coverage/lcov.info
+          flags: ${{ matrix.worker }}
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Aggregate Test Results
+  # ═══════════════════════════════════════════════════════════════════════════════
+  aggregate-results:
+    name: Aggregate Results
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+      - test-gateway
+      - test-session
+      - test-memory
+      - test-escalation
+      - test-multi-model-router
+      - test-training-collector
+      - test-mcp-server
+      - test-godot-integration
+      - test-gamification
+      - test-bazaar
+      - test-asset-workers
+    if: always()
+    steps:
+      - name: Check All Results
+        run: |
+          if [[ "${{ needs.test-gateway.result }}" != "success" ]] || \
+             [[ "${{ needs.test-session.result }}" != "success" ]] || \
+             [[ "${{ needs.test-memory.result }}" != "success" ]] || \
+             [[ "${{ needs.test-escalation.result }}" != "success" ]] || \
+             [[ "${{ needs.test-multi-model-router.result }}" != "success" ]] || \
+             [[ "${{ needs.test-training-collector.result }}" != "success" ]] || \
+             [[ "${{ needs.test-mcp-server.result }}" != "success" ]] || \
+             [[ "${{ needs.test-godot-integration.result }}" != "success" ]] || \
+             [[ "${{ needs.test-gamification.result }}" != "success" ]] || \
+             [[ "${{ needs.test-bazaar.result }}" != "success" ]] || \
+             [[ "${{ needs.test-asset-workers.result }}" != "success" ]]; then
+            echo "::error::One or more worker tests failed"
+            exit 1
+          fi
+          echo "All worker tests passed!"

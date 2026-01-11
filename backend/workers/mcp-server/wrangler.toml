@@ -1,0 +1,45 @@
+name = "superinstance-mcp-server"
+main = "dist/index.js"
+compatibility_date = "2024-01-01"
+node_compat = true
+
+[env.staging]
+name = "superinstance-mcp-server-staging"
+
+[env.production]
+name = "superinstance-mcp-server-production"
+
+# KV Namespaces for caching and rate limiting
+[[kv_namespaces]]
+binding = "MCP_CACHE"
+id = "your_kv_namespace_id"
+preview_id = "your_preview_kv_namespace_id"
+
+[[kv_namespaces]]
+binding = "RATE_LIMITS"
+id = "your_rate_limit_kv_id"
+preview_id = "your_rate_limit_preview_id"
+
+# D1 Database for usage tracking
+[[d1_databases]]
+binding = "DB"
+database_name = "mcp-server-db"
+database_id = "your_d1_database_id"
+
+# R2 Storage for generated assets
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "superinstance-mcp-assets"
+
+# Environment variables
+[vars]
+ENVIRONMENT = "development"
+MAX_REQUESTS_PER_MINUTE = "100"
+MAX_TOOLS_PER_REQUEST = "10"
+
+# Secrets (use wrangler secret put to set)
+# JWT_SECRET
+# AI_ROUTER_URL
+# GODOT_INTEGRATION_URL
+# ASSET_GENERATION_URL
+# MARKETPLACE_URL

@@ -1,0 +1,714 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Deploy Staging Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Automatically deploys to staging environment on merge to main branch.
+# Runs all tests first, then deploys workers and extensions.
+#
+# Triggers: push to main, workflow_dispatch
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Deploy Staging
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: 'Skip tests and deploy immediately'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+permissions:
+  contents: read
+  deployments: write
+  id-token: write
+
+# Allow only one staging deployment at a time
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Pre-deploy Tests - Run full test suite before deployment
+  # ═══════════════════════════════════════════════════════════════════════════════
+  pre-deploy-tests:
+    name: Pre-deploy Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event.inputs.skip_tests != 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Full Test Suite
+        run: pnpm test
+
+      - name: Run Type Check
+        run: pnpm typecheck
+
+      - name: Run Lint
+        run: pnpm lint
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build - Build all packages for deployment
+  # ═══════════════════════════════════════════════════════════════════════════════
+  build:
+    name: Build Artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [pre-deploy-tests]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build All Packages
+        run: pnpm build
+        env:
+          NODE_ENV: production
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-artifacts
+          path: |
+            **/dist/
+            **/lib/
+            **/build/
+            **/.next/
+            **/out/
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Gateway Worker - API gateway and routing
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-gateway:
+    name: Deploy Gateway Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/gateway
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/gateway
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Session Worker - Session management
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-session:
+    name: Deploy Session Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/session
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/session
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Memory Worker - Hierarchical memory system
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-memory:
+    name: Deploy Memory Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/memory
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/memory
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Escalation Worker - BOT/BRAIN/HUMAN routing
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-escalation:
+    name: Deploy Escalation Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/escalation
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/escalation
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Multi-Model Router - LLM routing with fallbacks
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-multi-model-router:
+    name: Deploy Multi-Model Router
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/multi-model-router
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/multi-model-router
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Training Collector - Decision/outcome data collection
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-training-collector:
+    name: Deploy Training Collector
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/training-collector
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/training-collector
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy MCP Server - Model Context Protocol server
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-mcp-server:
+    name: Deploy MCP Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/mcp-server
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/mcp-server
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Godot Integration - Godot bridge WebSocket
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-godot-integration:
+    name: Deploy Godot Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/godot-integration
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/godot-integration
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Gamification Worker - Achievements, badges, leaderboards
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-gamification:
+    name: Deploy Gamification Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/gamification
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/gamification
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Bazaar Marketplace - Community marketplace
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-bazaar:
+    name: Deploy Bazaar Marketplace
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/bazaar-marketplace
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/bazaar-marketplace
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Asset Workers - Asset generation (audio, 3D, etc.)
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-asset-workers:
+    name: Deploy Asset Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [build]
+    strategy:
+      matrix:
+        worker:
+          - asset-audio
+          - asset-3d
+          - asset-2d
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: pnpm install
+
+      - name: Deploy to Cloudflare (Staging)
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Deploy Go Router - Native Go router
+  # ═══════════════════════════════════════════════════════════════════════════════
+  deploy-go-router:
+    name: Deploy Go Router
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [build]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache: true
+
+      - name: Build Go Router for Linux
+        working-directory: backend/workers-native/router
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+            -ldflags="-s -w -X main.Version=${{ github.sha }}" \
+            -o router-linux-amd64 \
+            ./cmd/router
+
+      - name: Upload Go Binary Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-router-binary
+          path: backend/workers-native/router/router-linux-amd64
+          retention-days: 7
+
+      - name: Deploy Go Binary to Staging Server
+        run: |
+          echo "Deploying Go router to staging server"
+          # Add your deployment logic here (e.g., SCP to server, deploy to container registry)
+        continue-on-error: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Health Check - Verify staging deployment
+  # ═══════════════════════════════════════════════════════════════════════════════
+  health-check:
+    name: Health Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [
+      deploy-gateway,
+      deploy-session,
+      deploy-memory,
+      deploy-escalation,
+      deploy-multi-model-router,
+      deploy-training-collector,
+      deploy-mcp-server,
+      deploy-godot-integration,
+      deploy-gamification,
+      deploy-bazaar
+    ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Run Health Checks
+        run: |
+          node scripts/ci/health-check.js staging
+        env:
+          STAGING_URL: ${{ secrets.STAGING_URL }}
+
+      - name: Notify on Failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Staging Deployment Failed: ${context.sha}`,
+              body: 'The staging deployment health check failed. Please investigate.',
+              labels: ['deployment', 'staging', 'bug']
+            })
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Post-Deploy Cache Warmup - Warm caches for faster response
+  # ═══════════════════════════════════════════════════════════════════════════════
+  cache-warmup:
+    name: Cache Warmup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [health-check]
+    if: success()
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Cache Warmup
+        run: node scripts/ci/cache-warmup.ts staging
+        env:
+          STAGING_URL: ${{ secrets.STAGING_URL }}
+          AUTH_TOKEN: ${{ secrets.STAGING_AUTH_TOKEN }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Notification - Send deployment status
+  # ═══════════════════════════════════════════════════════════════════════════════
+  notify:
+    name: Notify Deployment Status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [health-check, cache-warmup]
+    if: always()
+    steps:
+      - name: Determine Status
+        id: status
+        run: |
+          if [[ "${{ needs.health-check.result }}" == "success" ]]; then
+            echo "status=success" >> $GITHUB_OUTPUT
+            echo "emoji=✅" >> $GITHUB_OUTPUT
+          else
+            echo "status=failure" >> $GITHUB_OUTPUT
+            echo "emoji=❌" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Send Slack Notification
+        uses: slackapi/slack-github-action@v1
+        if: always()
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK }}
+          payload: |
+            {
+              "text": "Staging Deployment ${{ steps.status.outputs.status }}",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*Staging Deployment* ${{ steps.status.outputs.emoji }}\n*Branch:* `${{ github.ref_name }}`\n*Commit:* `${{ github.sha }}`\n*Author:* ${{ github.actor }}\n*Status:* ${{ steps.status.outputs.status }}"
+                  }
+                }
+              ]
+            }
+        continue-on-error: true

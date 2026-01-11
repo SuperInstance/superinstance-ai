@@ -1,0 +1,115 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Training Collector Worker Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Cloudflare Worker for RL data pipeline integration.
+# Wraps @studylog/training-collector package for training data collection.
+#
+# Deployment: wrangler publish (from this directory)
+# Secrets: wrangler secret put <KEY> (e.g., ANTHROPIC_API_KEY)
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name = "training-collector"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# D1 Database - Training Metadata
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores learning events, sessions, and student settings.
+# Schema: schema.sql
+# Setup: Run backend/scripts/setup-d1.sh and update ID below
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[d1_databases]]
+binding = "DB"
+database_name = "training-collector-db"
+database_id = "your_d1_database_id"  # Update with actual ID from setup-d1.sh
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# R2 Bucket - Large Dataset Storage
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores large training data exports (>10MB) and archived datasets.
+# Setup: Run backend/scripts/setup-r2.sh and update ID below
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "training-collector-exports"
+# No ID needed for R2, bucket_name is sufficient
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# KV Namespace - Response Caching
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Caches frequently accessed data like statistics and quality analysis.
+# Setup: Run backend/scripts/setup-kv.sh and update ID below
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "your_kv_namespace_id"  # Update with actual ID from setup-kv.sh
+preview_id = "your_preview_kv_namespace_id"  # Update with actual ID
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Environment Variables (Public)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# These are visible in deployment. Use secrets for sensitive values.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[vars]
+# Enable data validation
+VALIDATION_ENABLED = "true"
+
+# Maximum batch size for batch recording
+MAX_BATCH_SIZE = "1000"
+
+# R2 storage threshold (bytes) - exports larger than this go to R2
+R2_STORAGE_THRESHOLD = "10485760"  # 10MB
+
+# Data retention default (days)
+DEFAULT_RETENTION_DAYS = "90"
+
+# Quality threshold for training eligibility
+MIN_TRAINING_QUALITY = "0.5"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Secrets (Set via: wrangler secret put <KEY>)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# API keys for external services (optional, for future integrations)
+#
+# Commands (run from this directory):
+#   wrangler secret put ANTHROPIC_API_KEY
+#   wrangler secret put OPENAI_API_KEY
+#
+# Example values (paste when prompted):
+#   ANTHROPIC_API_KEY: sk-ant-...
+#   OPENAI_API_KEY: sk-...
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Deployment Notes
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# 1. First-time setup:
+#    - Run backend/scripts/setup-d1.sh to create D1 database
+#    - Run backend/scripts/setup-r2.sh to create R2 bucket
+#    - Run backend/scripts/setup-kv.sh to create KV namespace
+#    - Update the IDs above with the output from those scripts
+#
+# 2. Initialize database:
+#    - wrangler d1 execute training-collector-db --file=schema.sql --local
+#    - wrangler d1 execute training-collector-db --file=schema.sql (for production)
+#
+# 3. Deploy:
+#    - wrangler publish
+#
+# 4. Deploy order: This worker has no dependencies.
+# ═══════════════════════════════════════════════════════════════════════════════

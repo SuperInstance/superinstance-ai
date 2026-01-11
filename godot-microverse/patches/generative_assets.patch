@@ -1,0 +1,213 @@
+# Generative Assets Patch
+# Patches Microverse to support runtime asset generation and loading
+# from various sources including CDN and procedural generation
+
+diff --git a/project.godot b/project.godot
+index original..modified
+--- a/project.godot
++++ b/project.godot
+@@ -18,6 +18,9 @@ config/name="Microverse"
+ config/features=PackedStringArray("4.4", "GL Compatibility")
+ config/icon="res://icon.svg"
+
++[autoload]
++
++SIBridge="*res://bridge/si_bridge.gd"
++SIAssetStreamer="*res://bridge/asset_streamer.gd"
+
+ [autoload]
+ # [Original Microverse autoloads continue...]
+
+diff --git a/script/CharacterController.gd b/script/CharacterController.gd
+index original..modified
+--- a/script/CharacterController.gd
++++ b/script/CharacterController.gd
+@@ -40,6 +40,12 @@ func _ready():
+ 	ai_agent = AIAgent.new()
+ 	add_child(ai_agent)
+
++	# SuperInstance: Initialize asset streaming
++	_si_initialize_assets()
++
++	# SuperInstance: Register with quality system
++	_si_register_for_quality_updates()
++
+ 	# Create AI model display label
+ 	create_ai_model_label()
+
+@@ -original_line_count,5 +original_line_count,5 @@
++
++# ==============================================================================
++# SuperInstance: Asset Streaming Integration
++# ==============================================================================
++
++var _si_asset_registry: Dictionary = {}
++var _si_current_quality: int = 1  # Default to MEDIUM
++
++## Initialize asset streaming for this character
++func _si_initialize_assets() -> void:
++	var asset_streamer = get_node_or_null("/root/SIAssetStreamer")
++	if not asset_streamer:
++		return
++
++	# Register quality variants for character sprites/models
++	_si_register_asset_variants()
++
++	# Load assets at appropriate quality
++	_si_load_assets_for_quality()
++
++## Register asset quality variants
++func _si_register_asset_variants() -> void:
++	var character_name = name.to_lower()
++
++	# Define quality variants for character sprites
++	var variants = {
++		"low": "res://asset/characters/" + character_name + "_low.png",
++		"medium": "res://asset/characters/" + character_name + "_med.png",
++		"high": "res://asset/characters/" + character_name + "_high.png",
++		"ultra": "res://asset/characters/" + character_name + "_ultra.png"
++	}
++
++	# Or use CDN variants
++	var cdn_variants = {
++		"low": "https://cdn.superinstance.ai/assets/characters/" + character_name + "_low.png",
++		"medium": "https://cdn.superinstance.ai/assets/characters/" + character_name + "_med.png",
++		"high": "https://cdn.superinstance.ai/assets/characters/" + character_name + "_high.png",
++		"ultra": "https://cdn.superinstance.ai/assets/characters/" + character_name + "_ultra.png"
++	}
++
++	var asset_streamer = get_node_or_null("/root/SIAssetStreamer")
++	if asset_streamer and asset_streamer.has_method("register_quality_variants"):
++		# Try CDN first, fallback to local
++		asset_streamer.register_quality_variants(character_name, cdn_variants)
++
++## Load assets at current quality level
++func _si_load_assets_for_quality() -> void:
++	var quality_manager = get_node_or_null("/root/SIQualityManager")
++	if quality_manager and quality_manager.has_method("get_quality"):
++		_si_current_quality = quality_manager.get_quality()
++
++	_si_apply_quality_to_sprites()
++
++## Apply quality setting to sprites
++func _si_apply_quality_to_sprites() -> void:
++	var animated_sprite = $AnimatedSprite2D
++	if not animated_sprite:
++		return
++
++	var asset_streamer = get_node_or_null("/root/SIAssetStreamer")
++	if not asset_streamer:
++		return
++
++	# Load appropriate quality sprites
++	# In a full implementation, this would replace sprite frames
++	# For now, it's a placeholder for the quality system
++
++## Register for quality change notifications
++func _si_register_for_quality_updates() -> void:
++	var quality_manager = get_node_or_null("/root/SIQualityManager")
++	if quality_manager:
++		if quality_manager.has_signal("quality_changed"):
++			quality_manager.quality_changed.connect(_si_on_quality_changed)
++
++## Handle quality level changes
++func _si_on_quality_changed(new_quality: int) -> void:
++	_si_current_quality = new_quality
++	_si_apply_quality_to_sprites()
++
++## [End of SuperInstance additions]
++
+
+diff --git a/script/GameSaveManager.gd b/script/GameSaveManager.gd
+index original..modified
+--- a/script/GameSaveManager.gd
++++ b/script/GameSaveManager.gd
+@@ -original_line_count,5 +original_line_count,5 @@
++
++# ==============================================================================
++# SuperInstance: Generative Asset Support
++# ==============================================================================
++
++## Save asset registry with game state
++func _si_save_asset_registry(save_data: Dictionary) -> void:
++	var asset_streamer = get_node_or_null("/root/SIAssetStreamer")
++	if asset_streamer and asset_streamer.has_method("get_cache_stats"):
++		save_data["asset_cache_stats"] = asset_streamer.get_cache_stats()
++
++## Load and restore assets from save
++func _si_load_assets_from_save(save_data: Dictionary) -> void:
++	if not save_data.has("asset_registry"):
++		return
++
++	var asset_registry = save_data["asset_registry"]
++	var asset_streamer = get_node_or_null("/root/SIAssetStreamer")
++
++	if asset_streamer and asset_streamer.has_method("preload_assets"):
++		var asset_ids = []
++		for asset_id in asset_registry.keys():
++			asset_ids.append(asset_id)
++
++		# Preload all registered assets
++		asset_streamer.preload_assets(asset_ids)
++
++## Procedurally generate missing assets
++func _si_generate_missing_asset(asset_id: String) -> Node:
++	var asset_streamer = get_node_or_null("/root/SIAssetStreamer")
++	if not asset_streamer:
++		return null
++
++	# Determine asset type from ID
++	if asset_id.contains("texture") or asset_id.contains("sprite"):
++		return _si_generate_texture(asset_id)
++	elif asset_id.contains("mesh") or asset_id.contains("model"):
++		return _si_generate_mesh(asset_id)
++
++	return null
++
++## Generate texture procedurally
++func _si_generate_texture(asset_id: String) -> ImageTexture:
++	var config = {
++		"size": Vector2i(512, 512),
++		"noise_type": "perlin",
++		"seed": asset_id.hash(),
++		"scale": 0.1
++	}
++
++	var asset_streamer = get_node_or_null("/root/SIAssetStreamer")
++	if asset_streamer and asset_streamer.has_method("generate_texture"):
++		return asset_streamer.generate_texture(config)
++
++	return null
++
++## Generate mesh procedurally
++func _si_generate_mesh(asset_id: String) -> Mesh:
++	var config = {
++		"type": "plane",
++		"size": Vector2(1, 1),
++		"segments": 1
++	}
++
++	var asset_streamer = get_node_or_null("/root/SIAssetStreamer")
++	if asset_streamer and asset_streamer.has_method("generate_mesh"):
++		return asset_streamer.generate_mesh(config)
++
++	return null
++
++## [End of SuperInstance additions]
++
+
+diff --git a/scene/characters/character_base.tscn b/scene/characters/character_base.tscn
+(new file for generative character template)
+[DOF][gd_scene load_steps=2 format=3 uid="uid://si_generative_character"]
+
++[ext_resource type="Script" path="res://script/CharacterController.gd" id="1_abcde"]
++
++[node name="GenerativeCharacter" type="CharacterBody2D" groups=["controllable_characters"]]
++script = ExtResource("1_abcde")
++
++[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
++
++[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
++
++# Generative character with procedural asset support
++# Assets are loaded at runtime based on quality settings

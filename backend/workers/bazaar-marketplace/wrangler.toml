@@ -1,0 +1,62 @@
+# Bazaar Marketplace Worker Configuration
+# Cloudflare Workers configuration for the community marketplace
+
+name = "bazaar-marketplace"
+main = "index.ts"
+compatibility_date = "2024-01-01"
+
+# Account details (set via environment)
+# account_id = "your-account-id"
+
+# Worker configuration
+workers_dev = true
+route = { pattern = "https://bazaar.superinstance.ai/*", zone_name = "superinstance.ai" }
+
+# D1 Database Binding
+[[d1_databases]]
+binding = "DB"
+database_name = "bazaar_db"
+database_id = "bazaar-database-id"
+
+# KV Namespace for caching
+[[kv_namespaces]]
+binding = "CACHE"
+id = "bazaar-cache-id"
+
+# R2 Storage for assets
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "bazaar-assets"
+
+# Environment variables
+[vars]
+ENVIRONMENT = "development"
+PLATFORM_FEE_PERCENT = "30"
+MIN_LISTING_PRICE = "10"
+MAX_LISTING_PRICE = "100000"
+
+# Secret environment variables (set via: wrangler secret put <NAME>)
+# JWT_SECRET, STRIPE_SECRET_KEY, etc.
+
+# Rules for included files
+[rules]
+  [[rules.rules]]
+    type = "ESModule"
+    globs = ["**/*.ts"]
+
+# Build configuration
+[build]
+command = "npm run build"
+
+# Deployment configuration
+[env.production]
+name = "bazaar-marketplace-prod"
+routes = [
+  { pattern = "https://bazaar.superinstance.ai/*", zone_name = "superinstance.ai" }
+]
+
+[env.staging]
+name = "bazaar-marketplace-staging"
+routes = [
+  { pattern = "https://bazaar-staging.superinstance.ai/*", zone_name = "superinstance.ai" }
+]

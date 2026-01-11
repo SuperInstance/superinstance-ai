@@ -1,0 +1,77 @@
+# Cloudflare Worker Configuration for Gamification System
+# StudyLoG.AI Backend Component
+
+name = "studylog-gamification"
+main = "index.ts"
+compatibility_date = "2024-01-01"
+
+# Worker configuration
+account_id = "" # Set your Cloudflare account ID
+route = "" # Optional: Set production route pattern
+
+# KV Namespaces (for caching)
+[[kv_namespaces]]
+binding = "KV"
+id = "" # Create with: wrangler kv:namespace create GAMIFICATION_KV
+preview_id = "" # Create with: wrangler kv:namespace create GAMIFICATION_KV --preview
+
+# D1 Database (for persistent storage)
+[[d1_databases]]
+binding = "DB"
+database_name = "studylog_gamification"
+database_id = "" # Create with: wrangler d1 create studylog_gamification
+
+# Scheduled Events (Cron Triggers)
+[triggers]
+crons = [
+  # Refresh daily challenges at midnight UTC
+  "0 0 * * *",
+  # Refresh weekly challenges on Monday at midnight UTC
+  "0 0 * * 1",
+  # Create leaderboard snapshots every hour
+  "0 * * * *",
+  # Cleanup old data daily at 3 AM UTC
+  "0 3 * * *"
+]
+
+# Environment Variables
+[vars]
+ENVIRONMENT = "development"
+LOG_LEVEL = "info"
+
+# Production Environment
+[env.production]
+name = "studylog-gamification-prod"
+route = "https://gamification.studylog.ai/*"
+
+[env.production.vars]
+ENVIRONMENT = "production"
+LOG_LEVEL = "warn"
+
+# Staging Environment
+[env.staging]
+name = "studylog-gamification-staging"
+route = "https://gamification-staging.studylog.ai/*"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+LOG_LEVEL = "info"
+
+# Build configuration
+[build]
+command = "npm run build"
+
+# Rules for Node.js compatibility (if needed)
+[build.upload]
+format = "modules"
+main = "./dist/index.js"
+
+# Limits
+[limits]
+cpu_ms = 50 # Maximum CPU time per request
+
+# Placement (optional - for regional deployment)
+# placement = { mode = "smart" }
+
+# Usage Model (free or paid)
+usage_model = "bundled"

@@ -1,0 +1,25 @@
+# pnpm workspace configuration for SuperInstance.AI monorepo
+packages:
+  - 'apps/*'
+  - 'apps/theia-ide/extensions/*'
+  - 'backend/workers/*'
+  - 'backend/workers/shared/*'
+  - 'packages/*'
+  - 'packages/native-components/*'
+  - 'workers/*'
+  - 'extensions/*'
+  - 'config'
+  - 'lib/*'
+  - 'tests'
+
+# Dependencies to skip during build (native modules, platform-specific)
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
+  - '@theia/ffmpeg'
+  - '@vscode/ripgrep'
+  - drivelist
+  - keytar
+  - less
+  - msgpackr-extract
+  - node-pty
+  - puppeteer

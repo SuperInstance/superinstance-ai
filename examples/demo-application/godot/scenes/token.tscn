@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://demo-token"]
+
+[ext_resource type="Script" path="res://scenes/token.gd" id="1_token"]
+
+[node name="Token" type="MeshInstance3D"]
+script = ExtResource("1_token")

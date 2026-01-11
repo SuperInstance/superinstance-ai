@@ -1,0 +1,102 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Character Context Library Worker Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stage 1: Context Library for LoRA Training Pipeline
+# Character sheet source of truth with version tracking and maturity metrics.
+#
+# Deployment: wrangler publish (from this directory)
+# Secrets: wrangler secret put <KEY>
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name = "character-context"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# D1 Database - Character Sheets
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores character sheets, version history, interactions, and training metadata.
+# Schema: schema.sql
+# Setup: wrangler d1 create character-context-db
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[d1_databases]]
+binding = "DB"
+database_name = "character-context-db"
+database_id = "your_d1_database_id"  # Update with actual ID
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# R2 Bucket - LoRA Storage
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores trained LoRA adapter files.
+# Setup: wrangler r2 bucket create lora-adapters
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "lora-adapters"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# KV Namespace - Caching
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Caches frequently accessed character sheets and maturity status.
+# Setup: wrangler kv:namespace create CHARACTER_CACHE
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "your_kv_namespace_id"  # Update with actual ID
+preview_id = "your_preview_kv_namespace_id"  # Update with actual ID
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Vectorize - Semantic Search (Stage 2)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Vector database for interaction embeddings and RAG retrieval.
+# Setup: wrangler vectorize create interaction-embeddings
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "interaction-embeddings"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Environment Variables
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[vars]
+ENVIRONMENT = "development"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Secrets (Set via: wrangler secret put <KEY>)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Commands:
+#   wrangler secret put OPENAI_API_KEY
+#   wrangler secret put ANTHROPIC_API_KEY
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Deployment Notes
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# 1. Setup D1 database:
+#    wrangler d1 create character-context-db
+#    wrangler d1 execute character-context-db --file=schema.sql --local
+#
+# 2. Setup R2 bucket:
+#    wrangler r2 bucket create lora-adapters
+#
+# 3. Setup Vectorize index:
+#    wrangler vectorize create interaction-embeddings --dimension=1536 --metric=cosine
+#
+# 4. Deploy:
+#    wrangler publish
+# ═══════════════════════════════════════════════════════════════════════════════

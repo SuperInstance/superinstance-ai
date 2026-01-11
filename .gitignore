@@ -1,0 +1,196 @@
+# =============================================================================
+# SuperInstance.AI - Monorepo Git Ignore
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Dependencies
+# -----------------------------------------------------------------------------
+node_modules/
+**/node_modules/
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# -----------------------------------------------------------------------------
+# Build Outputs & Artifacts
+# -----------------------------------------------------------------------------
+lib/
+dist/
+build/
+out/
+*.tsbuildinfo
+.next/
+.nuxt/
+.cache/
+
+# -----------------------------------------------------------------------------
+# Cloudflare Workers / Wrangler
+# -----------------------------------------------------------------------------
+.wrangler/
+dev/
+wrangler.toml.backup
+.mf/
+
+# -----------------------------------------------------------------------------
+# IDE & Editor Files
+# -----------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# -----------------------------------------------------------------------------
+# OS Files
+# -----------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# -----------------------------------------------------------------------------
+# Environment & Secrets
+# -----------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+.env.local
+.env.*.local
+*.pem
+*.key
+credentials.json
+
+# -----------------------------------------------------------------------------
+# Logs
+# -----------------------------------------------------------------------------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+logs/
+
+# -----------------------------------------------------------------------------
+# Testing & Coverage
+# -----------------------------------------------------------------------------
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# -----------------------------------------------------------------------------
+# Temporary Files
+# -----------------------------------------------------------------------------
+tmp/
+temp/
+*.tmp
+*.temp
+.cache/
+
+# -----------------------------------------------------------------------------
+# Godot Engine Files (except source)
+# -----------------------------------------------------------------------------
+godot.zip
+Godot_*.zip
+Godot_*.exe
+Godot_*.app
+Godot_*.x86_64
+*.import
+*.import.remap
+.godot/
+# godot-microverse/ has its own git, but we exclude binaries
+
+# -----------------------------------------------------------------------------
+# Large Binary Files & Downloads
+# -----------------------------------------------------------------------------
+*.tar.gz
+*.zip
+*.7z
+*.rar
+*.iso
+*.dmg
+*.pkg
+sdkmanager-*.tar.gz
+
+# -----------------------------------------------------------------------------
+# Test Artifacts
+# -----------------------------------------------------------------------------
+test-*.html
+test-*.json
+!test-setup.ts
+!test-config.*
+test-logs/
+test-checkpoints/
+
+# -----------------------------------------------------------------------------
+# AI/ML Model Files & Data (large)
+# -----------------------------------------------------------------------------
+*.safetensors
+*.gguf
+*.bin
+*.onnx
+data/*.json
+!data/.gitkeep
+!data/schema.json
+
+# -----------------------------------------------------------------------------
+# Separate Repositories
+# -----------------------------------------------------------------------------
+studylog-github/
+studylog-cognitivemill/
+godot-source/
+
+# -----------------------------------------------------------------------------
+# Documentation Exports (generated)
+# -----------------------------------------------------------------------------
+api-docs/
+typedoc/
+*.tsbuildinfo
+
+# -----------------------------------------------------------------------------
+# Misc Research / Chat History Files
+# -----------------------------------------------------------------------------
+kimi*.md
+Kimi*.md
+Prompts*.md
+architecture*.md
+stackidea.md
+vision.md
+theia-vs-unreal.md
+roadmap.md
+assets*.md
+getting-started.md
+test-3d.*
+test-attention.*
+test-comparison.*
+test-empty.*
+test-loss.*
+test-multi.*
+test-multihead.*
+test-no-smooth.*
+test-output.*
+test-partial.*
+test-single.*
+test-smooth.*
+test-tsne.*
+test-umap.*
+test-model-registry.json
+test-new-registry.json
+test.json
+
+# -----------------------------------------------------------------------------
+# Docker Artifacts
+# -----------------------------------------------------------------------------
+*.dockerbuild
+.dockerignore.backup

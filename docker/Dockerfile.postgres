@@ -1,0 +1,244 @@
+# =============================================================================
+# SuperInstance.AI - PostgreSQL Database
+# Dockerfile for PostgreSQL with custom configuration for local testing
+#
+# This Dockerfile provides PostgreSQL for local development and testing
+# before deploying to production database services.
+#
+# Build: docker build -f docker/Dockerfile.postgres -t superinstance/postgres:latest .
+# Run: docker run -p 5432:5432 -e POSTGRES_PASSWORD=password superinstance/postgres:latest
+# =============================================================================
+
+# Use official PostgreSQL Alpine image as base
+FROM postgres:16-alpine AS base
+
+# Install build dependencies for extensions
+RUN apk add --no-cache \
+    gcc \
+    musl-dev \
+    pkgconfig \
+    openssl-dev
+
+# -----------------------------------------------------------------------------
+# Stage 2: With Extensions
+# PostgreSQL with additional extensions
+# -----------------------------------------------------------------------------
+FROM base AS with-extensions
+
+# Install pgvector for vector similarity search
+RUN apk add --no-cache \
+    git \
+    build-base \
+    postgresql-dev \
+    && git clone --branch v0.5.0 https://github.com/pgvector/pgvector.git /tmp/pgvector \
+    && cd /tmp/pgvector \
+    && make install \
+    && rm -rf /tmp/pgvector
+
+# Install PostGIS for geospatial data
+RUN apk add --no-cache \
+    geos-dev \
+    geos \
+    proj-dev \
+    proj \
+    gdal-dev \
+    gdal \
+    && git clone --branch v3.4.0 https://github.com/postgis/postgis.git /tmp/postgis \
+    && cd /tmp/postgis \
+    && ./autogen.sh \
+    && ./configure \
+    && make install \
+    && rm -rf /tmp/postgis
+
+# -----------------------------------------------------------------------------
+# Stage 3: Production
+# Production PostgreSQL with custom configuration
+# -----------------------------------------------------------------------------
+FROM postgres:16-alpine AS production
+
+# Install additional utilities
+RUN apk add --no-cache \
+    postgresql-client \
+    curl \
+    tzdata \
+    bash
+
+# Install pgvector extension
+RUN apk add --no-cache \
+    git \
+    build-base \
+    postgresql-dev \
+    && git clone --branch v0.5.0 https://github.com/pgvector/pgvector.git /tmp/pgvector \
+    && cd /tmp/pgvector \
+    && make install \
+    && apk del git build-base postgresql-dev \
+    && rm -rf /tmp/pgvector
+
+# Copy custom PostgreSQL configuration
+COPY docker/config/postgresql.conf /etc/postgresql/postgresql.conf
+COPY docker/config/pg_hba.conf /etc/postgresql/pg_hba.conf
+
+# Copy initialization scripts
+COPY docker/config/init-scripts/ /docker-entrypoint-initdb.d/
+
+# Create non-root postgres user
+RUN addgroup -g 70 postgres && \
+    adduser -D -u 70 -G postgres -h /var/lib/postgresql postgres && \
+    mkdir -p /var/lib/postgresql/data && \
+    chown -R postgres:postgres /var/lib/postgresql
+
+# Expose PostgreSQL port
+EXPOSE 5432
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD pg_isready -U postgres || exit 1
+
+# Set data volume
+VOLUME ["/var/lib/postgresql/data"]
+
+# Set environment variables
+ENV POSTGRES_HOST_AUTH_METHOD=scram-sha-256
+ENV PGDATA=/var/lib/postgresql/data/pgdata
+
+# Use custom configuration
+CMD ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+
+# -----------------------------------------------------------------------------
+# Stage 4: Development
+# Development PostgreSQL with relaxed settings and logging
+# -----------------------------------------------------------------------------
+FROM postgres:16-alpine AS development
+
+# Install development tools
+RUN apk add --no-cache \
+    postgresql-client \
+    curl \
+    tzdata \
+    bash \
+    vim
+
+# Install pgvector for development
+RUN apk add --no-cache \
+    git \
+    build-base \
+    postgresql-dev \
+    && git clone --branch v0.5.0 https://github.com/pgvector/pgvector.git /tmp/pgvector \
+    && cd /tmp/pgvector \
+    && make install \
+    && apk del git build-base postgresql-dev \
+    && rm -rf /tmp/pgvector
+
+# Copy development configuration
+COPY docker/config/postgresql-dev.conf /etc/postgresql/postgresql.conf
+
+# Copy initialization scripts with sample data
+COPY docker/config/init-scripts/ /docker-entrypoint-initdb.d/
+
+# Create data directory
+RUN mkdir -p /var/lib/postgresql/data && \
+    chown -R postgres:postgres /var/lib/postgresql
+
+# Expose PostgreSQL port
+EXPOSE 5432
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD pg_isready -U postgres || exit 1
+
+# Set data volume
+VOLUME ["/var/lib/postgresql/data"]
+
+# Set development environment
+ENV POSTGRES_HOST_AUTH_METHOD=trust
+ENV POSTGRES_DB=superinstance_dev
+ENV POSTGRES_USER=postgres
+ENV POSTGRES_PASSWORD=postgres
+
+# Enable query logging for development
+CMD ["postgres", \
+     "-c", "config_file=/etc/postgresql/postgresql.conf", \
+     "-c", "log_statement=all", \
+     "-c", "log_duration=on"]
+
+# -----------------------------------------------------------------------------
+# Stage 5: Testing
+# PostgreSQL optimized for running tests
+# -----------------------------------------------------------------------------
+FROM postgres:16-alpine AS testing
+
+# Install pgvector and test utilities
+RUN apk add --no-cache \
+    git \
+    build-base \
+    postgresql-dev \
+    && git clone --branch v0.5.0 https://github.com/pgvector/pgvector.git /tmp/pgvector \
+    && cd /tmp/pgvector \
+    && make install \
+    && apk del git build-base postgresql-dev \
+    && rm -rf /tmp/pgvector
+
+# Copy test configuration
+COPY docker/config/postgresql-test.conf /etc/postgresql/postgresql.conf
+
+# Copy test initialization scripts
+COPY docker/config/init-scripts/test/ /docker-entrypoint-initdb.d/
+
+# Expose PostgreSQL port
+EXPOSE 5432
+
+# Health check
+HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \
+    CMD pg_isready -U postgres || exit 1
+
+# Set test environment
+ENV POSTGRES_HOST_AUTH_METHOD=trust
+ENV POSTGRES_DB=superinstance_test
+ENV POSTGRES_USER=postgres
+ENV POSTGRES_PASSWORD=test
+
+# Optimized for testing (fsync off for speed)
+CMD ["postgres", \
+     "-c", "config_file=/etc/postgresql/postgresql.conf", \
+     "-c", "fsync=off", \
+     "-c", "synchronous_commit=off"]
+
+# -----------------------------------------------------------------------------
+# Stage 6: Backup
+# Backup utility container
+# -----------------------------------------------------------------------------
+FROM postgres:16-alpine AS backup
+
+# Install backup utilities
+RUN apk add --no-cache \
+    postgresql-client \
+    curl \
+    gzip \
+    bash \
+    openssh-client
+
+# Copy backup scripts
+COPY docker/scripts/backup.sh /usr/local/bin/backup.sh
+COPY docker/scripts/restore.sh /usr/local/bin/restore.sh
+COPY docker/scripts/backup-cron /etc/crontabs/root
+
+# Make scripts executable
+RUN chmod +x /usr/local/bin/backup.sh /usr/local/bin/restore.sh
+
+# Set up backup directory
+RUN mkdir -p /backups
+
+# Set volume for backups
+VOLUME ["/backups"]
+
+# Default to running cron for scheduled backups
+CMD ["crond", "-f", "-l", "2"]
+
+# =============================================================================
+# Build Targets:
+# - docker build --target production -t superinstance/postgres:latest .
+# - docker build --target development -t superinstance/postgres:dev .
+# - docker build --target testing -t superinstance/postgres:test .
+# - docker build --target with-extensions -t superinstance/postgres:extensions .
+# - docker build --target backup -t superinstance/postgres:backup .
+# =============================================================================

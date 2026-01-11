@@ -1,0 +1,87 @@
+# Cloudflare Worker Configuration for Preference Learning System
+# StudyLoG.AI Closed-Loop Generative Pipeline
+
+name = "studylog-preference-learning"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+# Worker configuration
+account_id = ""
+route = ""
+
+# KV Namespaces (for caching preference vectors)
+[[kv_namespaces]]
+binding = "KV"
+id = ""
+preview_id = ""
+
+# D1 Database (for preference storage with pgvector)
+[[d1_databases]]
+binding = "DB"
+database_name = "studylog_preferences"
+database_id = ""
+
+# Vectorize (for embeddings)
+[[vectorize]]
+binding = "VECTORS"
+index_name = "preference-embeddings"
+
+# Scheduled Events (Cron Triggers)
+[triggers]
+crons = [
+  # Run preference analysis every hour
+  "0 * * * *",
+  # Generate style summaries every 6 hours
+  "0 */6 * * *",
+  # Train personalized LoRAs daily at 2 AM UTC
+  "0 2 * * *",
+  # Cleanup old data weekly
+  "0 3 * * 0"
+]
+
+# Environment Variables
+[vars]
+ENVIRONMENT = "development"
+LOG_LEVEL = "info"
+# VLM API endpoints
+VLM_PROVIDER = "anthropic"  # anthropic, openai, or local
+VLM_MODEL = "claude-3-7-sonnet-20250219"
+# Generation settings
+MAX_INTEREST_VECTORS = 50
+STYLE_SUMMARY_INTERVAL_HOURS = 6
+LORA_TRAIN_MIN_SAMPLES = 100
+# Privacy settings
+ANONYMIZE_EMBEDDINGS = "true"
+MIN_DATA_POINTS_FOR_ANALYSIS = 10
+
+# Production Environment
+[env.production]
+name = "studylog-preference-learning-prod"
+route = "https://preference.studylog.ai/*"
+
+[env.production.vars]
+ENVIRONMENT = "production"
+LOG_LEVEL = "warn"
+
+# Staging Environment
+[env.staging]
+name = "studylog-preference-learning-staging"
+route = "https://preference-staging.studylog.ai/*"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+LOG_LEVEL = "info"
+
+# Build configuration
+[build]
+command = "npm run build"
+
+[build.upload]
+format = "modules"
+main = "./dist/index.js"
+
+# Limits
+[limits]
+cpu_ms = 50
+
+usage_model = "bundled"

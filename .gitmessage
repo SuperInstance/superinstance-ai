@@ -1,0 +1,28 @@
+# SuperInstance.AI Commit Message Template
+# See docs/COMMIT_MESSAGE_GUIDE.md for full guidelines
+#
+# Format: <type>(<scope>): <subject>
+# Types: feat, fix, docs, style, refactor, perf, test, chore, ci, build, revert
+# Lines starting with # will be ignored
+
+# What type of change is this?
+# <type>(<scope>): <subject> (max 72 chars, no period)
+# Example: feat(agent-director): add parallel agent execution
+
+# Motivation and context (wrap at 72 chars):
+# Explain WHAT and WHY (not HOW)
+#
+
+
+# Breaking changes (if applicable):
+# BREAKING CHANGE: <description>
+
+
+# References (if applicable):
+# Closes #<issue>
+# Refs: #<issue>
+# Related: #<issue>
+
+
+# Footer - additional notes:
+# Co-authored-by: Name <email@example.com>

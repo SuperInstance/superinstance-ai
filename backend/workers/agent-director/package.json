@@ -1,0 +1,22 @@
+{
+  "name": "@studylog/agent-director-worker",
+  "version": "0.1.0",
+  "description": "Agent Director backend worker for StudyLoG.AI",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler publish",
+    "deploy:staging": "wrangler publish --env staging",
+    "deploy:production": "wrangler publish --env production",
+    "tail": "wrangler tail",
+    "login": "wrangler login"
+  },
+  "dependencies": {
+    "itty-router": "^4.0.20"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0",
+    "typescript": "^5.3.3",
+    "wrangler": "^3.0.0"
+  }
+}

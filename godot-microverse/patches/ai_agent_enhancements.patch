@@ -1,0 +1,270 @@
+# AI Agent Enhancements Patch
+# Patches Microverse's AIAgent.gd to integrate with SuperInstance's
+# 6-tier memory system and biological agent hierarchy
+
+diff --git a/script/ai/AIAgent.gd b/script/ai/AIAgent.gd
+index original..modified
+--- a/script/ai/AIAgent.gd
++++ b/script/ai/AIAgent.gd
+@@ -1,5 +1,20 @@
+ extends Node
+
++## SuperInstance Enhanced AIAgent
++##
++## This patched version includes:
++## - 6-tier memory system integration
++## - Biological agent personality support
++## - Multi-model routing hooks
++## - Temporal consciousness tracking
++##
++## Original: Microverse AIAgent
++## Enhanced by: SuperInstance.AI
+
++## SuperInstance bridge reference
++var SI_bridge: Node = null
++var SI_memory_adapter: Node = null
+
++## Biological agent type
++var biological_type: String = ""  # "", "zooplankton", "herring", "deckhand", "captain", "whale"
+
++## Personality traits (Big Five + custom)
++var personality_traits: Dictionary = {
++	"openness": 0.5,
++	"conscientiousness": 0.5,
++	"extraversion": 0.5,
++	"agreeableness": 0.5,
++	"neuroticism": 0.5
++}
++
++## Temporal consciousness (for DMLoG.AI)
++var temporal_consciousness: Dictionary = {
++	"past_awareness": 0.5,
++	"present_focus": 0.5,
++	"future_planning": 0.5,
++	"timeline_coherence": 1.0
++}
++
+ ## Signal when AI response is received
+ signal response_received(response_text: String)
++
++## Signal when memory is consolidated
++signal memory_consolidated(tier: String)
++
++## Signal when biological behavior triggers
++signal biological_behavior(behavior_type: String, data: Dictionary)
++
++## Signal when temporal event occurs
++signal temporal_event(event_type: String, timeline_position: float)
+
+ # Original Microverse variables (preserved)
+ var is_processing: bool = false
+@@ -original_line_count,5 +original_line_count,5 @@
+ # [Original Microverse code continues below...]
++#
++# SuperInstance Integration Functions
++#
+
++func _ready() -> void:
++	# Initialize SuperInstance bridge connection
++	_connect_to_si_bridge()
++
++	# Load personality if saved
++	_load_personality()
++
++	# Initialize biological agent type
++	if biological_type != "":
++		_init_biological_agent()
++
++## Connect to SuperInstance bridge
++func _connect_to_si_bridge() -> void:
++	SI_bridge = get_node_or_null("/root/SIBridge")
++	if SI_bridge:
++		SI_memory_adapter = SI_bridge.get_memory_adapter()
++		if SI_memory_adapter:
++			SI_memory_adapter.memory_updated.connect(_on_si_memory_updated)
++
++## Initialize biological agent behaviors
++func _init_biological_agent() -> void:
++	match biological_type:
++		"zooplankton":
++			# Token-level processing behaviors
++			pass
++		"herring":
++			# Vector swarm behaviors
++			pass
++		"deckhand":
++			# Fast SLM + LoRA behaviors
++			pass
++		"captain":
++			# Director agent behaviors
++			pass
++		"whale":
++			# Orchestrator behaviors
++			pass
++
++## Enhanced prompt generation with memory
++func _generate_enhanced_prompt(user_input: String) -> String:
++	var base_prompt = "# Original prompt generation here\n"
++
++	# Add memory context if available
++	if SI_memory_adapter and SI_memory_adapter.has_method("format_for_prompt"):
++		var character_id = get_parent().name if get_parent() else "unknown"
++		var memory_context = SI_memory_adapter.format_for_prompt(character_id)
++		base_prompt += memory_context
++
++	# Add personality context
++	base_prompt += "\n\nPersonality:\n"
++	for trait in personality_traits.keys():
++		base_prompt += "- %s: %.2f\n" % [trait, personality_traits[trait]]
++
++	# Add temporal consciousness for DMLoG
++	if temporal_consciousness["past_awareness"] > 0.3:
++		base_prompt += "\nNote: This character has strong memory of past events.\n"
++	if temporal_consciousness["future_planning"] > 0.3:
++		base_prompt += "Note: This character thinks about future consequences.\n"
++
++	return base_prompt + "\nUser: " + user_input + "\nAssistant:"
++
++## Store conversation in episodic memory
++func _store_conversation_memory(user_input: String, response: String) -> void:
++	if not SI_memory_adapter:
++		return
++
++	var character_id = get_parent().name if get_parent() else "unknown"
++
++	var event = {
++		"event": "Conversation with user",
++		"context": {
++			"user_input": user_input,
++			"response": response
++		},
++		"entities": [],
++		"emotions": _extract_emotions_from_response(response),
++		"importance": _calculate_conversation_importance(user_input, response)
++	}
++
++	SI_memory_adapter.consolidate_episodic(character_id, event)
++
++## Extract emotions from AI response
++func _extract_emotions_from_response(response: String) -> Array:
++	var emotions = []
++	var lower = response.to_lower()
++
++	# Simple keyword-based emotion extraction
++	if lower.contains("happy") or lower.contains("glad") or lower.contains("joy"):
++		emotions.append("joy")
++	if lower.contains("sad") or lower.contains("sorry") or lower.contains("regret"):
++		emotions.append("sadness")
++	if lower.contains("angry") or lower.contains("furious") or lower.contains("mad"):
++		emotions.append("anger")
++	if lower.contains("afraid") or lower.contains("scared") or lower.contains("worried"):
++		emotions.append("fear")
++	if lower.contains("surprised") or lower.contains("shocked") or lower.contains("amazed"):
++		emotions.append("surprise")
++
++	return emotions
++
++## Calculate importance of conversation
++func _calculate_conversation_importance(user_input: String, response: String) -> int:
++	var importance = 3  # Default
++
++	# Longer conversations may be more important
++	if user_input.length() > 100 or response.length() > 200:
++		importance += 1
++
++	# Questions might be important
++	if user_input.contains("?"):
++		importance += 1
++
++	# Emotional keywords increase importance
++	var lower = user_input.to_lower() + " " + response.to_lower()
++	var emotion_keywords = ["love", "hate", "forever", "never", "always", "promise", "critical"]
++	for keyword in emotion_keywords:
++		if lower.contains(keyword):
++			importance += 1
++			break
++
++	return clamp(importance, 1, 10)
++
++## Update personality based on interaction
++func _update_personality_from_interaction(context: Dictionary) -> void:
++	# Subtle personality shifts based on interactions
++	var sentiment = context.get("sentiment", 0.0)  # -1.0 to 1.0
++
++	# Negative interactions might increase neuroticism
++	if sentiment < -0.3:
++		personality_traits["neuroticism"] = min(1.0, personality_traits["neuroticism"] + 0.01)
++	# Positive interactions might decrease neuroticism
++	elif sentiment > 0.3:
++		personality_traits["neuroticism"] = max(0.0, personality_traits["neuroticism"] - 0.01)
++
++	# Save personality
++	_save_personality()
++
++## Load personality from memory
++func _load_personality() -> void:
++	if not SI_memory_adapter:
++		return
++
++	var character_id = get_parent().name if get_parent() else "unknown"
++	var identity = SI_memory_adapter.get_identity(character_id)
++
++	if identity.has("personality"):
++		personality_traits = identity["personality"]
++
++## Save personality to memory
++func _save_personality() -> void:
++	if not SI_memory_adapter:
++		return
++
++	var character_id = get_parent().name if get_parent() else "unknown"
++	SI_memory_adapter.set_identity_trait(character_id, "personality", personality_traits)
++
++## Memory update callback
++func _on_si_memory_updated(character_id: String, tier: String, operation: String) -> void:
++	var my_character_id = get_parent().name if get_parent() else "unknown"
++
++	if character_id == my_character_id:
++		memory_consolidated.emit(tier)
++
++		# Trigger biological behavior based on memory
++		_trigger_biological_behavior_from_memory(tier, operation)
++
++## Trigger biological behavior from memory update
++func _trigger_biological_behavior_from_memory(tier: String, operation: String) -> void:
++	match tier:
++		"episodic":
++			if operation == "consolidate":
++				biological_behavior.emit("memory_consolidation", {"tier": "episodic"})
++		"semantic":
++			biological_behavior.emit("learning", {"fact_learned": true})
++
++## Set biological agent type
++func set_biological_type(type: String) -> void:
++	biological_type = type
++	_init_biological_agent()
++
++## Set personality trait
++func set_personality_trait(trait: String, value: float) -> void:
++	if personality_traits.has(trait):
++		personality_traits[trait] = clamp(value, 0.0, 1.0)
++		_save_personality()
++
++## Get personality trait
++func get_personality_trait(trait: String) -> float:
++	return personality_traits.get(trait, 0.5)
++
++## Set temporal consciousness
++func set_temporal_consciousness(aspect: String, value: float) -> void:
++	if temporal_consciousness.has(aspect):
++		temporal_consciousness[aspect] = clamp(value, 0.0, 1.0)
++
++## Get temporal consciousness
++func get_temporal_consciousness(aspect: String = "") -> Variant:
++	if aspect.is_empty():
++		return temporal_consciousness
++	return temporal_consciousness.get(aspect, 0.5)
++
++## [End of SuperInstance additions]
++
++# [Original Microverse code continues...]

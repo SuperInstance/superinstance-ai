@@ -1,0 +1,195 @@
+# =============================================================================
+# SuperInstance.AI - Cloudflare Worker
+# Multi-stage Dockerfile template for Node.js Cloudflare Workers
+#
+# This Dockerfile builds Node.js workers for local development and testing
+# before deployment to Cloudflare's edge network.
+#
+# Build: docker build -f docker/Dockerfile.worker -t superinstance/worker:latest --build-arg WORKER_NAME=session .
+# Run: docker run -p 8787:8787 superinstance/worker:latest
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Stage 1: Builder
+# Compiles TypeScript and bundles the worker
+# -----------------------------------------------------------------------------
+FROM node:20-alpine AS builder
+
+# Set build arguments
+ARG WORKER_NAME=session
+ARG NODE_ENV=production
+
+# Set working directory
+WORKDIR /src
+
+# Install build dependencies
+RUN apk add --no-cache \
+    python3 \
+    make \
+    g++ \
+    git
+
+# Copy root package files for workspace configuration
+COPY package.json pnpm-lock.yaml package-lock.json* ./
+
+# Install pnpm for workspace support
+RUN npm install -g pnpm
+
+# Copy the specific worker directory
+COPY backend/workers/${WORKER_NAME}/ ./workers/${WORKER_NAME}/
+
+# Copy shared packages if they exist
+COPY packages/ ./packages/ 2>/dev/null || true
+COPY backend/lib/ ./backend/lib/ 2>/dev/null || true
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile || npm ci
+
+# Build the worker
+RUN cd workers/${WORKER_NAME} && \
+    pnpm run build || npm run build || \
+    npx tsc
+
+# Create production-ready bundle
+RUN cd workers/${WORKER_NAME} && \
+    pnpm exec wrangler publish --dry-run --outdir /dist || \
+    npx wrangler publish --dry-run --outdir /dist || \
+    mkdir -p /dist && cp -r dist/* /dist/ 2>/dev/null || \
+    cp -r src/* /dist/
+
+# Verify output
+RUN ls -la /dist
+
+# -----------------------------------------------------------------------------
+# Stage 2: Development
+# Runs the worker in development mode with hot-reload
+# -----------------------------------------------------------------------------
+FROM node:20-alpine AS development
+
+ARG WORKER_NAME=session
+
+# Install runtime and development tools
+RUN apk add --no-cache \
+    git \
+    curl
+
+# Install wrangler globally
+RUN npm install -g wrangler@3 pnpm
+
+WORKDIR /app
+
+# Copy worker source code
+COPY backend/workers/${WORKER_NAME}/ ./backend/workers/${WORKER_NAME}/
+
+# Copy shared packages
+COPY packages/ ./packages/ 2>/dev/null || true
+COPY backend/lib/ ./backend/lib/ 2>/dev/null || true
+COPY package.json pnpm-lock.yaml* package-lock.json* ./
+
+# Install dependencies
+RUN pnpm install || npm ci
+
+# Expose worker port
+EXPOSE 8787
+
+# Set up development environment
+ENV NODE_ENV=development
+ENV PORT=8787
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -f http://localhost:8787/ || exit 1
+
+# Start wrangler dev server
+CMD ["sh", "-c", "cd backend/workers/${WORKER_NAME} && pnpm exec wrangler dev --port 8787 --local"]
+
+# -----------------------------------------------------------------------------
+# Stage 3: Production (Miniflare)
+# Runs the worker with Miniflare for local testing
+# -----------------------------------------------------------------------------
+FROM node:20-alpine AS production
+
+ARG WORKER_NAME=session
+
+# Install only runtime dependencies
+RUN apk add --no-cache \
+    ca-certificates \
+    curl
+
+# Install Miniflare 3 for local worker execution
+RUN npm install -g miniflare wrangler@3
+
+WORKDIR /app
+
+# Copy built worker from builder
+COPY --from=builder /dist/ ./
+
+# Copy worker configuration
+COPY backend/workers/${WORKER_NAME}/wrangler.toml ./wrangler.toml 2>/dev/null || true
+
+# Create non-root user
+RUN addgroup -g 1000 worker && \
+    adduser -D -u 1000 -G worker worker
+
+# Set ownership
+RUN chown -R worker:worker /app
+
+# Switch to non-root user
+USER worker
+
+# Expose ports
+EXPOSE 8787
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -f http://localhost:8787/ || exit 1
+
+# Set production environment
+ENV NODE_ENV=production
+ENV PORT=8787
+
+# Start with Miniflare
+CMD ["miniflare", "--port", "8787", "--watch", "0.0.0.0"]
+
+# -----------------------------------------------------------------------------
+# Stage 4: Cloudflare Production (Image-based deployment)
+# Prepares worker for deployment on Cloudflare Workers
+# -----------------------------------------------------------------------------
+FROM alpine:3.19 AS cloudflare
+
+# Install dependencies for wrangler
+RUN apk add --no-cache \
+    ca-certificates \
+    nodejs \
+    npm
+
+WORKDIR /app
+
+# Copy worker script
+COPY --from=builder /dist/ ./
+
+# Copy wrangler configuration
+COPY backend/workers/${WORKER_NAME}/wrangler.toml ./
+
+# Set environment
+ENV NODE_ENV=production
+
+# This stage is used for deployment pipeline
+CMD ["echo", "Use wrangler deploy to deploy to Cloudflare Workers"]
+
+# =============================================================================
+# Available Workers:
+# - session: Session management worker (port 8787)
+# - escalation: Escalation engine worker (port 8788)
+# - memory: Memory system worker (port 8789)
+# - training-collector: Training data collector (port 8790)
+# - mcp-server: MCP server worker (port 8791)
+# - smart-scheduler: Smart scheduler worker (port 8792)
+# - gpu-orchestrator: GPU orchestrator worker (port 8793)
+# - batch-processor: Batch processor worker (port 8794)
+# - gateway: API gateway worker (port 8786)
+#
+# Build Examples:
+# - docker build -f docker/Dockerfile.worker -t superinstance/session-worker:latest --build-arg WORKER_NAME=session .
+# - docker build -f docker/Dockerfile.worker -t superinstance/escalation-worker:latest --build-arg WORKER_NAME=escalation .
+# =============================================================================

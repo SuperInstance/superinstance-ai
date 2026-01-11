@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "lib": ["ES2022"],
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "outDir": "lib",
+    "rootDir": ".",
+    "composite": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "jsx": "react",
+    "jsxFactory": "React.createElement",
+    "types": ["node"]
+  },
+  "exclude": [
+    "node_modules",
+    "lib",
+    "dist",
+    "build",
+    "*.js",
+    "workers/*/node_modules"
+  ],
+  "references": [
+    { "path": "extensions/si-godot-panel" },
+    { "path": "extensions/si-multi-model" },
+    { "path": "extensions/si-agent-dashboard" },
+    { "path": "extensions/si-sitka-sound" },
+    { "path": "extensions/si-simulator" }
+  ]
+}

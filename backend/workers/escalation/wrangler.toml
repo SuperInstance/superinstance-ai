@@ -1,0 +1,94 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Escalation Worker Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Intelligent decision routing for cost-optimized AI usage.
+# Routes decisions through three tiers:
+# - BOT: Rule-based, deterministic, free (<10ms)
+# - BRAIN: Local LLM (Ollama), low cost (~100-500ms)
+# - HUMAN: Cloud API (Anthropic/OpenAI), higher cost (~500-2000ms)
+#
+# Deployment: wrangler publish (from this directory)
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name = "escalation-worker"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# D1 Database - Routing History and Statistics
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores decision routing history, student stats, and cost savings metrics.
+# Enables analysis of routing patterns and adaptive threshold tuning.
+#
+# Schema: schema.sql
+# Setup: Run backend/scripts/setup-d1.sh and update ID below
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[d1_databases]]
+binding = "DB"
+database_name = "escalation-routing"
+database_id = "your_d1_database_id"  # Update with actual ID from setup-d1.sh
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# KV Namespace - Threshold Caching
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Caches student-specific thresholds for faster routing decisions.
+# Reduces D1 queries for frequently accessed students.
+#
+# Setup: Run backend/scripts/setup-kv.sh and update IDs below
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[kv_namespaces]]
+binding = "THRESHOLDS_CACHE"
+id = "your_thresholds_cache_id"  # Update with actual ID from setup-kv.sh
+preview_id = "your_thresholds_cache_preview_id"  # Update with actual ID
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Environment Variables (Public)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# These are visible in deployment. Use secrets for sensitive values.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[vars]
+# Environment: development, staging, production
+ENVIRONMENT = "development"
+
+# Logging level: debug, info, warn, error
+LOG_LEVEL = "info"
+
+# Learning enabled: whether to adapt thresholds based on outcomes
+LEARNING_ENABLED = "true"
+
+# Cache TTL for thresholds in seconds (1 hour)
+THRESHOLDS_CACHE_TTL = "3600"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Secrets (Set via: wrangler secret put <KEY>)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# API keys for LLM providers (if needed for cost tracking)
+# Commands (run from this directory):
+#   wrangler secret put ANTHROPIC_API_KEY
+#   wrangler secret put OPENAI_API_KEY
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+# Deployment Notes
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# 1. First-time setup:
+#    - Run backend/scripts/setup-d1.sh to create D1 database
+#    - Run backend/scripts/setup-kv.sh to create KV namespace
+#    - Update the IDs above with the output from those scripts
+#    - Run: wrangler d1 execute escalation-routing --file=schema.sql
+#
+# 2. Deploy:
+#    - cd backend/workers/escalation
+#    - wrangler publish
+#
+# ═══════════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,108 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "backend/workers/gateway/src/index.ts",
+    "backend/workers/session/src/index.ts",
+    "backend/workers/memory/src/index.ts",
+    "backend/workers/escalation/src/types.ts",
+    "backend/workers/training-collector/src/index.ts",
+    "backend/workers/agent-director/src/index.ts",
+    "backend/workers/mcp-server/src/index.ts",
+    "backend/workers/godot-integration/src/index.ts",
+    "backend/workers/bazaar-marketplace/src/index.ts",
+    "backend/workers/gamification/src/index.ts",
+    "backend/workers/godot-project-gen/src/index.ts",
+    "backend/workers/gpu-orchestrator/src/index.ts",
+    "backend/workers/smart-scheduler/src/index.ts",
+    "backend/workers/batch-processor/src/index.ts",
+    "backend/workers/asset-audio/src/index.ts"
+  ],
+  "out": "docs/api",
+  "name": "SuperInstance.AI API Reference",
+  "readme": "README.md",
+  "includeVersion": true,
+  "disableSources": false,
+  "hideGenerator": true,
+  "categorizeByGroup": true,
+  "defaultCategory": "General",
+  "categoryOrder": [
+    "Services",
+    "Workers",
+    "Extensions",
+    "Components",
+    "Hooks",
+    "Types",
+    "Utilities",
+    "*"
+  ],
+  "excludePrivate": true,
+  "excludeProtected": false,
+  "excludeInternal": true,
+  "kindSortOrder": [
+    "Reference",
+    "Project",
+    "Module",
+    "Namespace",
+    "Enum",
+    "EnumMember",
+    "Class",
+    "Interface",
+    "TypeAlias",
+    "Constructor",
+    "Property",
+    "Method",
+    "CallSignature",
+    "IndexSignature",
+    "ConstructorSignature",
+    "Accessor",
+    "Function",
+    "Variable"
+  ],
+  "sort": ["source-order"],
+  "sortEntryPoints": true,
+  "visibilityFilters": {
+    "protected": false,
+    "private": false,
+    "inherited": true,
+    "external": true
+  },
+  "groupOrder": [
+    "Classes",
+    "Interfaces",
+    "Types",
+    "Enums",
+    "Variables",
+    "Functions",
+    "Namespaces"
+  ],
+  "theme": "default",
+  "gitRevision": "main",
+  "gitRemote": "origin",
+  "hostname": "github.com",
+  "basePath": "/SuperInstance/cognitivemill",
+  "navigation": {
+    "includeCategories": true,
+    "includeGroups": true,
+    "compact": false,
+    "fullTree": false
+  },
+  "navigationLinks": {
+    "Home": "/",
+    "API Reference": "/api",
+    "Guides": "/guides",
+    "Architecture": "/architecture"
+  },
+  "sidebar": {
+    "hideSymbols": false,
+    "collapse": [],
+    "autoCollapse": false
+  },
+  "search": {
+    "exclude": [],
+    "disable": false
+  },
+  "plugin": [],
+  "logger": "none",
+  "logLevel": "Info",
+  "maxConversionChecks": 4
+}

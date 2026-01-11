@@ -1,0 +1,20 @@
+{
+  "name": "@superinstance/si-simulator",
+  "version": "1.0.0",
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/si-simulator-frontend-module",
+      "backend": "lib/node/si-simulator-backend-module"
+    }
+  ],
+  "dependencies": {
+    "@theia/core": "^1.44.0",
+    "@theia/editor": "^1.44.0",
+    "react": "^18.0.0",
+    "react-flow-renderer": "^10.0.0",
+    "simavr-wasm": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

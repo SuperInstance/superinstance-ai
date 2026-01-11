@@ -1,0 +1,24 @@
+{
+  "name": "langgraph-worker",
+  "version": "1.0.0",
+  "description": "LangGraph-based workflow orchestration for complex multi-agent coordination in SuperInstance.AI",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler publish",
+    "test": "vitest",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@langchain/langgraph": "^0.2.45",
+    "@langchain/core": "^0.3.29",
+    "itty-router": "^4.0.20"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250110.0",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.9",
+    "wrangler": "^4.58.0"
+  }
+}

@@ -1,0 +1,47 @@
+# StudyLoG.AI - Agent Director Worker Configuration
+# Cloudflare Worker configuration
+
+name = "studylog-agent-director"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+# KV Namespaces for data persistence
+[[kv_namespaces]]
+binding = "AGENTS"
+id = "agents_kv_namespace_id"
+preview_id = "agents_kv_preview_id"
+
+[[kv_namespaces]]
+binding = "TASKS"
+id = "tasks_kv_namespace_id"
+preview_id = "tasks_kv_preview_id"
+
+[[kv_namespaces]]
+binding = "LOG"
+id = "log_kv_namespace_id"
+preview_id = "log_kv_preview_id"
+
+[[kv_namespaces]]
+binding = "METRICS"
+id = "metrics_kv_namespace_id"
+preview_id = "metrics_kv_preview_id"
+
+# Environment variables
+[vars]
+ENVIRONMENT = "production"
+API_VERSION = "v1"
+
+# Development configuration
+[env.development]
+name = "studylog-agent-director-dev"
+
+# Staging configuration
+[env.staging]
+name = "studylog-agent-director-staging"
+
+# Production configuration
+[env.production]
+name = "studylog-agent-director"
+routes = [
+  { pattern = "api.studylog.ai/agent-director/*", zone_name = "studylog.ai" }
+]

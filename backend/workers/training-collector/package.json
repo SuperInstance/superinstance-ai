@@ -1,0 +1,58 @@
+{
+  "name": "@studylog/training-collector-worker",
+  "version": "1.0.0",
+  "description": "Cloudflare Worker for RL data pipeline - Training data collection, quality analysis, and export for AI model fine-tuning",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler publish",
+    "deploy:local": "wrangler publish --local",
+    "test": "vitest",
+    "test:coverage": "vitest --coverage",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "format": "prettier --write src",
+    "db:init": "wrangler d1 execute training-collector-db --file=schema.sql --local",
+    "db:init:prod": "wrangler d1 execute training-collector-db --file=schema.sql",
+    "db:migrate": "wrangler d1 migrations apply training-collector-db --local",
+    "db:migrate:prod": "wrangler d1 migrations apply training-collector-db"
+  },
+  "keywords": [
+    "studylog",
+    "training-data",
+    "reinforcement-learning",
+    "rlhf",
+    "machine-learning",
+    "cloudflare-worker",
+    "d1",
+    "r2",
+    "data-collection",
+    "qlora",
+    "fine-tuning"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/cognitivemill",
+    "directory": "backend/workers/training-collector"
+  },
+  "dependencies": {
+    "@studylog/training-collector": "workspace:*",
+    "itty-router": "^4.0.20"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0",
+    "@types/node": "^20.11.0",
+    "@vitest/coverage-v8": "^1.2.0",
+    "eslint": "^8.56.0",
+    "prettier": "^3.1.1",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.0",
+    "wrangler": "^3.22.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

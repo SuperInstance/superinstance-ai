@@ -1,0 +1,167 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# GPU Orchestrator Worker Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Multi-provider GPU orchestration for cost-optimized AI inference.
+#
+# Providers supported:
+# - Cloudflare Workers AI (edge inference, fast)
+# - Hugging Face Inference API (medium latency, good models)
+# - Vast.ai spot instances (low cost, high latency)
+# - Manus AI (coding-specific tasks)
+# - Local GPU (Ollama, RTX when available)
+#
+# Deployment: wrangler publish (from this directory)
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name = "gpu-orchestrator-worker"
+main = "index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# AI Binding - Cloudflare Workers AI
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Provides access to edge-optimized AI models.
+# Models: Llama 2, Mistral, Stable Diffusion, BERT embeddings, etc.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[ai]
+binding = "AI"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# D1 Database - Provider Tracking and Analytics
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores execution history, provider metrics, spot job queue,
+# and cost tracking data.
+#
+# Schema: schema.sql
+# Setup: Run backend/scripts/setup-d1.sh and update ID below
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gpu-orchestrator"
+database_id = "your_d1_database_id"  # Update with actual ID from setup-d1.sh
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# KV Namespaces - Caching
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Caches provider status, pricing information, and availability data.
+# Reduces API calls and improves response times.
+#
+# Setup: Run backend/scripts/setup-kv.sh and update IDs below
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[kv_namespaces]]
+binding = "PROVIDER_CACHE"
+id = "your_provider_cache_id"  # Update with actual ID
+preview_id = "your_provider_cache_preview_id"
+
+[[kv_namespaces]]
+binding = "PRICING_CACHE"
+id = "your_pricing_cache_id"  # Update with actual ID
+preview_id = "your_pricing_cache_preview_id"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Environment Variables (Public)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# These are visible in deployment. Use secrets for sensitive values.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[vars]
+# Environment: development, staging, production
+ENVIRONMENT = "development"
+
+# Logging level: debug, info, warn, error
+LOG_LEVEL = "info"
+
+# Spot instance configuration
+DEFAULT_MAX_BID = "1.0"  # Default maximum bid for spot instances ($/hour)
+SPOT_WAIT_TIMEOUT = "3600"  # Maximum wait time for spot queue (seconds)
+BATCH_TIMEOUT = "300000"  # Batch aggregation timeout (milliseconds)
+
+# Rate limiting
+RATE_LIMIT_ENABLED = "true"
+RATE_LIMIT_PER_MINUTE = "60"
+
+# Feature flags
+ENABLE_SPOT_INSTANCES = "true"  # Enable Vast.ai spot instances
+ENABLE_LOCAL_GPU = "true"  # Enable local GPU provider
+ENABLE_MANUS = "true"  # Enable Manus AI provider
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Scheduled Tasks (Cron Triggers)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Periodic maintenance tasks for database cleanup and stats aggregation.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[triggers]
+crons = ["0 * * * *"]  # Every hour: cleanup old records, update stats
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Secrets (Set via: wrangler secret put <KEY>)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# API keys for GPU providers (set via wrangler secret put)
+# Commands (run from this directory):
+#   wrangler secret put HUGGINGFACE_API_KEY
+#   wrangler secret put VASTAI_API_KEY
+#   wrangler secret put MANUS_API_KEY
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+# Deployment Notes
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# 1. First-time setup:
+#    - Run backend/scripts/setup-d1.sh to create D1 database
+#    - Run backend/scripts/setup-kv.sh to create KV namespaces
+#    - Update the IDs above with the output from those scripts
+#    - Run: wrangler d1 execute gpu-orchestrator --file=schema.sql
+#
+# 2. Set secrets:
+#    - wrangler secret put HUGGINGFACE_API_KEY
+#    - wrangler secret put VASTAI_API_KEY (optional, for spot instances)
+#    - wrangler secret put MANUS_API_KEY (optional, for coding tasks)
+#
+# 3. Deploy:
+#    - cd backend/workers/gpu-orchestrator
+#    - wrangler publish
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Rulesets for routing and caching
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# Define placement for Workers AI (optional, for regional optimization)
+# [placement]
+# mode = "smart"
+
+# Define routes for custom domain (optional)
+# routes = [
+#   { pattern = "gpu.your-domain.com/*", zone_name = "your-domain.com" }
+# ]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Build configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[build]
+command = "npm run build"
+cwd = "."
+watch_paths = ["src/**/*.ts"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# MV2 Compatibility (if needed)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# workers_dev = true  # Enable for development deployment
+
+# ═══════════════════════════════════════════════════════════════════════════════

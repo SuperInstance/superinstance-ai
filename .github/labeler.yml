@@ -1,0 +1,310 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# PR Labeler Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Automatically labels pull requests based on the files that changed.
+# Uses GitHub Actions to apply labels when PRs are created or updated.
+#
+# To enable this workflow, add the following to your .github/workflows/:
+#   - .github/workflows/labeler.yml (calls actions/labeler)
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Backend Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+backend:
+  - backend/**/*
+  - backend/workers/**/*
+  - backend/d1/**/*
+  - backend/lib/**/*
+
+# Specific Worker Labels
+workers:
+  - backend/workers/**/*
+  - workers/**/*
+
+session-worker:
+  - backend/workers/session/**/*
+  - backend/workers/session/**/*
+
+memory-worker:
+  - backend/workers/memory/**/*
+
+escalation-worker:
+  - backend/workers/escalation/**/*
+
+multi-model-router:
+  - backend/workers/multi-model-router/**/*
+  - workers/multi-model-router/**/*
+
+training-collector:
+  - backend/workers/training-collector/**/*
+
+mcp-server:
+  - backend/workers/mcp-server/**/*
+
+godot-integration:
+  - backend/workers/godot-integration/**/*
+
+gamification:
+  - backend/workers/gamification/**/*
+
+bazaar-marketplace:
+  - backend/workers/bazaar-marketplace/**/*
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Frontend / Extension Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+frontend:
+  - apps/**/*
+  - apps/mobile/**/*
+  - apps/theia-ide/**/*
+  - extensions/**/*
+
+extensions:
+  - apps/theia-ide/extensions/**/*
+  - extensions/**/*
+
+theia-extensions:
+  - apps/theia-ide/extensions/**/*
+
+si-gassist:
+  - apps/theia-ide/extensions/si-gassist/**/*
+  - extensions/si-gassist/**/*
+
+si-multi-model:
+  - apps/theia-ide/extensions/si-multi-model/**/*
+  - extensions/si-multi-model/**/*
+
+si-godot-embed:
+  - apps/theia-ide/extensions/si-godot-embed/**/*
+  - extensions/si-godot-embed/**/*
+
+si-agent-director:
+  - apps/theia-ide/extensions/si-agent-director/**/*
+
+si-cognitive-mill:
+  - apps/theia-ide/extensions/si-cognitive-mill/**/*
+
+si-intelligence-ranch:
+  - apps/theia-ide/extensions/si-intelligence-ranch/**/*
+
+si-sitka-sound:
+  - apps/theia-ide/extensions/si-sitka-sound/**/*
+
+si-a2ui-renderer:
+  - apps/theia-ide/extensions/si-a2ui-renderer/**/*
+
+si-bazaar:
+  - apps/theia-ide/extensions/si-bazaar/**/*
+
+si-cost-analytics:
+  - apps/theia-ide/extensions/si-cost-analytics/**/*
+
+si-outcome-tracker:
+  - apps/theia-ide/extensions/si-outcome-tracker/**/*
+
+mobile:
+  - apps/mobile/**/*
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Technology Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+go:
+  - "**/*.go"
+  - "**/go.mod"
+  - "**/go.sum"
+  - backend/workers-native/**/*
+
+rust:
+  - "**/*.rs"
+  - "**/Cargo.toml"
+  - "**/Cargo.lock"
+  - packages/native-components/**/*
+
+wasm:
+  - "**/*.wasm"
+  - "**/*.wat"
+  - packages/native-components/**/*
+
+typescript:
+  - "**/*.ts"
+  - "**/*.tsx"
+  - "**/tsconfig.json"
+
+javascript:
+  - "**/*.js"
+  - "**/*.jsx"
+
+python:
+  - "**/*.py"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Infrastructure Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+infrastructure:
+  - .github/**/*
+  - docker/**/*
+  - infra/**/*
+  - terraform/**/*
+  - kubernetes/**/*
+  - k8s/**/*
+
+ci-cd:
+  - .github/workflows/**/*
+  - scripts/ci/**/*
+
+docker:
+  - "**/Dockerfile*"
+  - "**/.dockerignore"
+  - docker/**/*
+
+kubernetes:
+  - "**/kubernetes/**/*"
+  - "**/k8s/**/*"
+  - "**/*.yaml"
+  - "**/*.yml"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Configuration Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+config:
+  - "**/wrangler.toml"
+  - "**/package.json"
+  - "**/tsconfig.json"
+  - "**/.eslintrc*"
+  - "**/.prettierrc*"
+  - "**/.babelrc*"
+  - config/**/*
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Documentation Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+documentation:
+  - "**/*.md"
+  - docs/**/*
+  - "**/README.md"
+  - "**/CONTRIBUTING.md"
+  - "**/CHANGELOG.md"
+  - "**/docs/**"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Testing Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+tests:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/*.test.js"
+  - "**/*.test.jsx"
+  - "**/*.spec.ts"
+  - "**/*.spec.tsx"
+  - "**/test/**/*"
+  - "**/tests/**/*"
+  - "**/__tests__/**/*"
+
+e2e-tests:
+  - "**/e2e/**/*"
+  - "**/*.e2e.ts"
+  - "**/*.e2e.tsx"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Security Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+security:
+  - scripts/security/**/*
+  - "**/security/**/*"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Platform Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+cloudflare:
+  - backend/workers/**/*
+  - "**/wrangler.toml"
+
+database:
+  - backend/d1/**/*
+  - "**/schema.sql"
+  - "**/migrations/**/*"
+
+storage:
+  - backend/workers/*/src/**/*r2*
+  - backend/workers/*/src/**/*storage*
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# AI/ML Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+ai:
+  - packages/agents/**/*
+  - packages/ollama/**/*
+  - backend/workers/multi-model-router/**/*
+  - backend/workers/gpu-orchestrator/**/*
+
+memory:
+  - backend/lib/memory-system/**/*
+  - backend/workers/memory/**/*
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Product Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+studylog:
+  - apps/theia-ide/extensions/si-*/**
+
+dmlog:
+  - dmlog/**/*
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Type Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+bug:
+  - "**/*fix*"
+  - "**/*bug*"
+
+feature:
+  - "**/*feat*"
+  - "**/*feature*"
+
+refactor:
+  - "**/*refactor*"
+
+performance:
+  - "**/*perf*"
+  - "**/*performance*"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Size Labels
+# ═══════════════════════════════════════════════════════════════════════════════
+
+size-xs:
+  - "**/*.md"
+
+size-s:
+  - "**/*.ts"
+  - "**/*.tsx"
+  - "**/*.js"
+  - "**/*.jsx"
+
+size-m:
+  - "**/*.json"
+  - "**/*.yaml"
+  - "**/*.yml"
+
+size-l:
+  - "**/package.json"
+
+size-xl:
+  - "pnpm-lock.yaml"
+  - "package-lock.json"
+  - "yarn.lock"

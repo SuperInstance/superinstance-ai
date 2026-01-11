@@ -1,0 +1,39 @@
+# Asset Audio Worker - Cloudflare Worker Configuration
+# https://developers.cloudflare.com/workers/wrangler/configuration/
+
+name = "asset-audio-worker"
+main = "index.ts"
+compatibility_date = "2024-01-01"
+
+# Account and Project
+# account_id = "your-account-id"
+# workers_dev = true
+
+# KV Namespace for caching (optional)
+[[kv_namespaces]]
+binding = "AUDIO_CACHE"
+id = "your-kv-namespace-id"
+
+# R2 Bucket for large file storage (optional)
+[[r2_buckets]]
+binding = "AUDIO_R2"
+bucket_name = "superinstance-audio-cache"
+
+# Environment Variables
+[vars]
+DEFAULT_TTS_PROVIDER = "elevenlabs"
+DEFAULT_STT_PROVIDER = "whisper_openai"
+COST_LIMIT_CENTS = "30"
+CACHE_TTL_SECONDS = "3600"
+
+# Production Environment
+[env.production]
+name = "asset-audio-worker-production"
+
+# Staging Environment
+[env.staging]
+name = "asset-audio-worker-staging"
+
+# Development Environment
+[env.development]
+name = "asset-audio-worker-dev"

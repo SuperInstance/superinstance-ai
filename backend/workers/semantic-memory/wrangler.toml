@@ -1,0 +1,81 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Semantic Memory Worker Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stage 2: Semantic Memory for LoRA Training Pipeline
+# Experience logging with RAG retrieval for training data preparation.
+#
+# Deployment: wrangler publish (from this directory)
+# Secrets: wrangler secret put <KEY>
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name = "semantic-memory"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# D1 Database - Embedding Metadata
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Shares the character-context D1 database for interaction_embeddings table.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[d1_databases]]
+binding = "DB"
+database_name = "character-context-db"
+database_id = "your_d1_database_id"  # Same as character-context worker
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# R2 Bucket - Training Data Storage
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores prepared training datasets for download.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "training-datasets"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Vectorize - Semantic Search
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Vector database for interaction embeddings.
+# Setup: wrangler vectorize create interaction-embeddings --dimension=1536 --metric=cosine
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "interaction-embeddings"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Environment Variables
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[vars]
+ENVIRONMENT = "development"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Secrets (Set via: wrangler secret put <KEY>)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Commands:
+#   wrangler secret put OPENAI_API_KEY
+#   wrangler secret put ANTHROPIC_API_KEY
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Deployment Notes
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# 1. Ensure character-context database is created and schema is applied
+# 2. Setup Vectorize index:
+#    wrangler vectorize create interaction-embeddings --dimension=1536 --metric=cosine
+# 3. Setup R2 bucket:
+#    wrangler r2 bucket create training-datasets
+# 4. Deploy:
+#    wrangler publish
+# ═══════════════════════════════════════════════════════════════════════════════

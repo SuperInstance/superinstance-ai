@@ -1,0 +1,41 @@
+{
+  "name": "@studylog/session-worker",
+  "version": "1.0.0",
+  "description": "Cloudflare Worker for Session Management with D1 persistence and KV caching",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "deploy:dev": "wrangler deploy --env dev",
+    "d1:create": "wrangler d1 create session-db",
+    "d1:create:dev": "wrangler d1 create session-db-dev",
+    "d1:migrate": "wrangler d1 execute SESSION_DB --file=./schema.sql",
+    "d1:migrate:dev": "wrangler d1 execute SESSION_DB --env dev --file=./schema.sql",
+    "d1:query": "wrangler d1 execute SESSION_DB --command",
+    "kv:create": "wrangler kv:namespace create SESSION_CACHE",
+    "kv:create:dev": "wrangler kv:namespace create SESSION_CACHE --env dev",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest",
+    "build": "tsc"
+  },
+  "keywords": [
+    "cloudflare",
+    "worker",
+    "session",
+    "management",
+    "d1",
+    "kv"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "dependencies": {
+    "@studylog/session-manager": "workspace:*",
+    "itty-router": "^4.0.20"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0",
+    "typescript": "^5.3.3",
+    "wrangler": "^3.0.0",
+    "vitest": "^1.0.4"
+  }
+}

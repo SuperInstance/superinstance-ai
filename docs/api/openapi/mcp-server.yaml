@@ -1,0 +1,585 @@
+openapi: 3.0.3
+info:
+  title: MCP Server Worker API
+  description: |
+    Model Context Protocol (MCP) server exposing SuperInstance tools to AI developers.
+    Implements JSON-RPC 2.0 protocol for tool discovery and execution.
+  version: 1.0.0
+  contact:
+    name: SuperInstance.AI
+    url: https://superinstance.ai
+
+servers:
+  - url: https://api.superinstance.ai
+    description: Production server
+
+tags:
+  - name: MCP Protocol
+    description: Model Context Protocol endpoints
+  - name: IDE Integration
+    description: IDE-specific integration endpoints
+  - name: REST API
+    description: REST wrappers for MCP tools
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Returns service health
+      operationId: healthCheck
+      tags:
+        - REST API
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /mcp/initialize:
+    post:
+      summary: Initialize MCP connection
+      description: Initialize a new MCP connection
+      operationId: initialize
+      tags:
+        - MCP Protocol
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitializeRequest'
+      responses:
+        '200':
+          description: Connection initialized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitializeResponse'
+
+  /mcp/tools/list:
+    post:
+      summary: List available tools
+      description: Get a list of all available MCP tools
+      operationId: toolsList
+      tags:
+        - MCP Protocol
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolsListRequest'
+      responses:
+        '200':
+          description: List of tools
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolsListResponse'
+
+  /mcp/tools/call:
+    post:
+      summary: Execute a tool
+      description: Execute an MCP tool with arguments
+      operationId: toolsCall
+      tags:
+        - MCP Protocol
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolsCallRequest'
+      responses:
+        '200':
+          description: Tool execution result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolsCallResponse'
+        '403':
+          description: Permission denied
+        '404':
+          description: Tool not found
+        '429':
+          description: Rate limit exceeded
+      security:
+        - bearerAuth: []
+
+  /ide/vscode/connect:
+    post:
+      summary: Connect VS Code extension
+      description: Initialize VS Code extension connection
+      operationId: vscodeConnect
+      tags:
+        - IDE Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VSCodeConnectRequest'
+      responses:
+        '200':
+          description: Connected successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectResponse'
+
+  /ide/vscode/command:
+    post:
+      summary: Execute VS Code command
+      description: Execute a command from VS Code extension
+      operationId: vscodeCommand
+      tags:
+        - IDE Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VSCodeCommandRequest'
+      responses:
+        '200':
+          description: Command result
+      security:
+        - bearerAuth: []
+
+  /ide/cursor/connect:
+    post:
+      summary: Connect Cursor extension
+      description: Initialize Cursor extension connection
+      operationId: cursorConnect
+      tags:
+        - IDE Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CursorConnectRequest'
+      responses:
+        '200':
+          description: Connected successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectResponse'
+
+  /ide/cursor/execute:
+    post:
+      summary: Execute tool with Cursor context
+      description: Execute a tool with Cursor's AI context
+      operationId: cursorExecute
+      tags:
+        - IDE Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CursorExecuteRequest'
+      responses:
+        '200':
+          description: Execution result
+      security:
+        - bearerAuth: []
+
+  /ide/cursor/context:
+    post:
+      summary: Get Cursor context
+      description: Get context-aware tool execution for Cursor
+      operationId: cursorContext
+      tags:
+        - IDE Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CursorContextRequest'
+      responses:
+        '200':
+          description: Context-aware suggestions
+      security:
+        - bearerAuth: []
+
+  /ide/windsurf/connect:
+    post:
+      summary: Connect Windsurf extension
+      description: Initialize Windsurf extension connection
+      operationId: windsurfConnect
+      tags:
+        - IDE Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WindsurfConnectRequest'
+      responses:
+        '200':
+          description: Connected successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectResponse'
+
+  /ide/windsurf/sync:
+    post:
+      summary: Sync Windsurf workspace
+      description: Sync workspace with Windsurf
+      operationId: windsurfSync
+      tags:
+        - IDE Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WindsurfSyncRequest'
+      responses:
+        '200':
+          description: Sync complete
+      security:
+        - bearerAuth: []
+
+  /api/tools:
+    get:
+      summary: List tools (REST)
+      description: Get a list of all available tools (REST format)
+      operationId: listTools
+      tags:
+        - REST API
+      responses:
+        '200':
+          description: List of tools
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolsListRestResponse'
+
+  /api/execute:
+    post:
+      summary: Execute tool (REST)
+      description: Execute a tool (REST format)
+      operationId: executeTool
+      tags:
+        - REST API
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecuteToolRequest'
+      responses:
+        '200':
+          description: Execution result
+      security:
+        - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        service:
+          type: string
+        version:
+          type: string
+
+    InitializeRequest:
+      type: object
+      required:
+        - jsonrpc
+        - id
+        - method
+        - params
+      properties:
+        jsonrpc:
+          type: string
+          const: "2.0"
+        id:
+          type: integer
+        method:
+          type: string
+          const: "initialize"
+        params:
+          type: object
+          properties:
+            protocolVersion:
+              type: string
+              const: "2024-11-05"
+            capabilities:
+              type: object
+            clientInfo:
+              type: object
+              properties:
+                name:
+                  type: string
+                version:
+                  type: string
+
+    InitializeResponse:
+      type: object
+      properties:
+        jsonrpc:
+          type: string
+        id:
+          type: integer
+        result:
+          type: object
+          properties:
+            protocolVersion:
+              type: string
+            capabilities:
+              type: object
+            serverInfo:
+              type: object
+              properties:
+                name:
+                  type: string
+                version:
+                  type: string
+
+    ToolsListRequest:
+      type: object
+      required:
+        - jsonrpc
+        - id
+        - method
+      properties:
+        jsonrpc:
+          type: string
+          const: "2.0"
+        id:
+          type: integer
+        method:
+          type: string
+          const: "tools/list"
+
+    MCPTool:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        inputSchema:
+          type: object
+
+    ToolsListResponse:
+      type: object
+      properties:
+        jsonrpc:
+          type: string
+        id:
+          type: integer
+        result:
+          type: object
+          properties:
+            tools:
+              type: array
+              items:
+                $ref: '#/components/schemas/MCPTool'
+
+    ToolsCallRequest:
+      type: object
+      required:
+        - jsonrpc
+        - id
+        - method
+        - params
+      properties:
+        jsonrpc:
+          type: string
+          const: "2.0"
+        id:
+          type: integer
+        method:
+          type: string
+          const: "tools/call"
+        params:
+          type: object
+          required:
+            - name
+          properties:
+            name:
+              type: string
+              enum:
+                - studylog_generate_puzzle
+                - studylog_validate_code
+                - studylog_get_hints
+                - studylog_analyze_progress
+                - godot_create_scene
+                - godot_generate_script
+                - godot_hot_reload
+                - asset_generate_3d
+                - asset_generate_audio
+                - marketplace_publish
+                - marketplace_search
+                - marketplace_get_details
+                - openhands_file_read
+                - openhands_file_write
+                - openhands_command_execute
+                - openhands_workspace_search
+                - openhands_run_test
+                - openhands_list_files
+                - openhands_get_diff
+                - openhands_get_info
+            arguments:
+              type: object
+
+    ToolsCallResponse:
+      type: object
+      properties:
+        jsonrpc:
+          type: string
+        id:
+          type: integer
+        result:
+          type: object
+        error:
+          type: object
+          properties:
+            code:
+              type: integer
+            message:
+              type: string
+            data:
+              type: object
+
+    VSCodeConnectRequest:
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: string
+        capabilities:
+          type: object
+
+    CursorConnectRequest:
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: string
+        capabilities:
+          type: object
+
+    WindsurfConnectRequest:
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: string
+        capabilities:
+          type: object
+
+    ConnectResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        capabilities:
+          type: object
+
+    VSCodeCommandRequest:
+      type: object
+      required:
+        - command
+      properties:
+        command:
+          type: string
+        args:
+          type: array
+          items:
+            type: object
+
+    CursorExecuteRequest:
+      type: object
+      required:
+        - tool
+      properties:
+        tool:
+          type: string
+        arguments:
+          type: object
+
+    CursorContextRequest:
+      type: object
+      required:
+        - filePath
+      properties:
+        filePath:
+          type: string
+        selection:
+          type: string
+        cursorPosition:
+          type: object
+          properties:
+            line:
+              type: integer
+            column:
+              type: integer
+        workspace:
+          type: object
+          properties:
+            files:
+              type: array
+              items:
+                type: string
+
+    WindsurfSyncRequest:
+      type: object
+      required:
+        - workspacePath
+        - files
+        - operation
+      properties:
+        workspacePath:
+          type: string
+        files:
+          type: array
+          items:
+            type: object
+            properties:
+              path:
+                type: string
+              hash:
+                type: string
+        operation:
+          type: string
+          const: "sync"
+
+    ToolsListRestResponse:
+      type: object
+      properties:
+        tools:
+          type: array
+          items:
+            $ref: '#/components/schemas/MCPTool'
+
+    ExecuteToolRequest:
+      type: object
+      required:
+        - tool
+      properties:
+        tool:
+          type: string
+        parameters:
+          type: object

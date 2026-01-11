@@ -1,0 +1,32 @@
+{
+  "name": "@studylog/character-context",
+  "version": "1.0.0",
+  "description": "Character Context Library - Stage 1 of LoRA Training Pipeline",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler publish",
+    "db:init": "wrangler d1 execute character-context-db --file=schema.sql --local",
+    "db:init:prod": "wrangler d1 execute character-context-db --file=schema.sql",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest",
+    "lint": "eslint src",
+    "format": "prettier --write src"
+  },
+  "keywords": [
+    "lora",
+    "training",
+    "character",
+    "agent",
+    "fine-tuning"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0",
+    "itty-router": "^4.0.20",
+    "typescript": "^5.3.3",
+    "wrangler": "^3.0.0"
+  },
+  "dependencies": {}
+}

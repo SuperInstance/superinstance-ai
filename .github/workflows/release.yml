@@ -1,0 +1,481 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Release Workflow
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Automated release workflow with changelog generation, version tagging,
+# and multi-package publishing.
+#
+# Triggers: workflow_dispatch, push to release branch
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g., 1.2.3 or major/minor/patch)'
+        required: true
+        type: string
+      pre_release:
+        description: 'Mark as pre-release'
+        required: false
+        type: boolean
+        default: false
+      skip_tests:
+        description: 'Skip tests for faster release'
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches:
+      - release/**
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+permissions:
+  contents: write
+  id-token: write
+  deployments: write
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Version Calculation - Determine next version
+  # ═══════════════════════════════════════════════════════════════════════════════
+  calculate-version:
+    name: Calculate Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      is_prerelease: ${{ steps.version.outputs.is_prerelease }}
+      changelog: ${{ steps.changelog.outputs.changelog }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine Version
+        id: version
+        run: |
+          if [[ "${{ github.event.inputs.version }}" =~ ^(major|minor|patch)$ ]]; then
+            # Use semantic-release style version bump
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            # Use explicit version
+            VERSION="${{ github.event.inputs.version }}"
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+          IS_PRERELEASE="${{ github.event.inputs.pre_release == 'true' }}"
+          echo "is_prerelease=$IS_PRERELEASE" >> $GITHUB_OUTPUT
+
+      - name: Generate Changelog
+        id: changelog
+        run: |
+          git fetch --prune --unshallow
+          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          if [ -z "$PREV_TAG" ]; then
+            CHANGELOG="Initial release"
+          else
+            CHANGELOG=$(git log ${PREV_TAG}..HEAD --pretty=format:"- %s (%h)" --reverse)
+          fi
+          # Add escape for JSON
+          CHANGELOG="${CHANGELOG//'%'/'%25'}"
+          echo "changelog=$CHANGELOG" >> $GITHUB_OUTPUT
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Pre-release Tests - Full test suite before release
+  # ═══════════════════════════════════════════════════════════════════════════════
+  pre-release-tests:
+    name: Pre-release Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: github.event.inputs.skip_tests != 'true'
+    needs: [calculate-version]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run All Tests
+        run: pnpm test
+
+      - name: Run Type Check
+        run: pnpm typecheck
+
+      - name: Run Lint
+        run: pnpm lint
+
+      - name: Run E2E Tests
+        run: pnpm test:e2e
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build Release - Build all packages for release
+  # ═══════════════════════════════════════════════════════════════════════════════
+  build-release:
+    name: Build Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: [calculate-version, pre-release-tests]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Update Package Versions
+        run: |
+          node scripts/release/update-versions.js ${{ needs.calculate-version.outputs.version }}
+
+      - name: Build All Packages
+        run: pnpm build
+        env:
+          NODE_ENV: production
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-artifacts
+          path: |
+            **/dist/
+            **/lib/
+            **/build/
+            **/*.tgz
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Create Git Tag - Tag the release commit
+  # ═══════════════════════════════════════════════════════════════════════════════
+  create-tag:
+    name: Create Git Tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [calculate-version, build-release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create and Push Tag
+        run: |
+          VERSION="${{ needs.calculate-version.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$VERSION" -m "Release v$VERSION"
+          git push origin "v$VERSION"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Publish Packages - Publish to npm
+  # ═══════════════════════════════════════════════════════════════════════════════
+  publish-packages:
+    name: Publish Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [calculate-version, create-tag]
+    strategy:
+      matrix:
+        package:
+          - escalation
+          - character-sdk
+          - training-collector
+          - hardware
+          - ollama
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Package
+        working-directory: packages/${{ matrix.package }}
+        run: pnpm build
+
+      - name: Publish to npm
+        working-directory: packages/${{ matrix.package }}
+        run: pnpm publish --no-git-checks --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Publish Workers - Deploy workers to production
+  # ═══════════════════════════════════════════════════════════════════════════════
+  publish-workers:
+    name: Publish Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: [calculate-version, create-tag]
+    strategy:
+      matrix:
+        worker:
+          - gateway
+          - session
+          - memory
+          - escalation
+          - multi-model-router
+          - training-collector
+          - mcp-server
+          - godot-integration
+          - gamification
+          - bazaar-marketplace
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Worker Dependencies
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: pnpm install
+
+      - name: Build Worker
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: pnpm build
+        env:
+          NODE_ENV: production
+
+      - name: Deploy to Cloudflare Production
+        working-directory: backend/workers/${{ matrix.worker }}
+        run: npx wrangler deploy --env production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Tag Worker Release
+        run: |
+          echo "Tagged ${{ matrix.worker }} release as v${{ needs.calculate-version.outputs.version }}"
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Create GitHub Release - Create release with assets
+  # ═══════════════════════════════════════════════════════════════════════════════
+  create-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+      - calculate-version
+      - publish-packages
+      - publish-workers
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Release Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-artifacts
+
+      - name: Create Release Notes
+        run: |
+          cat > release-notes.md << 'EOF'
+          ## Release v${{ needs.calculate-version.outputs.version }}
+
+          ### What's Changed
+
+          ${{ needs.calculate-version.outputs.changelog }}
+
+          ### Packages Published
+
+          - @superinstance/escalation
+          - @superinstance/character-sdk
+          - @superinstance/training-collector
+          - @superinstance/hardware
+          - @superinstance/ollama
+
+          ### Workers Deployed
+
+          - Gateway Worker
+          - Session Worker
+          - Memory Worker
+          - Escalation Worker
+          - Multi-Model Router
+          - Training Collector
+          - MCP Server
+          - Godot Integration
+          - Gamification Worker
+          - Bazaar Marketplace
+
+          ### Installation
+
+          \`\`\`bash
+          pnpm add @superinstance/escalation@${{ needs.calculate-version.outputs.version }}
+          \`\`\`
+
+          ### Docker Images
+
+          \`\`\`bash
+          docker pull ghcr.io/superinstance/studylog-backend:v${{ needs.calculate-version.outputs.version }}
+          \`\`\`
+
+          **Full Changelog**: https://github.com/${{ github.repository }}/compare/v${{ needs.calculate-version.outputs.version }}...HEAD
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.calculate-version.outputs.version }}
+          name: Release v${{ needs.calculate-version.outputs.version }}
+          body_path: release-notes.md
+          prerelease: ${{ needs.calculate-version.outputs.is_prerelease == 'true' }}
+          files: |
+            **/*.tgz
+            **/*.tar.gz
+          fail_on_unmatched_files: false
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Build and Push Docker Images
+  # ═══════════════════════════════════════════════════════════════════════════════
+  docker-release:
+    name: Docker Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: [calculate-version, create-tag]
+    strategy:
+      matrix:
+        image:
+          - backend
+          - worker
+          - theia
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/superinstance/${{ matrix.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.calculate-version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.calculate-version.outputs.version }}
+            type=semver,pattern={{major}},value=${{ needs.calculate-version.outputs.version }}
+            type=raw,value=latest,enable=${{ needs.calculate-version.outputs.is_prerelease != 'true' }}
+
+      - name: Build and Push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: docker/Dockerfile.${{ matrix.image }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: true
+          sbom: true
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Post-release Notifications
+  # ═══════════════════════════════════════════════════════════════════════════════
+  notify:
+    name: Send Notifications
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [create-release, docker-release]
+    if: always()
+    steps:
+      - name: Send Slack Notification
+        uses: slackapi/slack-github-action@v1
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK }}
+          payload: |
+            {
+              "text": "New Release Published: v${{ needs.calculate-version.outputs.version }}",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*Release v${{ needs.calculate-version.outputs.version }}* 🚀\n*Released by:* ${{ github.actor }}\n*Pre-release:* ${{ needs.calculate-version.outputs.is_prerelease }}"
+                  }
+                },
+                {
+                  "type": "actions",
+                  "elements": [
+                    {
+                      "type": "button",
+                      "text": {
+                        "type": "plain_text",
+                        "text": "View Release"
+                      },
+                      "url": "https://github.com/${{ github.repository }}/releases/tag/v${{ needs.calculate-version.outputs.version }}"
+                    }
+                  ]
+                }
+              ]
+            }
+        continue-on-error: true
+
+      - name: Update Release Summary
+        run: |
+          echo "# Release v${{ needs.calculate-version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Status**: Completed successfully" >> $GITHUB_STEP_SUMMARY
+          echo "**Released by**: ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Pre-release**: ${{ needs.calculate-version.outputs.is_prerelease }}" >> $GITHUB_STEP_SUMMARY

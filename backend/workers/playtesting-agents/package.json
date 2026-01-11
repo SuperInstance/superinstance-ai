@@ -1,0 +1,31 @@
+{
+  "name": "@superinstance/playtesting-agents",
+  "version": "0.1.0",
+  "description": "AI-powered playtesting agents that simulate diverse player types and automatically detect bugs/glitches",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "playtesting",
+    "ai-agents",
+    "game-testing",
+    "visual-regression",
+    "bug-detection"
+  ],
+  "dependencies": {
+    "@vladmandic/face-api": "^1.7.12",
+    "jimp": "^1.6.0",
+    "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

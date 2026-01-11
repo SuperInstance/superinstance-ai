@@ -1,0 +1,4390 @@
+/**
+ * StudyLoG.AI - Outcome Tracker Styles
+ *
+ * Complete styling for the outcome tracker dashboard components.
+ */
+
+/* ============================================================================
+   Dashboard Container
+   ============================================================================ */
+
+.si-outcome-tracker-dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--theia-editor-background);
+  color: var(--theia-ui-font-color1);
+  font-family: var(--theia-ui-font-family);
+}
+
+.tracker-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--theia-ui-font-color2);
+}
+
+.tracker-loading i {
+  font-size: 32px;
+  margin-bottom: 16px;
+}
+
+/* ============================================================================
+   Dashboard Header
+   ============================================================================ */
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: var(--theia-toolbar-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 18px;
+  overflow: hidden;
+}
+
+.user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.user-level {
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.refresh-btn,
+.settings-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.refresh-btn:hover,
+.settings-btn:hover {
+  background: var(--theia-button-secondaryHoverBackground);
+}
+
+.refresh-btn.refreshing i {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================================================
+   Navigation Tabs
+   ============================================================================ */
+
+.dashboard-nav {
+  display: flex;
+  background: var(--theia-toolbar-background);
+  border-bottom: 1px solid var(--theia-panel-border);
+  padding: 0 16px;
+}
+
+.nav-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  font-size: 13px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s ease;
+}
+
+.nav-tab:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.nav-tab.active {
+  color: var(--theia-accent-color3);
+}
+
+.nav-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--theia-accent-color3);
+}
+
+.tab-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* ============================================================================
+   Dashboard Body
+   ============================================================================ */
+
+.dashboard-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.overview-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ============================================================================
+   Overview Cards
+   ============================================================================ */
+
+.overview-cards-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.overview-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-top: 4px solid;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.overview-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+.card-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: white;
+}
+
+.card-content {
+  flex: 1;
+}
+
+.card-title {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.card-value {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.card-subtitle {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin-top: 2px;
+}
+
+.card-trend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.card-trend.positive {
+  color: #22c55e;
+}
+
+.card-trend.negative {
+  color: #ef4444;
+}
+
+.trend-label {
+  color: var(--theia-ui-font-color2);
+  font-weight: 400;
+}
+
+/* ============================================================================
+   Stage Mini Cards
+   ============================================================================ */
+
+.stages-row-section {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.section-title {
+  margin: 0 0 16px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.stages-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stage-mini-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  border: 1px solid var(--theia-panel-border);
+  transition: all 0.15s ease;
+}
+
+.stage-mini-card:hover:not(.status-locked) {
+  border-color: var(--theia-accent-color3);
+  background: var(--theia-widget-selectionBorder);
+}
+
+.stage-mini-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 16px;
+}
+
+.stage-mini-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stage-mini-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stage-mini-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.progress-track {
+  flex: 1;
+  height: 6px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.progress-text {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.stage-mini-locked {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.stage-mini-complete {
+  color: #22c55e;
+}
+
+/* ============================================================================
+   Stats Cards Row
+   ============================================================================ */
+
+.stats-cards-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+/* ============================================================================
+   Widgets Grid
+   ============================================================================ */
+
+.widgets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+/* ============================================================================
+   Daily Goal Widget
+   ============================================================================ */
+
+.daily-goal-widget {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.goal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.goal-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.goal-streak {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.goal-bar {
+  height: 8px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.goal-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b 0%, #ef4444 100%);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.goal-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.goal-current {
+  font-weight: 600;
+}
+
+.goal-target {
+  color: var(--theia-ui-font-color2);
+}
+
+.goal-remaining {
+  font-size: 11px;
+  text-align: center;
+  margin-top: 4px;
+}
+
+.goal-complete {
+  color: #22c55e;
+  font-weight: 600;
+}
+
+/* ============================================================================
+   Quick Actions Widget
+   ============================================================================ */
+
+.quick-actions-widget {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.widget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.widget-header h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.view-all-btn {
+  padding: 4px 12px;
+  border: none;
+  background: transparent;
+  color: var(--theia-accent-color3);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.quick-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  background: var(--theia-input-background);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.quick-action-btn:hover {
+  background: var(--theia-widget-selectionBorder);
+  transform: translateY(-2px);
+}
+
+.action-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 16px;
+}
+
+.action-label {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ============================================================================
+   Recent Activity Widget
+   ============================================================================ */
+
+.recent-activity-widget {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.activity-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+
+.activity-item:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.activity-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 12px;
+}
+
+.activity-content {
+  flex: 1;
+}
+
+.activity-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.activity-description {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.activity-time {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.activity-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--theia-ui-font-color2);
+  text-align: center;
+}
+
+.activity-empty i {
+  font-size: 24px;
+  margin-bottom: 8px;
+  opacity: 0.5;
+}
+
+/* ============================================================================
+   Level Progress Section
+   ============================================================================ */
+
+.level-progress-section {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.level-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.level-progress-header h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.level-xp-info {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.level-progress-bar {
+  height: 12px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.level-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6 0%, #3b82f6 100%);
+  border-radius: 6px;
+  transition: width 0.5s ease;
+}
+
+/* ============================================================================
+   Stage Progress View
+   ============================================================================ */
+
+.stage-progress-view {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.stage-view-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.view-mode-toggle {
+  display: flex;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mode-btn.active {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+/* ============================================================================
+   Stage Journey
+   ============================================================================ */
+
+.stage-journey {
+  padding: 20px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+  overflow-x: auto;
+}
+
+.journey-path {
+  display: flex;
+  align-items: center;
+  min-width: max-content;
+  padding: 20px;
+}
+
+.journey-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.journey-node-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+  border: 4px solid transparent;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.journey-node.completed .journey-node-icon {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.journey-node.current .journey-node-icon {
+  box-shadow: 0 0 20px var(--theia-accent-color3);
+}
+
+.journey-node-label {
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  max-width: 100px;
+}
+
+.journey-node-progress {
+  font-size: 11px;
+  color: var(--theia-accent-color3);
+  font-weight: 600;
+}
+
+.journey-connector {
+  flex: 1;
+  height: 4px;
+  min-width: 60px;
+  position: relative;
+}
+
+.connector-line {
+  height: 100%;
+  background: var(--theia-ui-font-color3);
+  border-radius: 2px;
+}
+
+.journey-connector.unlocked .connector-line {
+  background: var(--theia-accent-color3);
+}
+
+/* ============================================================================
+   Stage Card
+   ============================================================================ */
+
+.stage-card {
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.stage-card-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  cursor: pointer;
+}
+
+.stage-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+}
+
+.stage-card-info {
+  flex: 1;
+}
+
+.stage-card-name {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.stage-card-description {
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+.stage-card-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-badge.completed {
+  background: #22c55e20;
+  color: #22c55e;
+}
+
+.status-badge.in-progress {
+  background: #3b82f620;
+  color: #3b82f6;
+}
+
+.status-badge.locked {
+  background: #6b728020;
+  color: #6b7280;
+}
+
+.stage-progress-bar {
+  height: 4px;
+  background: var(--theia-ui-font-color3);
+}
+
+.stage-progress-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.stage-progress-text {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stage-card-body {
+  padding: 16px;
+  border-top: 1px solid var(--theia-panel-border);
+}
+
+.stage-stats {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.stage-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Module Card
+   ============================================================================ */
+
+.module-card {
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  border: 1px solid var(--theia-panel-border);
+  margin-bottom: 12px;
+  overflow: hidden;
+  transition: all 0.15s ease;
+}
+
+.module-card.expanded {
+  border-color: var(--theia-accent-color3);
+}
+
+.module-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.module-expand-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--theia-ui-font-color2);
+}
+
+.module-info {
+  flex: 1;
+}
+
+.module-name {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+
+.module-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.progress-ring {
+  position: relative;
+}
+
+.progress-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.module-content {
+  padding: 0 12px 12px 12px;
+}
+
+.module-description {
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 12px;
+}
+
+.module-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.skills-label {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.skill-tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: var(--theia-accent-color3)20;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--theia-accent-color3);
+}
+
+.lessons-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ============================================================================
+   Lesson Item
+   ============================================================================ */
+
+.lesson-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.lesson-item:hover:not(.locked) {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.lesson-item.completed {
+  opacity: 0.7;
+}
+
+.lesson-item.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lesson-status {
+  width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lesson-status i.completed {
+  color: #22c55e;
+}
+
+.lesson-status i.unparsed {
+  color: var(--theia-ui-font-color3);
+}
+
+.lesson-status i.locked {
+  color: #6b7280;
+}
+
+.lesson-type-icon {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--theia-ui-font-color3);
+  border-radius: 6px;
+  color: var(--theia-ui-font-color2);
+  font-size: 11px;
+}
+
+.lesson-info {
+  flex: 1;
+}
+
+.lesson-name {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+
+.lesson-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.lesson-reward {
+  text-align: right;
+}
+
+.xp-badge {
+  padding: 2px 8px;
+  background: #f59e0b20;
+  color: #f59e0b;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lesson-start-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================================================
+   Overall Progress Card
+   ============================================================================ */
+
+.overall-progress-card {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.overall-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.overall-percentage {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--theia-accent-color3);
+}
+
+.overall-progress-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.overall-segment {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.overall-progress-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legend-label {
+  color: var(--theia-ui-font-color2);
+}
+
+.legend-value {
+  font-weight: 600;
+}
+
+/* ============================================================================
+   Skill Tree View
+   ============================================================================ */
+
+.skill-tree-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100%;
+}
+
+.skill-tree-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.category-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.category-filter-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 20px;
+  background: var(--theia-input-background);
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.category-filter-btn.active {
+  background: var(--theia-accent-color3);
+  color: white;
+  border-color: var(--theia-accent-color3);
+}
+
+/* ============================================================================
+   Skill Tree Canvas
+   ============================================================================ */
+
+.skill-tree-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 400px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+  overflow: hidden;
+}
+
+.connections-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.connection-line-svg {
+  stroke-linecap: round;
+}
+
+.skill-node {
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.skill-node:hover {
+  z-index: 10;
+}
+
+.skill-node-bg {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  right: -10px;
+  bottom: -10px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transition: all 0.3s ease;
+}
+
+.skill-node.selected .skill-node-bg {
+  border-width: 3px;
+}
+
+.skill-node-icon {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 24px;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.skill-node-lock,
+.skill-unlock-btn {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  z-index: 5;
+}
+
+.skill-node-lock {
+  background: #6b7280;
+  color: white;
+}
+
+.skill-unlock-btn {
+  background: #22c55e;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.skill-node-level {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.skill-progress-ring {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 90px;
+  height: 90px;
+  pointer-events: none;
+}
+
+.skill-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  background: var(--theia-dropdown-background);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 100;
+}
+
+.skill-node:hover .skill-tooltip {
+  opacity: 1;
+}
+
+.tooltip-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.tooltip-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.tooltip-tier {
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.tooltip-description {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.tooltip-progress {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.tooltip-unlock {
+  color: #22c55e;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tooltip-locked {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ef4444;
+  font-size: 11px;
+}
+
+/* ============================================================================
+   Skill Grid View
+   ============================================================================ */
+
+.skill-grid-view {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.skill-grid-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  border: 1px solid var(--theia-panel-border);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.skill-grid-card:hover:not(.locked) {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+.skill-grid-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 24px;
+  position: relative;
+}
+
+.skill-grid-lock {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+}
+
+.skill-grid-info {
+  text-align: center;
+}
+
+.skill-grid-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.skill-grid-tier {
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.skill-grid-level {
+  padding: 2px 8px;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ============================================================================
+   Skill Details Panel
+   ============================================================================ */
+
+.skill-details-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 400px;
+  max-height: 80vh;
+  background: var(--theia-editor-background);
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.details-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.details-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+}
+
+.details-info {
+  flex: 1;
+}
+
+.details-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.details-tier {
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.details-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.details-close:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.details-body {
+  padding: 16px;
+  overflow-y: auto;
+  max-height: calc(80vh - 100px);
+}
+
+.details-description {
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 16px;
+}
+
+.details-category {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.details-progress {
+  margin-bottom: 16px;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.progress-bar {
+  height: 8px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.progress-levels {
+  display: flex;
+  gap: 6px;
+}
+
+.level-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--theia-ui-font-color3);
+  background: transparent;
+}
+
+.level-dot.complete {
+  background: currentColor;
+}
+
+.details-xp-req {
+  margin-bottom: 16px;
+}
+
+.xp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.xp-req-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 4px 8px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+}
+
+.details-prerequisites,
+.details-unlocks,
+.details-children {
+  margin-bottom: 16px;
+}
+
+.details-prerequisites h4,
+.details-unlocks h4,
+.details-children h4 {
+  margin: 0 0 8px 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--theia-ui-font-color2);
+}
+
+.prereq-list,
+.unlocks-list,
+.children-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.prereq-item,
+.unlock-item,
+.child-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 8px;
+  background: var(--theia-input-background);
+  border-radius: 4px;
+}
+
+.details-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.unlock-action-btn,
+.scene-action-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.unlock-action-btn {
+  background: #22c55e;
+  color: white;
+}
+
+.scene-action-btn {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.locked-action-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  color: var(--theia-ui-font-color2);
+  font-size: 13px;
+}
+
+/* ============================================================================
+   Skill Tree Legend
+   ============================================================================ */
+
+.skill-tree-legend {
+  display: flex;
+  gap: 16px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.legend-dot.unlocked {
+  background: var(--theia-accent-color3);
+}
+
+.legend-dot.available {
+  background: #22c55e;
+}
+
+.legend-dot.locked {
+  background: #6b7280;
+}
+
+/* ============================================================================
+   Achievements View
+   ============================================================================ */
+
+.achievements-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100%;
+}
+
+.achievements-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 20px;
+}
+
+.achievements-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ============================================================================
+   Achievement Badge
+   ============================================================================ */
+
+.achievement-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.achievement-badge:hover {
+  transform: scale(1.05);
+}
+
+.achievement-badge.size-large {
+  padding: 16px;
+}
+
+.badge-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 120%;
+  height: 120%;
+  border-radius: 50%;
+  opacity: 0.3;
+  filter: blur(20px);
+  z-index: 0;
+}
+
+.badge-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 24px;
+  position: relative;
+  z-index: 1;
+  transition: all 0.3s ease;
+}
+
+.badge-progress-ring {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  pointer-events: none;
+}
+
+.badge-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  z-index: 1;
+}
+
+.badge-name {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.badge-points {
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+.badge-lock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 20px;
+  z-index: 2;
+}
+
+.badge-rarity-indicator {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+}
+
+/* ============================================================================
+   Achievement Card
+   ============================================================================ */
+
+.achievement-card {
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+  overflow: hidden;
+}
+
+.achievement-card.rarity-legendary {
+  border-color: #f59e0b;
+  box-shadow: 0 0 20px #f59e0b20;
+}
+
+.achievement-card.rarity-epic {
+  border-color: #a855f7;
+}
+
+.achievement-card.rarity-rare {
+  border-color: #3b82f6;
+}
+
+.achievement-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.achievement-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+}
+
+.achievement-card-info {
+  flex: 1;
+}
+
+.achievement-card-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.achievement-card-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+}
+
+.meta-category {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.achievement-card-unlocked {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: #22c55e;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.achievement-card-body {
+  padding: 0 12px 12px 12px;
+}
+
+.achievement-description {
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 16px;
+}
+
+.achievement-requirements,
+.achievement-rewards {
+  margin-bottom: 16px;
+}
+
+.achievement-requirements h5,
+.achievement-rewards h5 {
+  margin: 0 0 8px 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--theia-ui-font-color2);
+}
+
+.requirement-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  margin-bottom: 4px;
+  background: var(--theia-input-background);
+  border-radius: 6px;
+}
+
+.requirement-item.complete {
+  color: #22c55e;
+}
+
+.reward-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  color: var(--theia-ui-font-color2);
+}
+
+.achievement-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.share-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.achievement-secret {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Achievement Stats
+   ============================================================================ */
+
+.achievement-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 18px;
+}
+
+.stat-content {
+  flex: 1;
+}
+
+.stat-value {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.stat-label {
+  display: block;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.stat-trend {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.rarity-breakdown {
+  display: flex;
+  gap: 4px;
+}
+
+.rarity-stats {
+  display: flex;
+  gap: 8px;
+}
+
+.rarity-stat-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.rarity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* ============================================================================
+   Achievement Showcase
+   ============================================================================ */
+
+.achievement-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.showcase-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.showcase-badge-large {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 4px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.showcase-badge-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 36px;
+}
+
+.showcase-badge-rarity {
+  position: absolute;
+  bottom: -8px;
+  padding: 4px 12px;
+  background: var(--theia-editor-background);
+  border-radius: 12px;
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.showcase-name {
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.showcase-description {
+  text-align: center;
+  color: var(--theia-ui-font-color2);
+  max-width: 300px;
+}
+
+.showcase-points {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+.showcase-thumbnails {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.showcase-thumb {
+  width: 48px;
+  height: 48px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--theia-input-background);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.showcase-thumb.active {
+  border-color: var(--theia-accent-color3);
+  transform: scale(1.1);
+}
+
+.thumb-icon {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.achievement-showcase-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px;
+  text-align: center;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Achievement Filter Bar
+   ============================================================================ */
+
+.achievement-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--theia-ui-font-color2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.filter-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 20px;
+  background: var(--theia-input-background);
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-chip.active {
+  background: var(--theia-accent-color3);
+  color: white;
+  border-color: var(--theia-accent-color3);
+}
+
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ============================================================================
+   Reward History View
+   ============================================================================ */
+
+.reward-history-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100%;
+}
+
+.reward-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.reward-stats-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.stat-card.total-xp .stat-icon {
+  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+}
+
+.stat-card.avg-xp .stat-icon {
+  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+}
+
+.stat-card.best-day .stat-icon {
+  background: linear-gradient(135deg, #22c55e 0%, #14b8a6 100%);
+}
+
+.date-range-selector {
+  display: flex;
+  gap: 8px;
+}
+
+.preset-btn {
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.preset-btn.active {
+  background: var(--theia-accent-color3);
+  color: white;
+  border-color: var(--theia-accent-color3);
+}
+
+/* ============================================================================
+   Reward Timeline
+   ============================================================================ */
+
+.reward-history-content {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.reward-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.timeline-days {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timeline-day {
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+  overflow: hidden;
+}
+
+.timeline-day-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.timeline-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.date-day {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.date-month {
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.date-weekday {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.timeline-stats {
+  flex: 1;
+  display: flex;
+  gap: 16px;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.xp-stat {
+  color: #f59e0b;
+}
+
+.timeline-day-rewards {
+  padding: 0 12px 12px 12px;
+}
+
+.source-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px;
+  background: var(--theia-input-background);
+  border-radius: 6px;
+}
+
+.source-breakdown-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.source-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.rewards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.day-achievements {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.day-achievements-label {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.day-achievement-tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: #f59e0b20;
+  color: #f59e0b;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+/* ============================================================================
+   Reward Item
+   ============================================================================ */
+
+.reward-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.reward-item:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.reward-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+}
+
+.reward-content {
+  flex: 1;
+}
+
+.reward-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+.reward-source {
+  font-weight: 600;
+}
+
+.reward-time {
+  color: var(--theia-ui-font-color2);
+}
+
+.reward-description {
+  font-size: 13px;
+}
+
+.reward-details {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.reward-amount {
+  font-weight: 600;
+}
+
+.reward-expiry {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: #ef4444;
+}
+
+/* ============================================================================
+   Source Breakdown Chart
+   ============================================================================ */
+
+.source-breakdown-chart {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.source-breakdown-chart h4 {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.breakdown-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.breakdown-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.breakdown-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 11px;
+}
+
+.breakdown-name {
+  flex: 1;
+  margin-left: 8px;
+  font-size: 12px;
+}
+
+.breakdown-count {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.breakdown-bar {
+  height: 6px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.breakdown-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.breakdown-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.breakdown-percentage {
+  font-weight: 600;
+}
+
+/* ============================================================================
+   Outcome Analysis View
+   ============================================================================ */
+
+.outcome-analysis-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100%;
+}
+
+.analysis-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.period-selector {
+  display: flex;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.analysis-content-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.analysis-left-col,
+.analysis-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+/* ============================================================================
+   Analysis Summary Cards
+   ============================================================================ */
+
+.analysis-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.summary-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+  border: 1px solid var(--theia-panel-border);
+  border-top-width: 3px;
+}
+
+.summary-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 16px;
+}
+
+.summary-content {
+  flex: 1;
+}
+
+.summary-label {
+  display: block;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.summary-value {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.summary-sub {
+  display: block;
+  font-size: 10px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Skill Breakdown Chart
+   ============================================================================ */
+
+.skill-breakdown-chart {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.skill-breakdown-chart h3 {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.breakdown-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.breakdown-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.breakdown-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.breakdown-category {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.breakdown-stats {
+  display: flex;
+  gap: 16px;
+}
+
+.breakdown-xp {
+  font-weight: 600;
+}
+
+.breakdown-count {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.breakdown-bar {
+  height: 8px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.breakdown-fill {
+  height: 100%;
+  background: var(--theia-accent-color3);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.breakdown-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Strengths & Improvements Sections
+   ============================================================================ */
+
+.strengths-section,
+.improvements-section {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.strengths-section h3,
+.improvements-section h3 {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.strengths-list,
+.improvements-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.strength-card,
+.improvement-card {
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  border-left: 3px solid;
+}
+
+.strength-card {
+  border-left-color: #22c55e;
+}
+
+.improvement-card {
+  border-left-color: #f59e0b;
+}
+
+.strength-header {
+  margin-bottom: 8px;
+}
+
+.strength-category {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.strength-description,
+.improvement-description {
+  font-size: 13px;
+  margin: 0 0 8px 0;
+}
+
+.strength-evidence,
+.improvement-suggestions {
+  font-size: 12px;
+}
+
+.strength-evidence span,
+.improvement-suggestions span {
+  display: block;
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 4px;
+}
+
+.strength-evidence ul,
+.improvement-suggestions ul {
+  margin: 4px 0 0 0;
+  padding-left: 16px;
+}
+
+.improvement-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.improvement-category {
+  font-weight: 600;
+}
+
+.improvement-priority {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+/* ============================================================================
+   Recommendations Section
+   ============================================================================ */
+
+.recommendations-section {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.recommendations-section h3 {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recommendations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recommendation-card {
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.recommendation-header {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.recommendation-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--theia-accent-color3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 16px;
+}
+
+.recommendation-info {
+  flex: 1;
+}
+
+.recommendation-info h4 {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.recommendation-info p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.recommendation-priority {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: white;
+}
+
+.recommendation-impact {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.impact-value {
+  font-weight: 600;
+  color: var(--theia-accent-color3);
+}
+
+.recommendation-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.recommendation-action-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ============================================================================
+   Stage Progress Chart
+   ============================================================================ */
+
+.stage-progress-chart {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.stage-progress-chart h3 {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stage-progress-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stage-progress-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stage-progress-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.stage-name {
+  font-weight: 600;
+}
+
+.stage-percent {
+  color: var(--theia-accent-color3);
+  font-weight: 600;
+}
+
+.stage-progress-bar {
+  height: 8px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.stage-progress-fill {
+  height: 100%;
+  background: var(--theia-accent-color3);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.stage-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Activity Heatmap
+   ============================================================================ */
+
+.activity-heatmap {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.activity-heatmap h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.heatmap-grid {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+
+.heatmap-week {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.heatmap-day {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.legend-colors {
+  display: flex;
+  gap: 2px;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* ============================================================================
+   Progress Prediction View
+   ============================================================================ */
+
+.progress-prediction-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.prediction-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.confidence-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.model-version {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.prediction-overview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+/* ============================================================================
+   Overall Prediction Card
+   ============================================================================ */
+
+.overall-prediction-card {
+  padding: 20px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.overall-prediction-card .card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--theia-accent-color3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+}
+
+.card-info h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.card-subtitle {
+  font-size: 13px;
+  color: var(--theia-ui-font-color2);
+}
+
+.completion-display {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.completion-date {
+  text-align: center;
+}
+
+.date-label {
+  display: block;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.date-value {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.days-remaining {
+  text-align: center;
+}
+
+.days-number {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--theia-accent-color3);
+}
+
+.days-label {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.projected-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+}
+
+.milestones-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.milestones-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 8px;
+}
+
+.milestone-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.milestone-marker {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--theia-accent-color3);
+}
+
+.milestone-content {
+  flex: 1;
+}
+
+.milestone-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.milestone-date {
+  display: block;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Stage Prediction Card
+   ============================================================================ */
+
+.stage-predictions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.stage-prediction-card {
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stage-prediction-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+.stage-prediction-card .card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-top-width: 3px;
+  border-top-style: solid;
+}
+
+.stage-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 18px;
+}
+
+.stage-info h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stage-status {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.probability-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: white;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.probability-badge span:last-child {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stage-prediction-card .card-body {
+  padding: 12px;
+}
+
+.prediction-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.prediction-confidence {
+  margin-bottom: 12px;
+}
+
+.prediction-confidence span {
+  display: block;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 4px;
+}
+
+.confidence-bar {
+  height: 6px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.confidence-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.prediction-factors,
+.prediction-recommendations {
+  margin-top: 12px;
+}
+
+.prediction-factors span,
+.prediction-recommendations span {
+  display: block;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 6px;
+}
+
+.factor-item,
+.recommendation-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.factor-item.positive {
+  color: #22c55e;
+}
+
+.factor-item.negative {
+  color: #ef4444;
+}
+
+/* ============================================================================
+   Prediction Factors Panel
+   ============================================================================ */
+
+.prediction-factors-panel {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.prediction-factors-panel h3 {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.factors-description {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 16px;
+}
+
+.factors-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.factors-column h4 {
+  margin: 0 0 12px 0;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.factors-column.positive h4 {
+  color: #22c55e;
+}
+
+.factors-column.negative h4 {
+  color: #ef4444;
+}
+
+.factors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.factors-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Scenario Comparison
+   ============================================================================ */
+
+.scenario-comparison {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.scenario-comparison h3 {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.scenarios-description {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 16px;
+}
+
+.scenario-selector {
+  display: flex;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  padding: 4px;
+  margin-bottom: 16px;
+}
+
+.scenario-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  font-size: 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.scenario-btn.optimistic {
+  color: #22c55e;
+}
+
+.scenario-btn.pessimistic {
+  color: #ef4444;
+}
+
+.scenario-btn.active {
+  background: var(--theia-accent-color3);
+  color: white;
+}
+
+.scenario-results {
+  display: flex;
+  justify-content: space-around;
+  padding: 16px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.result-completion,
+.result-confidence {
+  text-align: center;
+}
+
+.result-completion span,
+.result-confidence span {
+  display: block;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+  margin-bottom: 4px;
+}
+
+.result-date,
+.result-value {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.scenario-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scenario-stage-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: var(--theia-input-background);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.stage-mini-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 12px;
+}
+
+.stage-mini-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+.stage-mini-date {
+  font-weight: 600;
+}
+
+/* ============================================================================
+   Target Adjustment Modal
+   ============================================================================ */
+
+.target-adjustment-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: var(--theia-editor-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  width: 400px;
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid var(--theia-panel-border);
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--theia-ui-font-color2);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.modal-body {
+  padding: 16px;
+}
+
+.target-adjustment h3 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.target-slider-container {
+  margin: 16px 0;
+}
+
+.target-display {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.target-label {
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+.target-date {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--theia-accent-color3);
+}
+
+.target-slider {
+  width: 100%;
+  height: 6px;
+  background: var(--theia-ui-font-color3);
+  border-radius: 3px;
+  outline: none;
+  -webkit-appearance: none;
+}
+
+.target-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--theia-accent-color3);
+  cursor: pointer;
+}
+
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.save-target-btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ============================================================================
+   Export Report View
+   ============================================================================ */
+
+.export-report-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100%;
+}
+
+.export-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.export-primary-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: none;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.export-primary-btn:hover {
+  background: var(--theia-accent-color3)dd;
+}
+
+.export-primary-btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.export-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.export-options-column,
+.export-preview-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+/* ============================================================================
+   Format Selector
+   ============================================================================ */
+
+.format-selector h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.formats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.format-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--theia-panel-border);
+  border-radius: 12px;
+  background: var(--theia-input-background);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.format-card:hover {
+  border-color: var(--theia-accent-color3);
+}
+
+.format-card.selected {
+  background: var(--theia-accent-color3);
+  border-color: var(--theia-accent-color3);
+}
+
+.format-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+}
+
+.format-name {
+  font-weight: 600;
+}
+
+.format-description {
+  font-size: 11px;
+  text-align: center;
+  color: var(--theia-ui-font-color2);
+}
+
+.format-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: white;
+}
+
+/* ============================================================================
+   Date Range Picker
+   ============================================================================ */
+
+.date-range-picker h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.preset-buttons {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.preset-btn {
+  padding: 8px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.custom-range {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.custom-range-inputs {
+  display: flex;
+  gap: 8px;
+}
+
+.input-group {
+  flex: 1;
+}
+
+.input-group label {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  color: var(--theia-input-foreground);
+}
+
+.apply-custom-btn {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-button-secondaryBackground);
+  cursor: pointer;
+}
+
+/* ============================================================================
+   Section Selector
+   ============================================================================ */
+
+.section-selector h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.selector-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.toggle-all-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 6px;
+  background: var(--theia-input-background);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.sections-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.section-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--theia-panel-border);
+  border-radius: 8px;
+  background: var(--theia-input-background);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.section-chip.selected {
+  background: var(--theia-accent-color3);
+  border-color: var(--theia-accent-color3);
+  color: white;
+}
+
+.chip-content {
+  flex: 1;
+}
+
+.chip-name {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.chip-description {
+  display: block;
+  font-size: 10px;
+}
+
+/* ============================================================================
+   Export Options Panel
+   ============================================================================ */
+
+.export-options-panel h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.option-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.option-item:hover {
+  background: var(--theia-widget-selectionBorder);
+}
+
+.option-content {
+  flex: 1;
+}
+
+.option-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.option-description {
+  display: block;
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Report Preview Panel
+   ============================================================================ */
+
+.report-preview-panel {
+  padding: 16px;
+  background: var(--theia-sideBar-background);
+  border-radius: 12px;
+  border: 1px solid var(--theia-panel-border);
+}
+
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.preview-header h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.preview-format {
+  padding: 4px 8px;
+  background: var(--theia-accent-color3);
+  color: white;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.preview-content {
+  background: white;
+  border-radius: 8px;
+  padding: 20px;
+  min-height: 400px;
+}
+
+/* PDF Preview */
+.pdf-preview .pdf-page {
+  max-width: 300px;
+  margin: 0 auto;
+}
+
+.pdf-preview .pdf-header {
+  text-align: center;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.pdf-preview .pdf-header h1 {
+  margin: 0;
+  font-size: 18px;
+  color: #1f2937;
+}
+
+.pdf-preview .pdf-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 8px;
+}
+
+.pdf-preview .pdf-section {
+  margin-bottom: 16px;
+}
+
+.pdf-preview .pdf-section h2 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  color: #374151;
+}
+
+.pdf-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.pdf-summary-item {
+  text-align: center;
+  padding: 8px;
+  background: #f9fafb;
+  border-radius: 6px;
+}
+
+.pdf-summary-item .label {
+  display: block;
+  font-size: 10px;
+  color: #6b7280;
+}
+
+.pdf-summary-item .value {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.pdf-stage-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pdf-stage-item .stage-name {
+  flex: 1;
+  font-size: 12px;
+}
+
+.pdf-progress-bar {
+  flex: 1;
+  height: 8px;
+  background: #e5e5e5;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.pdf-progress-fill {
+  height: 100%;
+  background: var(--theia-accent-color3);
+  border-radius: 4px;
+}
+
+/* JSON Preview */
+.json-preview {
+  background: #1f2937;
+  border-radius: 8px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.json-preview pre {
+  margin: 0;
+  font-family: 'Monaco', 'Menlo', monospace;
+  font-size: 11px;
+  color: #e5e7eb;
+}
+
+/* CSV Preview */
+.csv-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.csv-preview th,
+.csv-preview td {
+  padding: 8px;
+  border: 1px solid #e5e5e5;
+  text-align: left;
+}
+
+.csv-preview th {
+  background: #f9fafb;
+  font-weight: 600;
+}
+
+/* ============================================================================
+   Export History
+   ============================================================================ */
+
+.export-history h4 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: var(--theia-input-background);
+  border-radius: 8px;
+}
+
+.history-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+}
+
+.history-info {
+  flex: 1;
+}
+
+.history-format {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.history-date {
+  font-size: 11px;
+  color: var(--theia-ui-font-color2);
+}
+
+.history-download-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--theia-button-secondaryBackground);
+  color: var(--theia-button-foreground);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.export-history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   Export Stats
+   ============================================================================ */
+
+.export-stats {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding: 12px;
+  background: var(--theia-sideBar-background);
+  border-radius: 8px;
+}
+
+.export-stats .stat-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--theia-ui-font-color2);
+}
+
+/* ============================================================================
+   View Placeholder
+   ============================================================================ */
+
+.view-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--theia-ui-font-color2);
+}
+
+.view-placeholder i {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.view-placeholder h3 {
+  margin: 0 0 8px 0;
+}
+
+.view-placeholder p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* ============================================================================
+   Animations
+   ============================================================================ */
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
+}
+
+/* ============================================================================
+   Responsive
+   ============================================================================ */
+
+@media (max-width: 1024px) {
+  .export-content {
+    grid-template-columns: 1fr;
+  }
+
+  .analysis-content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reward-history-content {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .overview-cards-row {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-cards-row {
+    grid-template-columns: 1fr;
+  }
+
+  .widgets-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .achievement-stats {
+    grid-template-columns: 1fr;
+  }
+}

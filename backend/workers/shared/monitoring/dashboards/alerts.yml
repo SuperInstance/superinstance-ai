@@ -1,0 +1,358 @@
+# Prometheus Alert Rules for SuperInstance.AI Workers
+#
+# Define alert thresholds for all workers
+
+groups:
+  - name: worker_alerts
+    interval: 30s
+    rules:
+      # High error rate alert
+      - alert: HighErrorRate
+        expr: |
+          rate(http_errors_total[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          component: workers
+        annotations:
+          summary: "High error rate on {{ $labels.worker }}"
+          description: "Error rate is {{ $value | humanizePercentage }} for worker {{ $labels.worker }}"
+
+      # High latency alert
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95, rate(http_request_duration_ms_bucket[5m])) > 2000
+        for: 10m
+        labels:
+          severity: warning
+          component: workers
+        annotations:
+          summary: "High latency on {{ $labels.worker }}"
+          description: "p95 latency is {{ $value }}ms for worker {{ $labels.worker }}"
+
+      # Very high latency alert
+      - alert: VeryHighLatency
+        expr: |
+          histogram_quantile(0.95, rate(http_request_duration_ms_bucket[5m])) > 5000
+        for: 5m
+        labels:
+          severity: critical
+          component: workers
+        annotations:
+          summary: "Very high latency on {{ $labels.worker }}"
+          description: "p95 latency is {{ $value }}ms for worker {{ $labels.worker }}"
+
+      # Worker down alert
+      - alert: WorkerDown
+        expr: up{job=~".*-worker"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: workers
+        annotations:
+          summary: "Worker {{ $labels.worker }} is down"
+          description: "Worker {{ $labels.worker }} has been down for more than 2 minutes"
+
+      # High memory usage alert
+      - alert: HighMemoryUsage
+        expr: memory_usage_percentage > 80
+        for: 10m
+        labels:
+          severity: warning
+          component: workers
+        annotations:
+          summary: "High memory usage on {{ $labels.worker }}"
+          description: "Memory usage is {{ $value }}% for worker {{ $labels.worker }}"
+
+      # Critical memory usage alert
+      - alert: CriticalMemoryUsage
+        expr: memory_usage_percentage > 95
+        for: 5m
+        labels:
+          severity: critical
+          component: workers
+        annotations:
+          summary: "Critical memory usage on {{ $labels.worker }}"
+          description: "Memory usage is {{ $value }}% for worker {{ $labels.worker }}"
+
+  - name: escalation_alerts
+    interval: 30s
+    rules:
+      # High BOT tier latency
+      - alert: BotTierSlow
+        expr: |
+          histogram_quantile(0.95, rate(escalation_decision_duration_bot_ms_bucket[5m])) > 100
+        for: 5m
+        labels:
+          severity: warning
+          component: escalation
+        annotations:
+          summary: "BOT tier is slow"
+          description: "BOT tier p95 latency is {{ $value }}ms"
+
+      # High escalation rate
+      - alert: HighEscalationRate
+        expr: |
+          rate(escalation_triggered_total[5m]) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          component: escalation
+        annotations:
+          summary: "High escalation rate"
+          description: "Escalation rate is {{ $value | humanizePercentage }}"
+
+  - name: database_alerts
+    interval: 30s
+    rules:
+      # Slow D1 queries
+      - alert: SlowD1Queries
+        expr: |
+          histogram_quantile(0.95, rate(db_query_duration_ms_bucket[5m])) > 1000
+        for: 10m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "Slow D1 queries on {{ $labels.table }}"
+          description: "p95 query time is {{ $value }}ms"
+
+      # Slow KV operations
+      - alert: SlowKVOperations
+        expr: |
+          histogram_quantile(0.95, rate(kv_get_duration_ms_bucket[5m])) > 500
+        for: 10m
+        labels:
+          severity: warning
+          component: cache
+        annotations:
+          summary: "Slow KV get operations"
+          description: "p95 KV get time is {{ $value }}ms"
+
+      # Low cache hit rate
+      - alert: LowCacheHitRate
+        expr: |
+          cache_hits_total / (cache_hits_total + cache_misses_total) < 0.5
+        for: 15m
+        labels:
+          severity: info
+          component: cache
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate is {{ $value | humanizePercentage }}"
+
+  - name: gamification_alerts
+    interval: 30s
+    rules:
+      # Low leaderboard update rate
+      - alert: StaleLeaderboards
+        expr: |
+          time() - max(gamification_leaderboard_update_timestamp) > 300
+        for: 5m
+        labels:
+          severity: warning
+          component: gamification
+        annotations:
+          summary: "Leaderboards are stale"
+          description: "Leaderboards haven't been updated in over 5 minutes"
+
+  - name: audio_alerts
+    interval: 30s
+    rules:
+      # TTS failure rate
+      - alert: HighTTSFailureRate
+        expr: |
+          rate(audio_provider_failures_total{provider=~"elevenlabs|coqui|nvidia_ace"}[5m]) /
+          rate(audio_tts_requests_total[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          component: audio
+        annotations:
+          summary: "High TTS failure rate for {{ $labels.provider }}"
+          description: "TTS failure rate is {{ $value | humanizePercentage }}"
+
+  - name: session_alerts
+    interval: 30s
+    rules:
+      # WebSocket connection failures
+      - alert: HighWebSocketFailureRate
+        expr: |
+          rate(websocket_disconnections_total[5m]) / rate(websocket_connections_total[5m]) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          component: session
+        annotations:
+          summary: "High WebSocket disconnection rate"
+          description: "WebSocket disconnection rate is {{ $value | humanizePercentage }}"
+
+  - name: langgraph_alerts
+    interval: 30s
+    rules:
+      # High workflow failure rate
+      - alert: HighWorkflowFailureRate
+        expr: |
+          rate(workflow_completions_total{status="failed"}[5m]) /
+          rate(workflow_completions_total[5m]) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          component: langgraph
+        annotations:
+          summary: "High workflow failure rate"
+          description: "Workflow failure rate is {{ $value | humanizePercentage }}"
+
+      # Workflow execution timeout
+      - alert: WorkflowExecutionTimeout
+        expr: |
+          histogram_quantile(0.95, rate(workflow_execution_duration_milliseconds_bucket[5m])) > 60000
+        for: 5m
+        labels:
+          severity: warning
+          component: langgraph
+        annotations:
+          summary: "Workflow executions taking too long"
+          description: "p95 workflow execution time is {{ $value }}ms"
+
+      # High workflow queue depth
+      - alert: HighWorkflowQueueDepth
+        expr: workflow_active_executions > 50
+        for: 15m
+        labels:
+          severity: warning
+          component: langgraph
+        annotations:
+          summary: "Too many active workflows"
+          description: "Currently {{ $value }} active workflows"
+
+  - name: lora_training_alerts
+    interval: 30s
+    rules:
+      # Training job stuck
+      - alert: TrainingJobStuck
+        expr: |
+          time() - max(lora_training_jobs_submitted_total_timestamp) > 7200
+        for: 30m
+        labels:
+          severity: warning
+          component: lora-training
+        annotations:
+          summary: "Training job may be stuck"
+          description: "Training job running for over 2 hours"
+
+      # High training queue
+      - alert: HighTrainingQueue
+        expr: lora_training_queue_depth > 20
+        for: 15m
+        labels:
+          severity: info
+          component: lora-training
+        annotations:
+          summary: "High training queue depth"
+          description: "{{ $value }} jobs waiting in queue"
+
+      # Adapter validation failure rate
+      - alert: HighAdapterValidationFailureRate
+        expr: |
+          rate(lora_adapter_validations_total{passed="false"}[5m]) /
+          rate(lora_adapter_validations_total[5m]) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          component: lora-training
+        annotations:
+          summary: "High adapter validation failure rate"
+          description: "Validation failure rate is {{ $value | humanizePercentage }}"
+
+      # High adapter rollback rate
+      - alert: HighAdapterRollbackRate
+        expr: |
+          rate(lora_adapter_rollbacks_total[5m]) > 0.1
+        for: 15m
+        labels:
+          severity: warning
+          component: lora-training
+        annotations:
+          summary: "High adapter rollback rate"
+          description: "Adapter rollback rate is {{ $value }}/sec"
+
+  - name: preference_learning_alerts
+    interval: 30s
+    rules:
+      # Low analysis completion rate
+      - alert: LowAnalysisCompletionRate
+        expr: |
+          rate(preference_analyses_completed_total[10m]) /
+          rate(preference_analyses_started_total[10m]) < 0.5
+        for: 20m
+        labels:
+          severity: warning
+          component: preference-learning
+        annotations:
+          summary: "Low preference analysis completion rate"
+          description: "Only {{ $value | humanizePercentage }} of analyses completing"
+
+      # High generation failure rate
+      - alert: HighGenerationFailureRate
+        expr: |
+          rate(preference_generations_completed_total{success="false"}[5m]) /
+          rate(preference_generations_completed_total[5m]) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          component: preference-learning
+        annotations:
+          summary: "High personalized generation failure rate"
+          description: "Generation failure rate is {{ $value | humanizePercentage }}"
+
+      # Low personalization weight
+      - alert: LowPersonalizationUsage
+        expr: |
+          avg(preference_personalization_weight) < 0.3
+        for: 1h
+        labels:
+          severity: info
+          component: preference-learning
+        annotations:
+          summary: "Low personalization usage"
+          description: "Average personalization weight is only {{ $value }}"
+
+  - name: playtesting_alerts
+    interval: 30s
+    rules:
+      # Low bug detection rate
+      - alert: LowBugDetectionRate
+        expr: |
+          rate(playtesting_bugs_detected_total[1h]) < 0.01
+        for: 2h
+        labels:
+          severity: info
+          component: playtesting
+        annotations:
+          summary: "Low bug detection rate"
+          description: "Bug detection rate is {{ $value }}/sec"
+
+      # High agent anomaly rate
+      - alert: HighAgentAnomalyRate
+        expr: |
+          rate(playtesting_agent_anomalies_total[5m]) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          component: playtesting
+        annotations:
+          summary: "High agent anomaly rate"
+          description: "Agent anomaly rate is {{ $value }}/sec"
+
+      # Low test coverage
+      - alert: LowTestCoverage
+        expr: |
+          avg(playtesting_overall_coverage) < 0.5
+        for: 1h
+        labels:
+          severity: warning
+          component: playtesting
+        annotations:
+          summary: "Low test coverage"
+          description: "Overall coverage is {{ $value | humanizePercentage }}"

@@ -43,58 +43,70 @@ pnpm build
 
 ---
 
-## Documentation Categories
+## Documentation by Category
 
-### User Guides
-Guides for end-users of SuperInstance.AI products.
+### Getting Started
 
-- [First Session](user/getting-started/first-session.md) - Getting started
-- [StudyLoG First Session](user/getting-started/studylog-first-session.md) - Education product
-- [DMLoG First Session](user/getting-started/dmlog-first-session.md) - TTRPG product
-- [Keyboard Shortcuts](user/reference/keyboard-shortcuts.md) - Productivity shortcuts
+New to SuperInstance.AI? Start here.
+
+- [First Session Guide](user/getting-started/first-session.md) - Your first session walkthrough
+- [StudyLoG First Session](user/getting-started/studylog-first-session.md) - Education product onboarding
+- [DMLoG First Session](user/getting-started/dmlog-first-session.md) - TTRPG product onboarding
+- [Keyboard Shortcuts](user/reference/faq.md) - Productivity shortcuts
 - [FAQ](user/reference/faq.md) - Common questions
-- [Accessibility](user/accessibility/overview.md) - Accessibility features
-- [Style Guide](user/STYLE_GUIDE.md) - Writing style
-- [Documentation Summary](user/DOCUMENTATION_SUMMARY.md) - Complete user docs index
 
 ### Tutorials
-Step-by-step tutorials for using SuperInstance.AI features.
 
-- [Creator Mode](user/tutorials/creator-mode.md) - 3-column IDE layout
+Step-by-step guides for using SuperInstance.AI features.
+
+- [Creator Mode](user/tutorials/creator-mode.md) - 3-column IDE layout tutorial
 - [Asset Generator](user/tutorials/asset-generator.md) - ComfyUI-style node graph
 - [OpenHands Integration](user/tutorials/openhands.md) - Agentic coding
 - [Workflow Editor](user/tutorials/workflow-editor.md) - Visual workflow builder
 
 ### Developer Guides
+
 Guides for contributing to SuperInstance.AI.
 
 - [Development Setup](guides/developer/dev-setup.md) - Set up your environment
 - [Contributing](guides/developer/contributing.md) - Contribution guidelines
+- [Creating Workers](guides/developer/creating-worker.md) - Build a new worker
+- [Creating Extensions](guides/developer/creating-extension.md) - Build a Theia extension
 
 ### API Documentation
+
 Complete API documentation for all workers and services.
 
 - [API Summary](api/SUMMARY.md) - API overview
-- [Workers API](api/workers/) - Individual worker APIs
-  - [LangGraph](api/workers/langgraph.md) - Workflow orchestration
-  - [LoRA Training](api/workers/lora-training.md) - Training pipeline
-  - [MCP Server](api/workers/mcp-server.md) - Model Context Protocol
-  - [Preference Learning](api/workers/preference-learning.md) - Closed-loop learning
-  - [Playtesting Agents](api/workers/playtesting-agents.md) - AI playtesting
-  - [Asset Audio](api/workers/asset-audio.md) - TTS/STT services
 - [API Changelog](api/API_CHANGELOG.md) - Recent API changes
 - [API Versioning](api/API_VERSIONING.md) - Versioning strategy
 - [Testing Guide](api/testing-guide.md) - API testing
 
+#### Worker APIs
+
+- [LangGraph](api/workers/langgraph.md) - Workflow orchestration
+- [LoRA Training](api/workers/lora-training.md) - Training pipeline
+- [MCP Server](api/workers/mcp-server.md) - Model Context Protocol
+- [Preference Learning](api/workers/preference-learning.md) - Closed-loop learning
+- [Playtesting Agents](api/workers/playtesting-agents.md) - AI playtesting
+- [Asset Audio](api/workers/asset-audio.md) - TTS/STT services
+- [Session](api/workers/session.md) - Session management
+- [Memory](api/workers/memory.md) - Memory operations
+- [Escalation](api/workers/escalation.md) - Decision routing
+- [Godot Integration](api/workers/godot-integration.md) - Real-time sync
+
 ### Architecture
+
 System architecture documentation.
 
 - [Overview](architecture/overview.md) - System architecture
 - [Tech Stack Analysis 2026](architecture/TECH_STACK_ANALYSIS_2026.md) - Technology decisions
+- [Master Architecture](architecture/master-architecture.md) - Complete architecture
 - [Diagrams](architecture/diagrams/README.md) - Architecture diagrams
 - [Decision Records](architecture/decisions/README.md) - ADR documents
 
 ### Integration Guides
+
 Guides for integrating with SuperInstance.AI systems.
 
 - [Flecs Integration](../FLECS_INTEGRATION.md) - Entity Component System
@@ -103,6 +115,7 @@ Guides for integrating with SuperInstance.AI systems.
 - [Adapter Switching](../ADAPTER_SWITCHING_DESIGN.md) - Model switching
 
 ### Migration Guides
+
 Guides for migrating to new systems.
 
 - [Migration Checklist](migration/MIGRATION_CHECKLIST.md) - Pre-migration checklist
@@ -113,19 +126,23 @@ Guides for migrating to new systems.
 - [To LoRA](migration/MIGRATING_TO_LORA.md) - Training pipeline
 
 ### Operations
+
 Operational documentation for running SuperInstance.AI.
 
 - [Overview](ops/README.md) - Operations overview
-- [Runbooks](ops/runbooks/) - Operational procedures
-  - [Worker Down](ops/runbooks/worker-down.md) - Worker recovery
-  - [Database Down](ops/runbooks/database-down.md) - Database recovery
-  - [High Latency](ops/runbooks/high-latency.md) - Performance issues
-  - [Deployment Failed](ops/runbooks/deployment-failed.md) - Deployment recovery
-- [Disaster Recovery](ops/disaster-recovery.md) - DR procedures
 - [Onboarding](ops/onboarding.md) - Team onboarding
 - [Metrics](ops/metrics.md) - Metrics and monitoring
+- [Disaster Recovery](ops/disaster-recovery.md) - DR procedures
+
+#### Runbooks
+
+- [Worker Down](ops/runbooks/worker-down.md) - Worker recovery
+- [Database Down](ops/runbooks/database-down.md) - Database recovery
+- [High Latency](ops/runbooks/high-latency.md) - Performance issues
+- [Deployment Failed](ops/runbooks/deployment-failed.md) - Deployment recovery
 
 ### Security
+
 Security documentation and policies.
 
 - [Security Policy](security/security-policy.md) - Security overview
@@ -136,32 +153,44 @@ Security documentation and policies.
 - [Critical Issues](security/CRITICAL_ISSUES_SUMMARY.md) - Known security issues
 
 ### Performance
+
 Performance optimization documentation.
 
-- [Performance Guide](../performance.md) - Performance optimization
+- [Performance Guide](../PERFORMANCE_OPTIMIZATION_PLAN.md) - Performance optimization
 - [Observability Guide](../OBSERVABILITY_GUIDE.md) - Monitoring and observability
-- [Vector Search Optimization](../VECTOR_SEARCH_OPTIMIZATION_REPORT.md) - Vector DB tuning
-- [Performance Benchmark Report](../PERFORMANCE_BENCHMARK_REPORT.md) - Benchmark results
+- [Vector Search](../VECTOR_SEARCH_OPTIMIZATION_REPORT.md) - Vector DB tuning
+- [Benchmarks](../PERFORMANCE_BENCHMARK_REPORT.md) - Benchmark results
 
 ### Planning
+
 Roadmap and planning documents.
 
 - [Q2-Q3 2026 Roadmap](../ROADMAP_2026_Q2_Q3.md) - Development roadmap
 - [CI/CD Setup](../CI_CD_SETUP.md) - CI/CD configuration
+- [Documentation Roadmap](DOCUMENTATION_ROADMAP.md) - Documentation improvements
+- [Style Guide](DOCUMENTATION_STYLE_GUIDE.md) - Writing guidelines
 
 ---
 
 ## Products
 
 ### StudyLoG.AI
+
 AI/STEM education through progressive simulation. Learn how AI models work through visualization.
 
-**Stages**: Cognitive Mill → Electronics Playground → Intelligence Ranch → Sitka Sound → Digital Twins
+**Stages**: Cognitive Mill -> Electronics Playground -> Intelligence Ranch -> Sitka Sound -> Digital Twins
+
+| Engine | Technology | Max Agents | Status |
+|--------|-----------|------------|--------|
+| MicroVerse | Godot 2D | 50 | Complete |
+| Luanti | Voxel 3D | 500 | Planned |
+| OpenRTS | Godot 3D + Flecs | 10,000+ | In Progress |
 
 ### DMLoG.AI
+
 TTRPG with AI agents, temporal consciousness, and live game session visualization.
 
-**Stages**: DM Prep → Practice → Visualization → Ranch Simulation → Fishing Simulation
+**Stages**: DM Prep -> Practice -> Visualization -> Ranch Simulation -> Fishing Simulation
 
 ---
 
@@ -169,14 +198,14 @@ TTRPG with AI agents, temporal consciousness, and live game session visualizatio
 
 | Layer | Technology | Status |
 |-------|-----------|--------|
-| **IDE Framework** | Eclipse Theia | 🟡 In Progress |
-| **Agentic Coding** | OpenHands (MCP) | 🟡 60% |
-| **Workflow Engine** | LangGraph | 🟢 70% |
-| **Game Engine** | Godot 4.4+ | ✅ Complete |
-| **Game Logic** | Flecs ECS | 🟡 40% |
-| **Voice/Face** | NVIDIA ACE | 🟡 35% |
-| **Memory/Context** | Cloudflare Vectorize + D1 | ✅ Complete |
-| **Training Pipeline** | NVIDIA NeMo / PEFT | 🟢 65% |
+| **IDE Framework** | Eclipse Theia | In Progress |
+| **Agentic Coding** | OpenHands (MCP) | 60% |
+| **Workflow Engine** | LangGraph | 70% |
+| **Game Engine** | Godot 4.4+ | Complete |
+| **Game Logic** | Flecs ECS | 40% |
+| **Voice/Face** | NVIDIA ACE | 35% |
+| **Memory/Context** | Cloudflare Vectorize + D1 | Complete |
+| **Training Pipeline** | NVIDIA NeMo / PEFT | 65% |
 
 ---
 
@@ -184,15 +213,15 @@ TTRPG with AI agents, temporal consciousness, and live game session visualizatio
 
 | System | Status | Completion |
 |--------|--------|------------|
-| Preference Learning | 🟢 Backend | 75% |
-| LangGraph | 🟢 Backend | 70% |
-| LoRA Pipeline | 🟢 Backend | 65% |
-| OpenHands MCP | 🟡 Partial | 60% |
-| Asset Generator | 🟡 UI | 55% |
-| Creator Mode | 🟡 Prototype | 50% |
-| Flecs ECS | 🟡 Prototype | 40% |
-| NVIDIA ACE | 🟡 Prototype | 35% |
-| Playtesting Agents | 🔴 Design | 25% |
+| Preference Learning | Backend | 75% |
+| LangGraph | Backend | 70% |
+| LoRA Pipeline | Backend | 65% |
+| OpenHands MCP | Partial | 60% |
+| Asset Generator | UI | 55% |
+| Creator Mode | Prototype | 50% |
+| Flecs ECS | Prototype | 40% |
+| NVIDIA ACE | Prototype | 35% |
+| Playtesting Agents | Design | 25% |
 
 **Overall: 53% complete**
 
@@ -230,7 +259,7 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 <footer>
 ```
 
-See [docs/COMMIT_MESSAGE_GUIDE.md](../COMMIT_MESSAGE_GUIDE.md) for complete guidelines.
+See [COMMIT_MESSAGE_GUIDE.md](../COMMIT_MESSAGE_GUIDE.md) for complete guidelines.
 
 ---
 
@@ -239,6 +268,22 @@ See [docs/COMMIT_MESSAGE_GUIDE.md](../COMMIT_MESSAGE_GUIDE.md) for complete guid
 - **Documentation**: https://github.com/SuperInstance/SuperInstance-ai
 - **Issues**: https://github.com/SuperInstance/SuperInstance-ai/issues
 - **Discussions**: https://github.com/SuperInstance/SuperInstance-ai/discussions
+
+---
+
+## Biological Agent Mapping
+
+Universal across all products:
+
+| Biological | AI Architecture | StudyLoG | DMLoG |
+|------------|----------------|----------|-------|
+| Zooplankton | Token | Mill processing | Dialogue parsing |
+| Herring | Vector Swarm | Boids simulation | Horde combat |
+| Deckhand | SLM + LoRA | Quick checks | Fast NPCs |
+| Captain | Director Agent | Tutorial guide | Party leader |
+| Whale | Orchestrator | Multi-agent coordination | Dungeon Master |
+| Fleet | A2A Network | Agent ecosystem | Faction system |
+| Dog | LoRA Adapter | Fine-tuning | Character personalities |
 
 ---
 

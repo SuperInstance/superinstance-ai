@@ -1,25 +1,62 @@
 # SuperInstance.AI
 
-> Building the Minecraft of generative agent-based open worlds.
+<div align="center">
 
-**Every layer is a mill. Every agent is a millwright. Every user graduates to building mills.**
+**Building the Minecraft of generative agent-based open worlds**
+
+[![GitHub Stars](https://img.shields.io/github/stars/SuperInstance/SuperInstance-ai?style=social)](https://github.com/SuperInstance/SuperInstance-ai/stargazers)
+[![GitHub Issues](https://img.shields.io/github/issues/SuperInstance/SuperInstance-ai)](https://github.com/SuperInstance/SuperInstance-ai/issues)
+[![License](https://img.shields.io/github/license/SuperInstance/SuperInstance-ai)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Cloudflare%20Workers-orange)](https://workers.cloudflare.com/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)](https://www.typescriptlang.org/)
+
+[Documentation](https://docs.superinstance.ai) | [Website](https://superinstance.ai) | [Discord](https://discord.gg/superinstance) | [Blog](https://blog.superinstance.ai)
+
+*"Every layer is a mill. Every agent is a millwright. Every user graduates to building mills."*
+
+</div>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Quick Start](#quick-start)
+- [Products](#products)
+- [Architecture](#architecture)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Development](#development)
+- [Deployment](#deployment)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
 
 ## Overview
 
-SuperInstance.AI is a unified backend platform powering a family of gamified AI-native frontends for education, gaming, and creative tools.
+**SuperInstance.AI** is a unified backend platform powering a family of gamified AI-native frontends with **progressive quality scaling** from mobile 2D to RTX 3D.
 
-### Products
+The platform provides:
 
-| Product | Focus | Status |
-|---------|-------|--------|
-| **[StudyLoG.AI](https://studylog.ai)** | AI/STEM Education | 🚀 Building |
-| **[DMLoG.AI](https://dmlog.ai)** | TTRPG with AI Agents | 🚀 Building |
-| **MakerLoG.AI** | IoT/Robotics | Planned |
-| **FishingLoG.AI** | Ecological Simulation | Planned |
-| **ActiveLoG.AI** | Fitness Gamification | Planned |
-| **RealLoG.AI** | Content Creation | Planned |
+- **6-Tier Memory System** - Hierarchical memory from working to identity
+- **Multi-Agent Orchestration** - Biological agent mapping for intuitive AI
+- **Escalation Engine** - BOT/BRAIN/HUMAN routing with 94% cost savings
+- **AI-Native IDE** - Theia-based development environment
+- **Asset Generation** - 3D models, 2D art, and audio on demand
+- **3-Engine Progressive Quality** - Mobile 2D, Voxel 3D, RTX Cinematic
+
+### Current Status
+
+| Metric | Value |
+|--------|-------|
+| **Overall Completion** | 53% |
+| **Repository** | [github.com/SuperInstance/SuperInstance-ai](https://github.com/SuperInstance/SuperInstance-ai) |
+| **Files Tracked** | 1,388 |
+| **TypeScript Lines** | 103,366 |
+| **Total LOC** | ~950K |
+| **Latest Release** | v1.0.0-alpha |
 
 ---
 
@@ -27,7 +64,7 @@ SuperInstance.AI is a unified backend platform powering a family of gamified AI-
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 18+ or 20 LTS
 - pnpm 8+
 - Cloudflare Account (free tier available)
 - Git
@@ -35,9 +72,9 @@ SuperInstance.AI is a unified backend platform powering a family of gamified AI-
 ### Installation
 
 ```bash
-# Clone repository
-git clone https://github.com/SuperInstance/superinstance.ai.git
-cd superinstance.ai
+# Clone the repository
+git clone https://github.com/SuperInstance/SuperInstance-ai.git
+cd SuperInstance-ai
 
 # Install dependencies
 pnpm install
@@ -45,46 +82,61 @@ pnpm install
 # Copy environment template
 cp .env.example .env.local
 
-# Configure environment variables
+# Configure your environment (edit .env.local)
 nano .env.local
 ```
 
 ### Development
 
 ```bash
-# Start all services
+# Start all development servers
 pnpm dev
 
 # Run tests
 pnpm test
 
-# Run specific test suites
-pnpm test:unit
-pnpm test:integration
-pnpm test:e2e
-
-# Build all packages
+# Build for production
 pnpm build
-
-# Type check
-pnpm typecheck
-
-# Lint
-pnpm lint
 ```
 
-### Docker Development
+### First Steps
 
-```bash
-# Start all services with Docker
-docker compose up -d
+1. **Create a Cloudflare account** at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up)
+2. **Get your API credentials** from the Cloudflare dashboard
+3. **Configure `.env.local`** with your credentials
+4. **Run `pnpm dev`** to start local development servers
 
-# View logs
-docker compose logs -f
+For detailed setup instructions, see the [Development Setup Guide](docs/guides/developer/dev-setup.md).
 
-# Stop services
-docker compose down
-```
+---
+
+## Products
+
+SuperInstance.AI powers multiple products with a unified backend:
+
+### StudyLoG.AI
+
+[![StudyLoG.AI](https://img.shields.io/badge/StudyLoG.AI-AI%2FSTEM%20Education-blue)](https://studylog.ai)
+
+AI/STEM education through progressive simulation and interactive visualization.
+
+**Stages**: Cognitive Mill -> Electronics Playground -> Intelligence Ranch -> Sitka Sound -> Digital Twins
+
+### DMLoG.AI
+
+[![DMLoG.AI](https://img.shields.io/badge/DMLoG.AI-TTRPG%20Platform-purple)](https://dmlog.ai)
+
+TTRPG with AI agents, temporal consciousness, and live 3D visualization.
+
+**Stages**: DM Prep -> Practice -> Visualization -> Ranch Simulation -> Fishing Simulation
+
+### Future Products
+
+- **MakerLoG.AI** - IoT/Robotics design and manufacturing
+- **FishingLoG.AI** - Commercial fishing data and simulation
+- **ActiveLoG.AI** - Fitness gamification
+- **RealLoG.AI** - Content creation tools
+- **PlayerLoG.AI** - Pure gaming experiences
 
 ---
 
@@ -102,6 +154,10 @@ docker compose down
 │  │ Escalation  │ │    Outcome   │ │   Training  │ │ Theia    │ │
 │  │   Engine    │ │   Tracker    │ │  Collector  │ │ Extensions│ │
 │  └─────────────┘ └──────────────┘ └─────────────┘ └──────────┘ │
+│  ┌─────────────┐ ┌──────────────┐ ┌─────────────┐ ┌──────────┐ │
+│  │ Smart       │ │    GPU       │ │    MCP      │ │ Rust/Go  │ │
+│  │ Scheduler   │ │ Orchestrator  │ │   Server    │ │ Native   │ │
+│  └─────────────┘ └──────────────┘ └─────────────┘ └──────────┘ │
 └─────────────────────────────────────────────────────────────────┘
                               │
             ┌─────────────────┼─────────────────┐
@@ -112,146 +168,104 @@ docker compose down
     └─────────────┘   └─────────────┘   └─────────────┘
 ```
 
+### Core Systems
+
+| System | Description | Status |
+|--------|-------------|--------|
+| **Multi-Model Router** | LLM routing with fallbacks | Complete |
+| **Escalation Engine** | BOT/BRAIN/HUMAN decision routing | Complete |
+| **Memory System** | 6-tier hierarchical memory | Complete |
+| **Session Manager** | Multi-phase session lifecycle | Complete |
+| **Training Collector** | Decision/outcome data collection | Complete |
+| **Godot Bridge** | WebSocket real-time integration | In Progress |
+
 ---
 
 ## Features
 
-### 🧠 Intelligent AI Routing
-- **BOT Level**: Free, instant responses (<10ms)
-- **BRAIN Level**: Local LLM with cached context (~100ms)
-- **HUMAN Level**: Premium APIs for complex tasks (~500ms)
+### Intelligent AI Routing
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                   Decision Context                       │
+│  (stakes, novelty, urgency, progress, failures)         │
+└────────────────────────┬────────────────────────────────┘
+                         │
+           ┌─────────────┼─────────────┐
+           ▼             ▼             ▼
+    ┌──────────┐  ┌──────────┐  ┌──────────┐
+    │   BOT    │  │  BRAIN   │  │  HUMAN   │
+    │   Tier   │  │  Tier    │  │  Tier    │
+    │  (<10ms) │  │ (~100ms) │  │ (~500ms) │
+    │   Free   │  │  ~$0.001 │  │ ~$0.01   │
+    └──────────┘  └──────────┘  └──────────┘
+```
+
+- **BOT Level**: Free, instant responses for simple queries
+- **BRAIN Level**: Local LLM with cached context
+- **HUMAN Level**: Premium APIs for complex tasks
 - **Cost Savings**: Up to 94% vs. premium-only solutions
 
-### 🧩 6-Tier Memory System
-1. Working Memory - Current context
-2. Short-term Memory - Recent sessions
-3. Long-term Memory - Persistent storage
-4. Episodic Memory - Event timeline
-5. Semantic Memory - Extracted knowledge
-6. Procedural Memory - Skills and abilities
-
-### 🤖 Multi-Agent Orchestration
-- **Zooplankton**: Token-level processing
-- **Herring**: Vector swarm, boids simulation
-- **Deckhand**: SLM + LoRA, quick checks
-- **Captain**: Director agent, tutorial guide
-- **Whale**: Orchestrator, dungeon master
-- **Fleet**: A2A network, faction system
-
-### ⚡ Performance Optimizations
-- **Rust Wasm Embeddings**: 10-50x faster
-- **HNSW Vector Search**: 100-1000x faster
-- **Go Native Router**: 2-3x faster
-- **Smart Batching**: 50-90% cost savings
-
-### 🎨 AI-Native IDE (Theia)
-- Voice assistant (30+ commands)
-- Visual agent orchestration canvas
-- Multi-model router configuration
-- Progress tracking dashboard
-- Community marketplace
-- AI tutor widget
-
-### 📦 Asset Generation Pipeline
-- 3D models (glTF, GLB)
-- 2D art (multiple styles)
-- Audio (music, SFX, ambient)
-- Godot scenes and scripts
-
----
-
-## Documentation
-
-- [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) - Production deployment
-- [Platform Summary](docs/PLATFORM_SUMMARY.md) - Complete overview
-- [Rollout Checklist](docs/ROLLOUT_CHECKLIST.md) - Pre-deployment checklist
-- [Performance Optimization](docs/PERFORMANCE_OPTIMIZATION_PLAN.md) - Cost savings strategies
-- [World-Building Tools](docs/WORLDBUILDING_TOOLS.md) - Murmur integration
-
----
-
-## Project Structure
+### 6-Tier Memory System
 
 ```
-superinstance.ai/
-├── backend/                    # Cloudflare Workers
-│   ├── workers/               # Worker implementations
-│   │   ├── session/           # Session lifecycle
-│   │   ├── escalation/        # Decision routing
-│   │   ├── memory/            # 6-tier memory
-│   │   ├── training-collector/# Data collection
-│   │   ├── mcp-server/        # MCP protocol
-│   │   ├── smart-scheduler/   # Task scheduling
-│   │   ├── gpu-orchestrator/  # GPU routing
-│   │   └── batch-processor/   # Background jobs
-│   └── workers-native/         # Go native services
-│       └── router/            # High-performance HTTP
-├── packages/                   # Shared packages
-│   ├── character-sdk/         # AI character SDK
-│   ├── escalation/             # Escalation engine
-│   ├── memory-system/         # Memory system
-│   ├── native-components/      # Rust Wasm modules
-│   └── training-collector/     # Training data
-├── apps/
-│   ├── theia-ide/             # Theia IDE
-│   │   └── extensions/        # SI extensions
-│   └── mobile/                # React Native app
-├── tests/                      # Test suites
-│   ├── integration/           # Integration tests
-│   └── e2e/                   # E2E tests (Playwright)
-├── benchmarks/                 # Performance benchmarks
-├── scripts/                    # Automation scripts
-│   ├── ci/                    # CI/CD scripts
-│   ├── deploy/                # Deployment scripts
-│   ├── ops/                   # Operations scripts
-│   ├── security/              # Security scanning
-│   └── docs/                  # Documentation generation
-├── infra/                      # Infrastructure
-│   └── terraform/             # Terraform configs
-├── docker/                     # Docker configs
-├── docs/                       # Documentation
-└── .github/                   # GitHub workflows
+┌─────────────────────────────────────────────────────────┐
+│                   PROCEDURAL (6)                        │
+│              Skills and abilities                        │
+├─────────────────────────────────────────────────────────┤
+│                   REFLECTION (5)                         │
+│          Metacognitive insights                          │
+├─────────────────────────────────────────────────────────┤
+│                   IDENTITY (4)                           │
+│        Self-concept and values                           │
+├─────────────────────────────────────────────────────────┤
+│                   SEMANTIC (3)                           │
+│              Extracted concepts/facts                    │
+├─────────────────────────────────────────────────────────┤
+│                  EPISODIC (2)                            │
+│               Event timeline                             │
+├─────────────────────────────────────────────────────────┤
+│                  WORKING (1)                             │
+│              Current context (seconds)                   │
+└─────────────────────────────────────────────────────────┘
 ```
 
----
+### Multi-Agent Orchestration
 
-## Commands
+| Biological | AI Architecture | StudyLoG | DMLoG |
+|------------|----------------|----------|-------|
+| Zooplankton | Token | Processing | Dialogue parsing |
+| Herring | Vector Swarm | Boids simulation | Horde combat |
+| Deckhand | SLM + LoRA | Quick checks | Fast NPCs |
+| Captain | Director Agent | Tutorial guide | Party leader |
+| Whale | Orchestrator | Multi-agent coordination | Dungeon Master |
+| Fleet | A2A Network | Agent ecosystem | Faction system |
 
-### Development
+### AI-Native IDE (Theia)
 
-```bash
-pnpm dev              # Start development server
-pnpm build            # Build all packages
-pnpm test              # Run all tests
-pnpm typecheck         # Type check
-pnpm lint              # Lint code
-pnpm format            # Format code
-```
+**12 Theia Extensions** providing a Cursor-class development experience:
 
-### Deployment
+- **si-openhands** - Agentic coding via MCP (60% complete)
+- **si-creator-mode** - 3-column layout (50% complete)
+- **si-asset-generator** - ComfyUI-style node graph (55% complete)
+- **si-workflow-editor** - Visual workflow builder (70% complete)
+- **si-gassist** - Voice assistant (30+ commands)
+- **si-agent-director** - Agent orchestration canvas
+- **si-multi-model** - Model router configuration
+- **si-outcome-tracker** - Progress dashboard
+- **si-bazaar** - Community marketplace
+- **si-digital-tutor** - AI tutor widget
+- **si-setup-wizard** - Automated configuration
+- **si-godot-embed** - Godot panel embedding
 
-```bash
-pnpm deploy:staging    # Deploy to staging
-pnpm deploy:production # Deploy to production
-pnpm health:check      # Check service health
-```
+### Performance Optimizations
 
-### Docker
-
-```bash
-docker compose up -d   # Start all services
-docker compose logs -f  # View logs
-docker compose down    # Stop services
-```
-
-### Verification
-
-```bash
-node scripts/verify-deployment.ts    # Pre-deployment checks
-pnpm test:integration                # Integration tests
-pnpm test:e2e                         # E2E tests
-pnpm benchmark:run                    # Performance benchmarks
-```
+| Component | Improvement | Technology |
+|-----------|-------------|------------|
+| Embedding Generation | 10-50x faster | Rust Wasm + SIMD |
+| Vector Search | 100-1000x faster | HNSW Index |
+| HTTP Routing | 2-3x faster | Go + FastHTTP |
+| Cost Savings | 94% | Smart routing + batching |
 
 ---
 
@@ -264,10 +278,177 @@ pnpm benchmark:run                    # Performance benchmarks
 | **Database** | D1 (SQLite), KV, Vectorize |
 | **Storage** | R2 (S3-compatible) |
 | **Frontend** | Theia, React, React Native |
+| **Game Engine** | Godot 4.4+ |
 | **Testing** | Vitest, Playwright |
 | **CI/CD** | GitHub Actions |
 | **Infrastructure** | Terraform, Docker |
-| **Monitoring** | Grafana, Prometheus |
+
+### Supported AI Providers
+
+| Provider | Models | Status |
+|----------|--------|--------|
+| OpenAI | GPT-4, o1 | Integrated |
+| Anthropic | Claude 3.5/4 | Integrated |
+| Zhipu | GLM-4.7 | Integrated |
+| DeepSeek | V3/Reasoner | Integrated |
+| Cloudflare | Llama, Mistral | Integrated |
+| Local | Ollama, RTX | Integrated |
+
+---
+
+## Project Structure
+
+```
+SuperInstance-ai/
+├── backend/                    # Cloudflare Workers
+│   ├── workers/               # 26 worker implementations
+│   │   ├── multi-model-router/
+│   │   ├── godot-integration/
+│   │   ├── langgraph/
+│   │   ├── lora-training/
+│   │   ├── mcp-server/
+│   │   └── ...
+│   └── lib/                   # Shared libraries
+│       ├── studylog-coordinator/
+│       ├── memory-system/
+│       └── session-manager.ts
+├── packages/                   # Shared packages
+│   ├── character-sdk/         # AI character SDK
+│   ├── escalation/            # Escalation engine
+│   ├── training-collector/    # Training data
+│   └── ...
+├── apps/
+│   ├── theia-ide/             # Theia IDE
+│   │   └── extensions/        # 12 SI extensions
+│   └── mobile/                # React Native app
+├── godot-microverse/          # MicroVerse fork
+│   ├── flecs-gdextension/     # Flecs ECS
+│   └── addons/                # Godot addons
+├── docs/                      # Documentation
+│   ├── user/                  # User guides
+│   ├── api/                   # API reference
+│   ├── architecture/          # Architecture docs
+│   ├── guides/                # Developer guides
+│   └── migration/             # Migration guides
+├── tests/                     # Test suites
+├── benchmarks/                # Performance benchmarks
+├── scripts/                   # Automation scripts
+├── infra/                     # Infrastructure (Terraform)
+├── CLAUDE.md                  # Build manifest
+├── README.md                  # This file
+└── package.json
+```
+
+---
+
+## Development
+
+### Available Scripts
+
+```bash
+# Development
+pnpm dev              # Start all dev servers
+pnpm dev:worker       # Start specific worker
+pnpm dev:theia        # Start Theia IDE
+
+# Building
+pnpm build            # Build all packages
+pnpm build:worker     # Build specific worker
+
+# Testing
+pnpm test             # Run all tests
+pnpm test:unit        # Unit tests
+pnpm test:integration # Integration tests
+pnpm test:e2e         # End-to-end tests
+pnpm coverage         # Generate coverage report
+
+# Code Quality
+pnpm typecheck        # Type check
+pnpm lint             # Lint code
+pnpm lint:fix         # Fix lint issues
+pnpm format           # Format code
+
+# Deployment
+pnpm deploy:staging   # Deploy to staging
+pnpm deploy:production # Deploy to production
+pnpm health:check     # Check service health
+```
+
+### Docker Development
+
+```bash
+# Start all services with Docker
+docker compose up -d
+
+# View logs
+docker compose logs -f
+
+# Stop services
+docker compose down
+
+# Rebuild services
+docker compose up -d --build
+```
+
+### Environment Configuration
+
+Key environment variables (see `.env.example`):
+
+```env
+# Cloudflare
+CLOUDFLARE_API_TOKEN=your_token
+CLOUDFLARE_ACCOUNT_ID=your_account_id
+
+# AI Providers (optional - free tiers available)
+OPENAI_API_KEY=sk-...
+ANTHROPIC_API_KEY=sk-ant-...
+
+# Encryption
+ENCRYPTION_KEY=your_32_character_encryption_key
+```
+
+---
+
+## Deployment
+
+### Quick Deploy to Cloudflare
+
+```bash
+# Login to Cloudflare
+npx wrangler login
+
+# Deploy all workers
+pnpm deploy:staging
+
+# Verify deployment
+pnpm health:check
+```
+
+### Production Deployment
+
+For production deployment, see the [Deployment Guide](docs/DEPLOYMENT_GUIDE.md).
+
+---
+
+## Documentation
+
+- [Documentation Site](https://docs.superinstance.ai)
+- [API Reference](docs/api/README.md)
+- [Architecture Overview](docs/architecture/overview.md)
+- [Development Setup](docs/guides/developer/dev-setup.md)
+- [Contributing Guide](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
+
+### Key Documentation Files
+
+| Document | Description |
+|----------|-------------|
+| [CLAUDE.md](CLAUDE.md) | Build manifest and project overview |
+| [IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) | Current system status (53%) |
+| [PLATFORM_SUMMARY.md](docs/PLATFORM_SUMMARY.md) | Complete platform summary |
+| [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | Production deployment |
+| [DOCUMENTATION_ROADMAP.md](docs/DOCUMENTATION_ROADMAP.md) | Documentation improvements |
+| [DOCUMENTATION_STYLE_GUIDE.md](docs/DOCUMENTATION_STYLE_GUIDE.md) | Writing guidelines |
 
 ---
 
@@ -278,10 +459,61 @@ We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guid
 ### Development Workflow
 
 1. Fork the repository
-2. Create a feature branch
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Make your changes
-4. Run tests and linting
-5. Submit a pull request
+4. Run tests and linting (`pnpm test && pnpm lint`)
+5. Commit your changes (Conventional Commits format)
+6. Push to the branch (`git push origin feature/amazing-feature`)
+7. Open a Pull Request
+
+### Commit Message Format
+
+We use [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+<type>[optional scope]: <subject>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+**Types**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`
+
+---
+
+## Roadmap
+
+### Q2 2026 (Current)
+
+- [ ] Complete LangGraph state machine execution
+- [ ] Implement actual LoRA training execution
+- [ ] Connect OpenHands MCP tools to real backend
+- [ ] Complete Godot Bridge worker
+
+### Q3 2026
+
+- [ ] Complete Flecs ECS integration
+- [ ] NVIDIA ACE integration for OpenRTS
+- [ ] Deploy Creator Mode to production
+
+### Q4 2026+
+
+- [ ] Playtesting agent research
+- [ ] Advanced visual feedback systems
+- [ ] Enterprise features
+
+See [ROADMAP_2026_Q2_Q3.md](docs/ROADMAP_2026_Q2_Q3.md) for details.
+
+---
+
+## Support
+
+- **Documentation**: [docs.superinstance.ai](https://docs.superinstance.ai)
+- **GitHub**: [github.com/SuperInstance/SuperInstance-ai](https://github.com/SuperInstance/SuperInstance-ai)
+- **Issues**: [github.com/SuperInstance/SuperInstance-ai/issues](https://github.com/SuperInstance/SuperInstance-ai/issues)
+- **Discussions**: [github.com/SuperInstance/SuperInstance-ai/discussions](https://github.com/SuperInstance/SuperInstance-ai/discussions)
+- **Discord**: [discord.gg/superinstance](https://discord.gg/superinstance)
 
 ---
 
@@ -291,27 +523,21 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 ---
 
-## Support
-
-- **Documentation**: https://docs.superinstance.ai
-- **GitHub**: https://github.com/SuperInstance/superinstance.ai
-- **Discord**: https://discord.superinstance.ai
-- **Email**: support@superinstance.ai
-
----
-
 ## Acknowledgments
 
-Built with ❤️ by the SuperInstance.AI team.
+Built with the help of:
 
-Special thanks to:
-- Theia Project for the amazing IDE framework
-- Cloudflare for the excellent Workers platform
+- [Theia Project](https://theia-ide.org/) for the amazing IDE framework
+- [Cloudflare](https://workers.cloudflare.com/) for the excellent Workers platform
 - Our open source contributors
 - The AI community for the incredible tools we build upon
 
 ---
 
+<div align="center">
+
 **SuperInstance.AI** - Every layer is a mill. Every agent is a millwright. Every user graduates to building mills.
 
-*© 2025 SuperInstance.AI. All rights reserved.*
+*© 2026 SuperInstance.AI. All rights reserved.*
+
+</div>

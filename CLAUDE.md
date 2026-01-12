@@ -609,6 +609,9 @@ Key SuperInstance repositories studied for integration:
 - `docs/guides/developer/contributing.md` - Contributing guide
 - `docs/migration/` - Migration guides
 
+### Game Design
+- `docs/game-design/AI_GAME_INTEGRATION.md` - AI/ML concepts as gameplay mechanics (Cognitive Mill)
+
 ### Operations
 - `docs/ops/README.md` - Operations overview
 - `docs/ops/runbooks/` - Operational runbooks

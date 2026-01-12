@@ -849,6 +849,255 @@ function generateFallbackEmbedding(text: string): number[] {
 }
 
 // ============================================================================
+// Confucius-Pattern Routes
+// ============================================================================
+
+import {
+  getConfuciusManager,
+  handleConfuciusRequest,
+  type ConfuciusSessionStartRequest,
+  type ConfuciusSessionEndRequest,
+  type ConfuciusActionRequest,
+  type ConfuciusLogRequest,
+  type ConfuciusNoteRequest,
+} from './confucius';
+
+/**
+ * POST /api/confucius/session/start
+ * Start a new execution session with trajectory tracking
+ */
+router.post('/api/confucius/session/start', async (req) => {
+  try {
+    const body = await req.json() as ConfuciusSessionStartRequest;
+    const manager = getConfuciusManager();
+    const sessionId = manager.startSession(body.entityId, body.entityType, body.sessionId);
+    const trajectoryId = manager.trajectory.getCurrentTrajectory(body.entityId, body.entityType)?.id || '';
+
+    return new Response(
+      JSON.stringify({ sessionId, trajectoryId }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Confucius] Session start error:', error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
+
+/**
+ * POST /api/confucius/session/end
+ * End the current session
+ */
+router.post('/api/confucius/session/end', async (req) => {
+  try {
+    const body = await req.json() as ConfuciusSessionEndRequest;
+    const manager = getConfuciusManager();
+    const trajectory = manager.endSession(body.entityId, body.entityType, body.status, body.outcome);
+
+    return new Response(
+      JSON.stringify({ trajectory }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Confucius] Session end error:', error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
+
+/**
+ * POST /api/confucius/action
+ * Record an action in the current session
+ */
+router.post('/api/confucius/action', async (req) => {
+  try {
+    const body = await req.json() as ConfuciusActionRequest;
+    const manager = getConfuciusManager();
+    const action = manager.recordAction(body.entityId, body.entityType, body.action);
+
+    return new Response(
+      JSON.stringify({ action }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Confucius] Action error:', error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
+
+/**
+ * POST /api/confucius/log
+ * Add a verbatim log entry for distillation
+ */
+router.post('/api/confucius/log', async (req) => {
+  try {
+    const body = await req.json() as ConfuciusLogRequest;
+    const manager = getConfuciusManager();
+    await manager.addVerbatimLog(body.entityId, body.entityType, body.logEntry);
+
+    return new Response(
+      JSON.stringify({ success: true }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Confucius] Log error:', error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
+
+/**
+ * POST /api/confucius/note
+ * Create a persistent note
+ */
+router.post('/api/confucius/note', async (req) => {
+  try {
+    const body = await req.json() as ConfuciusNoteRequest;
+    const manager = getConfuciusManager();
+    const note = manager.createNote(body.entityId, body.entityType, body.content, body.type, body.options);
+
+    return new Response(
+      JSON.stringify({ note }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Confucius] Note error:', error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
+
+/**
+ * GET /api/confucius/summary/:entityId
+ * Get comprehensive summary for an entity
+ */
+router.get('/api/confucius/summary/:entityId', async (req) => {
+  try {
+    const entityId = req.param?.entityId;
+    const entityType = (req.query?.type as 'student' | 'agent' | 'character') || 'student';
+
+    if (!entityId) {
+      return new Response(JSON.stringify({ error: 'entityId is required' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const manager = getConfuciusManager();
+    const summary = manager.getSummary(entityId, entityType);
+
+    return new Response(
+      JSON.stringify(summary),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Confucius] Summary error:', error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
+
+/**
+ * GET /api/confucius/patterns/:entityId
+ * Get identified patterns for an entity
+ */
+router.get('/api/confucius/patterns/:entityId', async (req) => {
+  try {
+    const entityId = req.param?.entityId;
+    const entityType = (req.query?.type as 'student' | 'agent' | 'character') || 'student';
+
+    if (!entityId) {
+      return new Response(JSON.stringify({ error: 'entityId is required' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const manager = getConfuciusManager();
+    const patterns = manager.getPatterns(entityId, entityType);
+
+    return new Response(
+      JSON.stringify({ patterns }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Confucius] Patterns error:', error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
+
+/**
+ * POST /api/confucius/workspace/task
+ * Set the current active task
+ */
+router.post('/api/confucius/workspace/task', async (req) => {
+  try {
+    const body = await req.json();
+    const manager = getConfuciusManager();
+    manager.setActiveTask(body.entityId, body.entityType, body.task, body.subtasks);
+
+    return new Response(
+      JSON.stringify({ success: true }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Confucius] Workspace task error:', error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
+
+/**
+ * GET /api/confucius/notes/:entityId
+ * Get all notes for an entity
+ */
+router.get('/api/confucius/notes/:entityId', async (req) => {
+  try {
+    const entityId = req.param?.entityId;
+    const entityType = (req.query?.type as 'student' | 'agent' | 'character') || 'student';
+
+    if (!entityId) {
+      return new Response(JSON.stringify({ error: 'entityId is required' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const manager = getConfuciusManager();
+    const notes = manager.getEntityNotes(entityId, entityType);
+
+    return new Response(
+      JSON.stringify({ notes }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Confucius] Notes error:', error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
+
+// ============================================================================
 // Export
 // ============================================================================
 

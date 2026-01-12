@@ -10,3 +10,6 @@ export * from './AgentTypes';
 
 // Re-export registry functions
 export * from './AgentRegistry';
+
+// Re-export context manager (Confucius-pattern integration)
+export * from './AgentContextManager';

@@ -11,6 +11,11 @@
  * - Context-aware chat with RAG
  * - Multi-agent coordination
  * - Confucius workspace management
+ *
+ * @see VibeCoderWidget - Frontend widget that uses this service
+ * @see VibeCoderConfig - Configuration options
+ *
+ * @module VibeCoderService
  */
 
 import { injectable, inject } from 'inversify';
@@ -44,29 +49,63 @@ import type {
 // Vibe Coder Service
 // ============================================================================
 
+/**
+ * Backend service for the Vibe Coder extension.
+ *
+ * @class VibeCoderService
+ * @injectable
+ *
+ * @description This service runs in the Node.js backend and provides:
+ * - Session management for coding conversations
+ * - Message handling with streaming support
+ * - Tool execution (file ops, terminal, etc.)
+ * - Confucius pattern integration
+ * - Workspace analysis
+ *
+ * @events
+ * - onMessage - Fired when a new message is created
+ * - onChunk - Fired during streaming response
+ * - onToolCall - Fired when a tool is executed
+ * - onDiff - Fired when file diffs are generated
+ * - onCommand - Fired when a terminal command is executed
+ *
+ * @why Backend service: File operations and command execution require
+ * Node.js runtime and cannot run in the browser.
+ */
 @injectable()
 export class VibeCoderService {
+  /** Event emitter for message creation */
   protected readonly onMessageEmitter = new EventEmitter<VibeMessage>();
   readonly onMessage = this.onMessageEmitter.event;
 
+  /** Event emitter for streaming chunks */
   protected readonly onChunkEmitter = new EventEmitter<StreamChunk>();
   readonly onChunk = this.onChunkEmitter.event;
 
+  /** Event emitter for tool execution */
   protected readonly onToolCallEmitter = new EventEmitter<ToolCall>();
   readonly onToolCall = this.onToolCallEmitter.event;
 
+  /** Event emitter for diff generation */
   protected readonly onDiffEmitter = new EventEmitter<FileDiff[]>();
   readonly onDiff = this.onDiffEmitter.event;
 
+  /** Event emitter for command execution */
   protected readonly onCommandEmitter = new EventEmitter<CommandExecution>();
   readonly onCommand = this.onCommandEmitter.event;
 
   // Session state
+  /** All active and completed sessions */
   protected sessions: Map<string, VibeSession> = new Map();
+
+  /** Currently active session ID */
   protected activeSessionId: string | null = null;
+
+  /** Current configuration */
   protected config: VibeCoderConfig = DEFAULT_CONFIG;
 
   // Confucius workspace state (simplified for Theia backend)
+  /** Confucius workspace state per session */
   protected confuciusWorkspace: Map<string, {
     currentTask: string;
     insights: ConfuciusInsight[];
@@ -75,7 +114,20 @@ export class VibeCoderService {
   }> = new Map();
 
   /**
-   * Start a new vibe coding session
+   * Start a new vibe coding session.
+   *
+   * @method startSession
+   * @param workspacePath - Path to the workspace directory
+   * @param title - Optional session title
+   * @returns The newly created session
+   *
+   * @description Creates a new coding session with:
+   * - Unique ID
+   * - Empty message history
+   * - Fresh Confucius workspace
+   * - Active status
+   *
+   * @why Sessions: Isolate conversations and maintain context.
    */
   startSession(workspacePath: string, title?: string): VibeSession {
     const sessionId = this.generateId('session');

@@ -4,14 +4,80 @@
  * Central design system tokens used across all products and platforms.
  * Supports the 3-tier progressive quality system (MicroVerse, Luanti, OpenRTS).
  *
- * @version 1.0.0
+ * @packageDocumentation
+ *
+ * ## Overview
+ *
+ * Design tokens are the visual design primitives of the SuperInstance platform.
+ * They provide a single source of truth for:
+ * - Colors (cognitive, learning, environment, token flow, agent types)
+ * - Typography (fonts, sizes, weights, line heights)
+ * - Spacing (4px base unit scale)
+ * - Border radius, shadows, animations
+ * - Z-index layers, breakpoints
+ * - Platform-specific specifications
+ *
+ * ## 3-Tier Progressive Quality System
+ *
+ * The tokens support three visual quality targets:
+ *
+ * 1. **MicroVerse** - 2D pixel art for mobile/tablet
+ *    - Base resolution: 480x270
+ *    - Target FPS: 30
+ *    - Sprite sizes: 8-48px
+ *
+ * 2. **Luanti** - Voxel 3D for desktop
+ *    - Max agents: 500
+ *    - Target FPS: 60
+ *    - Voxel-based rendering
+ *
+ * 3. **OpenRTS** - Cinematic 3D for RTX systems
+ *    - Max agents: 10,000
+ *    - Target FPS: 60-120
+ *    - Full RTX support
+ *
+ * ## Usage
+ *
+ * ```typescript
+ * import { colors, spacing, typography, cssVars } from '@superinstance/design-tokens';
+ *
+ * // Access tokens
+ * const primaryColor = colors.cognitive.primary;
+ * const mediumSpacing = spacing[4]; // 16px
+ *
+ * // Generate CSS custom properties
+ * document.head.appendChild(
+ *   document.createElement('style')
+ * ).textContent = cssVars();
+ * ```
+ *
  * @module design-tokens
+ * @version 1.0.0
  */
 
 // =============================================================================
 // COLOR PALETTE - StudyLoG.AI Core Colors
 // =============================================================================
 
+/**
+ * Color palette for the SuperInstance platform.
+ *
+ * Colors are organized into semantic categories:
+ * - **cognitive**: AI processing colors (purple spectrum)
+ * - **learning**: Knowledge and progress colors (teal/gold/orange)
+ * - **environment**: UI and environmental colors
+ * - **tokens**: Token flow visualization colors
+ * - **agents**: Agent biological type colors
+ *
+ * @example
+ * ```typescript
+ * import { colors } from '@superinstance/design-tokens';
+ *
+ * const aiPrimary = colors.cognitive.primary; // '#6C5CE7'
+ * const successGreen = colors.environment.success; // '#00B894'
+ * const tokenNeutral = colors.tokens.neutral; // '#74B9FF'
+ * ```
+ */
 export const colors = {
   // Primary System Colors
   cognitive: {
@@ -66,13 +132,42 @@ export const colors = {
 // TYPOGRAPHY
 // =============================================================================
 
+/**
+ * Typography tokens for the design system.
+ *
+ * Includes font families, sizes, weights, and line heights optimized
+ * for each platform tier.
+ *
+ * @example
+ * ```typescript
+ * import { typography } from '@superinstance/design-tokens';
+ *
+ * const fontStack = typography.fontFamily.primary;
+ * const pixelFontSize = typography.fontSize.pixel.lg; // 16
+ * const standardSize = typography.fontSize.standard.xl; // 24
+ * ```
+ */
 export const typography = {
+  /**
+   * Font family stacks with fallbacks.
+   *
+   * - primary: Main UI font (Inter, system fonts)
+   * - mono: Code and technical content (JetBrains Mono, Fira Code)
+   * - pixel: Retro pixel art style (Press Start 2P, VT323)
+   */
   fontFamily: {
     primary: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     mono: '"JetBrains Mono", "Fira Code", "Cascadia Code", monospace',
     pixel: '"Press Start 2P", "VT323", "Courier New", monospace',
   },
 
+  /**
+   * Font sizes for different contexts.
+   *
+   * - pixel: For MicroVerse retro aesthetic
+   * - standard: For Luanti, OpenRTS, and web UI
+   * - mono: For code display
+   */
   fontSize: {
     // Pixel art font sizes (MicroVerse)
     pixel: {
@@ -105,6 +200,7 @@ export const typography = {
     },
   },
 
+  /** Font weights for typography hierarchy */
   fontWeight: {
     light: 300,
     normal: 400,
@@ -113,6 +209,7 @@ export const typography = {
     bold: 700,
   },
 
+  /** Line heights for readability and vertical rhythm */
   lineHeight: {
     tight: 1.25,
     normal: 1.5,
@@ -124,6 +221,20 @@ export const typography = {
 // SPACING - 4px Base Unit Scale
 // =============================================================================
 
+/**
+ * Spacing scale based on 4px base unit.
+ *
+ * This scale ensures consistent spacing across the UI.
+ * Values are multiples of 4 for pixel-perfect alignment.
+ *
+ * @example
+ * ```typescript
+ * import { spacing } from '@superinstance/design-tokens';
+ *
+ * const padding = spacing[4]; // 16px
+ * const margin = spacing[8]; // 32px
+ * ```
+ */
 export const spacing = {
   // Base scale (multiples of 4)
   0: 0,
@@ -148,8 +259,19 @@ export const spacing = {
 
 // =============================================================================
 // BORDER RADIUS
-// =============================================================================
+// ============================================================================
 
+/**
+ * Border radius tokens for UI elements.
+ *
+ * @example
+ * ```typescript
+ * import { borderRadius } from '@superinstance/design-tokens';
+ *
+ * const roundedCorners = borderRadius.lg; // 8px
+ * const fullyRounded = borderRadius.full; // 9999px (circle)
+ * ```
+ */
 export const borderRadius = {
   none: 0,
   sm: 2,
@@ -164,6 +286,20 @@ export const borderRadius = {
 // SHADOWS
 // =============================================================================
 
+/**
+ * Shadow tokens for depth and elevation.
+ *
+ * Includes both standard elevation shadows and colored glows
+ * for semantic emphasis (success, danger, token highlighting).
+ *
+ * @example
+ * ```typescript
+ * import { shadows } from '@superinstance/design-tokens';
+ *
+ * const cardShadow = shadows.md;
+ * const tokenGlow = shadows.glow.token;
+ * ```
+ */
 export const shadows = {
   xs: '0 1px 2px rgba(0, 0, 0, 0.05)',
   sm: '0 1px 3px rgba(0, 0, 0, 0.1)',
@@ -185,6 +321,20 @@ export const shadows = {
 // ANIMATION DURATION
 // =============================================================================
 
+/**
+ * Animation duration tokens.
+ *
+ * Includes standard durations plus game-specific timings for
+ * token animations and feedback effects.
+ *
+ * @example
+ * ```typescript
+ * import { duration } from '@superinstance/design-tokens';
+ *
+ * const fadeIn = duration.normal; // 300ms
+ * const tokenMerge = duration.token.merge; // 300ms
+ * ```
+ */
 export const duration = {
   instant: 0,
   fast: 150,
@@ -194,16 +344,16 @@ export const duration = {
 
   // Game-specific timings
   token: {
-    float: 1000,
-    merge: 300,
-    split: 200,
-    decay: 2000,
+    float: 1000,    // Token floating animation
+    merge: 300,     // Token merge transition
+    split: 200,     // Token split transition
+    decay: 2000,    // Token fade out
   },
 
   feedback: {
-    screenShake: 200,
-  flash: 100,
-  particles: 500,
+    screenShake: 200,  // Screen shake effect
+    flash: 100,        // Flash effect
+    particles: 500,    // Particle animation
   },
 } as const;
 
@@ -211,6 +361,19 @@ export const duration = {
 // EASING
 // =============================================================================
 
+/**
+ * Easing function tokens for animations.
+ *
+ * Includes standard CSS easing curves plus custom curves for
+ * specific animation feels (smooth, bouncy, sharp).
+ *
+ * @example
+ * ```typescript
+ * import { easing } from '@superinstance/design-tokens';
+ *
+ * const transition = `all ${duration.normal}ms ${easing.smooth}`;
+ * ```
+ */
 export const easing = {
   linear: 'linear',
   ease: 'ease',
@@ -228,6 +391,20 @@ export const easing = {
 // Z-INDEX SCALE
 // =============================================================================
 
+/**
+ * Z-index scale for layering elements.
+ *
+ * Organized by layer type (game elements, effects, UI).
+ * Ensures consistent stacking context.
+ *
+ * @example
+ * ```typescript
+ * import { zIndex } from '@superinstance/design-tokens';
+ *
+ * const modalZ = zIndex.modal; // 300
+ * const characterZ = zIndex.character; // 30
+ * ```
+ */
 export const zIndex = {
   // Base layer
   base: 0,
@@ -254,6 +431,19 @@ export const zIndex = {
 // BREAKPOINTS - Responsive Design
 // =============================================================================
 
+/**
+ * Responsive breakpoints for the design system.
+ *
+ * Covers mobile to ultra-wide displays, aligning with the
+ * 3-tier quality system.
+ *
+ * @example
+ * ```typescript
+ * import { breakpoints } from '@superinstance/design-tokens';
+ *
+ * const mediaQuery = `@media (min-width: ${breakpoints.desktop})`;
+ * ```
+ */
 export const breakpoints = {
   // Mobile (MicroVerse primary)
   mobile: '320px',
@@ -279,9 +469,28 @@ export const breakpoints = {
 // PLATFORM SPECIFICATIONS
 // =============================================================================
 
+/**
+ * Platform-specific specifications for the 3-tier quality system.
+ *
+ * Each platform has its own resolution, target FPS, and asset
+ * specifications optimized for the target hardware.
+ *
+ * @example
+ * ```typescript
+ * import { platform } from '@superinstance/design-tokens';
+ *
+ * const microverseFPS = platform.microverse.targetFPS; // 30
+ * const openRTSResolution = platform.openrts.maxResolution; // { width: 7680, height: 4320 }
+ * ```
+ */
 export const platform = {
+  /**
+   * MicroVerse specifications (2D pixel art, mobile/tablet)
+   *
+   * Optimized for touch devices with simple 2D graphics.
+   * Uses pixel art aesthetic for consistent visual style.
+   */
   microverse: {
-    // 2D Pixel Art (Mobile/Tablet)
     baseResolution: { width: 480, height: 270 },
     pixelRatio: 1,
     maxAgents: 50,
@@ -300,8 +509,13 @@ export const platform = {
     },
   },
 
+  /**
+   * Luanti specifications (voxel 3D, desktop)
+   *
+   * Voxel-based rendering for desktop platforms.
+   * Balances visual quality with broad compatibility.
+   */
   luanti: {
-    // Voxel 3D (Desktop)
     maxAgents: 500,
     targetFPS: 60,
     voxelSize: 1,
@@ -309,8 +523,13 @@ export const platform = {
     chunkSize: 16,
   },
 
+  /**
+   * OpenRTS specifications (cinematic 3D, RTX)
+   *
+   * High-end 3D rendering with full RTX support.
+   * Optimized for gaming PCs with dedicated GPUs.
+   */
   openrts: {
-    // Cinematic 3D (RTX)
     maxAgents: 10000,
     targetFPS: 60,
     targetFPSHighEnd: 120,
@@ -323,6 +542,18 @@ export const platform = {
 // EXPORT ALL TOKENS
 // =============================================================================
 
+/**
+ * Complete design token collection.
+ *
+ * Use this to import all tokens at once.
+ *
+ * @example
+ * ```typescript
+ * import { designTokens } from '@superinstance/design-tokens';
+ *
+ * const { colors, spacing, typography } = designTokens;
+ * ```
+ */
 export const designTokens = {
   colors,
   typography,
@@ -338,18 +569,30 @@ export const designTokens = {
 
 // =============================================================================
 // UTILITY FUNCTIONS
-// =============================================================================
+// ============================================================================
 
 /**
- * Get color value with optional opacity
+ * Get a color value with optional opacity.
+ *
+ * Converts hex colors to rgba format when opacity is less than 1.
+ *
+ * @param colorPath - Dot-notation path to color (e.g., 'cognitive.primary')
+ * @param opacity - Opacity value from 0 to 1 (default: 1)
+ * @returns Color value as hex or rgba string
+ *
+ * @example
+ * ```typescript
+ * getColor('cognitive.primary'); // '#6C5CE7'
+ * getColor('cognitive.primary', 0.5); // 'rgba(108, 92, 231, 0.5)'
+ * ```
  */
 export function getColor(colorPath: string, opacity = 1): string {
   const parts = colorPath.split('.');
-  let color: string = colors.environment.primary;
+  let color: string | unknown = colors.cognitive.primary;
 
   for (const part of parts) {
     if (color && typeof color === 'object' && part in color) {
-      color = color[part as keyof typeof color];
+      color = (color as Record<string, unknown>)[part];
     }
   }
 
@@ -364,14 +607,38 @@ export function getColor(colorPath: string, opacity = 1): string {
 }
 
 /**
- * Get responsive value for breakpoint
+ * Get a responsive breakpoint value.
+ *
+ * @param breakpointKey - Key of the breakpoint
+ * @returns Breakpoint value as CSS string
+ *
+ * @example
+ * ```typescript
+ * responsiveValue('desktop'); // '1280px'
+ * ```
  */
 export function responsiveValue(breakpointKey: keyof typeof breakpoints): string {
   return breakpoints[breakpointKey];
 }
 
 /**
- * Create CSS custom properties string
+ * Generate CSS custom properties string.
+ *
+ * Creates a CSS block with all design tokens as CSS variables,
+ * suitable for injection into a style tag or CSS file.
+ *
+ * @returns CSS string with custom properties
+ *
+ * @example
+ * ```typescript
+ * // Inject into document
+ * document.head.appendChild(
+ *   document.createElement('style')
+ * ).textContent = cssVars();
+ *
+ * // Or use in a CSS-in-JS solution
+ * const globalStyles = cssVars();
+ * ```
  */
 export function cssVars(): string {
   return `

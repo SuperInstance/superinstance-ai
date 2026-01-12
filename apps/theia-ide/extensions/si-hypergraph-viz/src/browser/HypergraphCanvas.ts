@@ -3,6 +3,39 @@
  *
  * Handles all rendering logic for nodes, edges, and paths
  * with smooth animations and interactive features.
+ *
+ * @module HypergraphCanvas
+ *
+ * @description This class provides a high-performance canvas-based renderer
+ * for visualizing hypergraph structures. It supports:
+ *
+ * - **Force-directed rendering**: Nodes positioned by physics simulation
+ * - **Interactive controls**: Pan, zoom, drag, click, hover
+ * - **Real-time updates**: Efficient re-rendering on state changes
+ * - **Visual indicators**: Consensus states, load indicators, path highlighting
+ * - **High DPI support**: Crisp rendering on retina displays
+ * - **Performance monitoring**: FPS tracking and render statistics
+ *
+ * @architecture The renderer uses a single HTML5 canvas element with
+ * requestAnimationFrame for smooth 60fps rendering. All coordinates are
+ * maintained in world space and transformed to screen space during rendering.
+ *
+ * @events
+ * - onNodeClick(nodeId) - Fired when a node is clicked
+ * - onEdgeClick(edgeId) - Fired when an edge is clicked
+ * - onNodeDrag(nodeId, dx, dy) - Fired when a node is dragged
+ *
+ * @example
+ * ```typescript
+ * const canvas = document.getElementById('graph') as HTMLCanvasElement;
+ * const renderer = new HypergraphCanvas(canvas, {
+ *   width: 800,
+ *   height: 600,
+ *   showLabels: true
+ * });
+ * renderer.setGraph(hypergraph);
+ * renderer.start();
+ * ```
  */
 
 import {
@@ -21,7 +54,13 @@ import {
 } from '../common/GraphTypes';
 
 /**
- * Default color scheme
+ * Default color scheme for hypergraph visualization.
+ *
+ * @constant
+ * @description Colors are chosen for:
+ * - Good contrast on dark backgrounds
+ * - Colorblind accessibility considerations
+ * - Semantic meaning (e.g., green for success/unanimous)
  */
 const DEFAULT_COLOR_SCHEME: ColorScheme = {
     nodeTypeColors: {

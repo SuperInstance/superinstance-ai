@@ -441,10 +441,44 @@ export class HierarchicalLayout {
 
 /**
  * Circular layout for small graphs
+ *
+ * @description Arranges nodes in a circle pattern, which is useful for
+ * visualizing small graphs or showing cyclical relationships between nodes.
+ *
+ * @usage
+ * ```typescript
+ * const layout = new CircularLayout(canvasWidth, canvasHeight);
+ * layout.layout(hypergraph, centerX, centerY);
+ * ```
+ *
+ * @see HierarchicalLayout - For layered layouts based on node types
+ * @see LayoutEngine - For force-directed physics-based layouts
  */
 export class CircularLayout {
+    private readonly width: number;
+    private readonly height: number;
+
     /**
-     * Arrange nodes in a circle
+     * Creates a new CircularLayout instance.
+     *
+     * @param width - The canvas width for calculating the circle radius
+     * @param height - The canvas height for calculating the circle radius
+     */
+    constructor(width: number, height: number) {
+        this.width = width;
+        this.height = height;
+    }
+
+    /**
+     * Arrange nodes in a circle centered at the specified coordinates.
+     *
+     * @param graph - The hypergraph containing nodes to arrange
+     * @param centerX - The X coordinate of the circle center
+     * @param centerY - The Y coordinate of the circle center
+     *
+     * @description Nodes are distributed evenly around the circle circumference
+     * starting from the top (12 o'clock position). Each node's velocity is
+     * reset to zero after positioning.
      */
     public layout(graph: Hypergraph, centerX: number, centerY: number): void {
         const nodes = Array.from(graph.nodes.values());
@@ -459,6 +493,4 @@ export class CircularLayout {
             node.vy = 0;
         });
     }
-
-    constructor(private width: number, private height: number) {}
 }

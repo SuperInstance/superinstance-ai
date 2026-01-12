@@ -9,6 +9,12 @@
  * - Context-aware chat with RAG
  * - Multi-agent coordination interface
  * - Confucius pattern integration
+ *
+ * @see VibeCoderService - Backend service that powers this widget
+ * @see VibeCoderConfig - Configuration options
+ * @see AGENT_PERSONAS - Available agent personas
+ *
+ * @module VibeCoderWidget
  */
 
 import * as React from 'react';
@@ -39,15 +45,28 @@ import './vibe-coder.css';
 // Constants
 // ============================================================================
 
-const STREAM_CHUNK_DELAY = 30; // ms between chunks
+/** Delay between stream chunks in milliseconds for smooth rendering */
+const STREAM_CHUNK_DELAY = 30;
+
+/** Maximum number of messages to keep visible for performance */
 const MAX_VISIBLE_MESSAGES = 50;
 
 // ============================================================================
 // Types for Props
 // ============================================================================
 
+/**
+ * Props passed to the VibeCoderWidget component (internal use).
+ *
+ * @interface VibeCoderWidgetProps
+ *
+ * @description These props are injected by the Inversify container.
+ * Most interaction happens through the widget's public methods.
+ */
 interface VibeCoderWidgetProps {
+  /** Theia message service for showing notifications */
   messageService: MessageService;
+  /** Theia command registry for executing commands */
   commandRegistry: CommandRegistry;
 }
 
@@ -55,9 +74,39 @@ interface VibeCoderWidgetProps {
 // Vibe Coder Widget Component
 // ============================================================================
 
+/**
+ * Main widget for the Vibe Coder extension.
+ *
+ * @class VibeCoderWidget
+ * @extends ReactWidget
+ *
+ * @description This is the primary UI component for the Vibe Coder extension.
+ * It provides a chat interface for interacting with the AI coding agent,
+ * displays streaming responses, shows file diffs for review, and manages
+ * the overall coding session.
+ *
+ * @architecture The widget follows Theia's ReactWidget pattern:
+ * 1. State is managed in the widget class
+ * 2. React renders the UI based on widget state
+ * 3. User actions call widget methods
+ * 4. Widget updates trigger React re-renders
+ *
+ * @why ReactWidget: Theia uses React for widget rendering. ReactWidget
+ * provides the bridge between Theia's widget system and React components.
+ *
+ * @example
+ * // Open the widget via command
+ * commandRegistry.executeCommand('vibeCoder:open');
+ *
+ * @see VibeCoderService - Backend service for AI interactions
+ * @see VibeCoderCommandContribution - Commands that control this widget
+ */
 @injectable()
 export class VibeCoderWidget extends ReactWidget {
+  /** Unique widget identifier for Theia's widget system */
   static readonly ID = 'si-vibe-coder:widget';
+
+  /** Display label shown in tabs and titles */
   static readonly LABEL = 'Vibe Coder';
 
   @inject(MessageService)
@@ -67,15 +116,24 @@ export class VibeCoderWidget extends ReactWidget {
   protected readonly commandRegistry!: CommandRegistry;
 
   // Session state
+  /** Currently active coding session or null if no session is active */
   protected currentSession: VibeSession | null = null;
+
+  /** Array of all messages in the current session */
   protected messages: VibeMessage[] = [];
+
+  /** Message currently being streamed from the AI (null if not streaming) */
   protected streamingMessage: VibeMessage | null = null;
+
+  /** File diffs pending user review (accept/reject) */
   protected pendingDiffs: FileDiff[] = [];
 
   // Configuration
+  /** Current configuration for the coding agent */
   protected config: VibeCoderConfig = DEFAULT_CONFIG;
 
   // UI state
+  /** UI state for all panels (chat, diffs, files, terminal, settings) */
   protected uiState: VibeCoderUIState = {
     activePanel: 'chat',
     chat: {
@@ -111,20 +169,43 @@ export class VibeCoderWidget extends ReactWidget {
     },
   };
 
+  /**
+   * Initialize the widget after dependency injection is complete.
+   *
+   * @method init
+   * @returns Promise that resolves when initialization is complete
+   *
+   * @description Called automatically by Theia after the widget is created.
+   * Sets up the widget's metadata, initial state, and command handlers.
+   *
+   * @sequence:
+   * 1. Set widget ID, title, icon
+   * 2. Add CSS class for styling
+   * 3. Create initial session
+   * 4. Register command handlers
+   * 5. Trigger initial render
+   *
+   * @why @postConstruct: InversifyJS calls this after all dependencies are injected.
+   */
   @postConstruct()
   protected async init(): Promise<void> {
+    // Set widget identity
     this.id = VibeCoderWidget.ID;
     this.title.label = VibeCoderWidget.LABEL;
     this.title.caption = 'Cursor-class Vibe Coding with Confucius Patterns';
     this.title.closable = true;
     this.title.iconClass = 'fa fa-code';
+
+    // Add CSS class for scoped styling
     this.addClass('si-vibe-coder');
+
+    // Trigger initial React render
     this.update();
 
-    // Initialize session
+    // Initialize with a new coding session
     this.startNewSession();
 
-    // Register command handlers
+    // Register widget-specific command handlers
     this.registerCommands();
   }
 
@@ -132,6 +213,26 @@ export class VibeCoderWidget extends ReactWidget {
   // React Widget Render
   // ============================================================================
 
+  /**
+   * Render the React component for this widget.
+   *
+   * @method render
+   * @returns React.ReactNode - The rendered component tree
+   *
+   * @description This method is called by Theia's ReactWidget base class
+   * whenever the widget needs to re-render. It passes the widget's state
+   * down to the React component.
+   *
+   * @react The component receives:
+   * - Current messages (including streaming)
+   * - Pending diffs
+   * - Configuration
+   * - UI state
+   * - Event handlers for user actions
+   *
+   * @architecture State flows down from widget -> React component.
+   * Actions flow up from React component -> widget methods.
+   */
   protected render(): React.ReactNode {
     return (
       <VibeCoderComponent
@@ -158,6 +259,17 @@ export class VibeCoderWidget extends ReactWidget {
   // Session Management
   // ============================================================================
 
+  /**
+   * Start a new coding session.
+   *
+   * @method startNewSession
+   * @description Creates a fresh session with empty message history.
+   * The current session is replaced (not saved). Future versions may
+   * implement session persistence.
+   *
+   * @why Session model: Sessions provide context isolation. Each session
+   * has its own message history, diffs, and Confucius workspace state.
+   */
   protected startNewSession(): void {
     this.currentSession = {
       id: this.generateId('session'),
@@ -179,6 +291,13 @@ export class VibeCoderWidget extends ReactWidget {
     this.update();
   }
 
+  /**
+   * Clear all messages in the current session.
+   *
+   * @method clearHistory
+   * @description Removes all messages from the current session but keeps
+   * the session itself active. Pending diffs are also cleared.
+   */
   protected clearHistory(): void {
     if (this.currentSession) {
       this.messages = [];
@@ -192,6 +311,21 @@ export class VibeCoderWidget extends ReactWidget {
   // Message Handling
   // ============================================================================
 
+  /**
+   * Handle sending a message to the coding agent.
+   *
+   * @method handleSendMessage
+   * @param content - The user's message content
+   * @returns Promise that resolves when the message is sent
+   *
+   * @description This method:
+   * 1. Creates a user message
+   * 2. Adds it to the message history
+   * 3. Triggers an AI response (streamed)
+   * 4. Updates the UI
+   *
+   * @why async: The AI response may involve network calls or streaming.
+   */
   protected async handleSendMessage(content: string): Promise<void> {
     if (!content.trim() || !this.currentSession) {
       return;
@@ -285,6 +419,22 @@ export class VibeCoderWidget extends ReactWidget {
     this.update();
   }
 
+  /**
+   * Generates a contextual response based on the user's message.
+   *
+   * @description This method analyzes the user's input and generates
+   * a relevant response. In production, this would call an LLM API.
+   * Currently provides mock responses for demonstration.
+   *
+   * @param userMessage - The user's input message
+   * @returns A generated response string
+   *
+   * @mock This is a mock implementation. In production, replace with
+   * actual LLM API call using the configured provider.
+   *
+   * @see VibeCoderConfig.provider - The configured AI provider
+   * @see VibeCoderService.sendMessage - Production implementation
+   */
   protected generateResponse(userMessage: string): string {
     const lowerMsg = userMessage.toLowerCase();
 

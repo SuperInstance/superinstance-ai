@@ -1,8 +1,16 @@
 /**
  * Vibe Coder Frontend Module
  *
- * Frontend contributions for the Vibe Coder extension including
- * widgets, commands, menus, and services.
+ * Frontend dependency injection container configuration for the Vibe Coder extension.
+ * Binds all frontend contributions, widgets, and services using InversifyJS.
+ *
+ * @see VibeCoderWidget - Main UI widget
+ * @see VibeCoderContribution - Lifecycle management
+ * @see VibeCoderCommandContribution - Command registration
+ * @see VibeCoderMenuContribution - Menu items
+ * @see VibeCoderToolbarContribution - Toolbar buttons
+ *
+ * @module VibeCoderFrontendModule
  */
 
 import { ContainerModule, Container } from 'inversify';
@@ -22,6 +30,24 @@ import { VibeCoderToolbarContribution } from './VibeCoderToolbarContribution';
 // Frontend Module
 // ============================================================================
 
+/**
+ * Frontend Container Module for Vibe Coder.
+ *
+ * @description Configures the dependency injection container for all frontend
+ * components of the Vibe Coder extension. Theia uses InversifyJS for IoC.
+ *
+ * @why Module pattern: Each Theia extension exports a ContainerModule that
+ * defines all bindings. Theia loads these modules during startup.
+ *
+ * @binding VibeCoderWidget - Bound as self and as FrontendApplicationContribution
+ * @binding VibeCoderContribution - Lifecycle hooks in singleton scope
+ * @binding VibeCoderCommandContribution - Command registration in singleton scope
+ * @binding VibeCoderMenuContribution - Menu items in singleton scope
+ * @binding VibeCoderToolbarContribution - Toolbar items in singleton scope
+ * @binding WidgetFactory - Factory for creating widget instances
+ *
+ * @see {@link https://inversify.io/} - InversifyJS documentation
+ */
 export default new ContainerModule((bind, _unbind, isBound, rebind) => {
   // Bind Widget
   bind(VibeCoderWidget).toSelf();

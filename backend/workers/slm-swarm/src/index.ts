@@ -430,7 +430,8 @@ router.post('/api/agents/register', async (req) => {
       name: body.name,
       model: body.model,
       provider: body.provider || 'ollama',
-      parameters: body.parameters || 3,
+      // Parameters for the model (e.g., temperature, max_tokens)
+      parameters: body.parameters || {},
       contextWindow: body.contextWindow || 2048,
       capabilities: body.capabilities || [],
       capabilityScores: body.capabilityScores || {},
@@ -442,7 +443,6 @@ router.post('/api/agents/register', async (req) => {
       activeRequests: 0,
       endpoint: body.endpoint,
       auth: body.auth,
-      parameters: body.parameters || {},
       status: 'online',
       successRate: 1,
       totalRequests: 0,

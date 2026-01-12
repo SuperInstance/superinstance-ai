@@ -416,7 +416,7 @@ export class VRAMProfiler {
       )} | ${toMB(result.savings.kvCacheSavingsBytes)} |`
     );
     lines.push(
-      `| Hologram Overhead | - | ${toMP(result.compressed.hologramOverhead)} | - |`
+      `| Hologram Overhead | - | ${toMB(result.compressed.hologramOverhead)} | - |`
     );
     lines.push(
       `| Activations | ${toMB(result.baseline.activations)} | ${toMB(
@@ -425,7 +425,7 @@ export class VRAMProfiler {
     );
     lines.push('|------------|---------------|-----------------|--------------|');
     lines.push(
-      `| **Total** | **${toMB(result.baseline.total)}** | **${toMP(
+      `| **Total** | **${toMB(result.baseline.total)}** | **${toMB(
         result.compressed.total
       )}** | **${toMB(result.savings.bytes)}** |`
     );

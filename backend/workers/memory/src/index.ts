@@ -1098,6 +1098,259 @@ router.get('/api/confucius/notes/:entityId', async (req) => {
 });
 
 // ============================================================================
+// Spreader-Tool Integration Routes
+// ============================================================================
+
+import {
+  getSpreaderIntegration,
+  type IndexingProgress,
+} from './spreader';
+
+/**
+ * POST /api/spreader/index
+ * Index a project for vector search
+ */
+router.post('/api/spreader/index', async (req) => {
+  const env = req.env as Env;
+
+  try {
+    const body = await req.json() as {
+      projectId: string;
+      projectPath: string;
+      namespace?: string;
+      config?: Record<string, unknown>;
+      force?: boolean;
+    };
+
+    // Initialize spreader integration
+    const spreader = getSpreaderIntegration({
+      vectorize: env.VECTORIZE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    // Start indexing
+    const indexingId = await spreader.indexProject({
+      projectId: body.projectId,
+      projectPath: body.projectPath,
+      namespace: body.namespace,
+      config: body.config as any,
+      force: body.force,
+    });
+
+    return new Response(
+      JSON.stringify({
+        indexingId,
+        status: 'scanning',
+        message: 'Project indexing started',
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Spreader] Index error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * GET /api/spreader/status
+ * Get indexing status
+ */
+router.get('/api/spreader/status', async (req) => {
+  const env = req.env as Env;
+  const url = new URL(req.url);
+  const indexingId = url.searchParams.get('indexingId') || undefined;
+  const projectId = url.searchParams.get('projectId') || undefined;
+
+  try {
+    const spreader = getSpreaderIntegration({
+      vectorize: env.VECTORIZE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    const progress = indexingId
+      ? spreader.getIndexingStatus(indexingId)
+      : null;
+
+    return new Response(
+      JSON.stringify({
+        status: progress?.status || 'idle',
+        progress,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Spreader] Status error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * GET /api/spreader/search
+ * Search indexed knowledge
+ */
+router.get('/api/spreader/search', async (req) => {
+  const env = req.env as Env;
+  const url = new URL(req.url);
+
+  const query = url.searchParams.get('query') || '';
+  const namespace = url.searchParams.get('namespace') || '';
+  const limit = parseInt(url.searchParams.get('limit') || '10');
+  const threshold = parseFloat(url.searchParams.get('threshold') || '0');
+  const includeContent = url.searchParams.get('includeContent') === 'true';
+
+  try {
+    const spreader = getSpreaderIntegration({
+      vectorize: env.VECTORIZE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    const results = await spreader.search({
+      query,
+      namespace,
+      limit,
+      threshold: threshold || undefined,
+      includeContent,
+    });
+
+    return new Response(
+      JSON.stringify({
+        results,
+        total: results.length,
+        query,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Spreader] Search error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * POST /api/spreader/sync
+ * Sync with spreader-tool API
+ */
+router.post('/api/spreader/sync', async (req) => {
+  const env = req.env as Env;
+
+  try {
+    const body = await req.json() as {
+      apiEndpoint?: string;
+      apiKey?: string;
+      maxSpreadsPerSync?: number;
+      spreadIds?: string[];
+    };
+
+    const spreader = getSpreaderIntegration({
+      vectorize: env.VECTORIZE,
+      openaiApiKey: env.OPENAI_API_KEY,
+      spreaderSync: {
+        apiEndpoint: body.apiEndpoint,
+        apiKey: body.apiKey,
+        maxSpreadsPerSync: body.maxSpreadsPerSync,
+      },
+    });
+
+    const result = await spreader.syncWithSpreader({
+      maxSpreadsPerSync: body.maxSpreadsPerSync,
+    });
+
+    return new Response(
+      JSON.stringify(result),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Spreader] Sync error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * DELETE /api/spreader/index
+ * Clear indexed knowledge for a namespace
+ */
+router.delete('/api/spreader/index', async (req) => {
+  const env = req.env as Env;
+  const url = new URL(req.url);
+  const namespace = url.searchParams.get('namespace') || '';
+  const confirm = url.searchParams.get('confirm') || '';
+
+  if (!namespace) {
+    return new Response(
+      JSON.stringify({ error: 'namespace parameter is required' }),
+      {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  if (confirm !== namespace) {
+    return new Response(
+      JSON.stringify({
+        error: 'Confirmation mismatch',
+        message: 'Set confirm parameter equal to namespace to confirm deletion',
+      }),
+      {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  try {
+    const spreader = getSpreaderIntegration({
+      vectorize: env.VECTORIZE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    const removed = await spreader.clearIndex(namespace);
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        chunksRemoved: removed,
+        message: `Cleared ${removed} knowledge chunks from namespace '${namespace}'`,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Spreader] Clear index error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+// ============================================================================
 // Export
 // ============================================================================
 

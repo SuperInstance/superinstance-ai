@@ -1,0 +1,53 @@
+name = "superinstance-voice-pipeline"
+main = "dist/index.js"
+compatibility_date = "2024-01-01"
+node_compat = true
+
+[env.staging]
+name = "superinstance-voice-pipeline-staging"
+
+[env.production]
+name = "superinstance-voice-pipeline-production"
+
+# KV Namespaces for caching and rate limiting
+[[kv_namespaces]]
+binding = "VOICE_CACHE"
+id = "your_voice_cache_kv_id"
+preview_id = "your_voice_cache_preview_id"
+
+[[kv_namespaces]]
+binding = "VOICE_SESSIONS"
+id = "your_voice_sessions_kv_id"
+preview_id = "your_voice_sessions_preview_id"
+
+[[kv_namespaces]]
+binding = "RATE_LIMITS"
+id = "your_rate_limit_kv_id"
+preview_id = "your_rate_limit_preview_id"
+
+# D1 Database for usage tracking
+[[d1_databases]]
+binding = "DB"
+database_name = "voice-pipeline-db"
+database_id = "your_d1_database_id"
+
+# R2 Storage for audio files
+[[r2_buckets]]
+binding = "AUDIO_STORAGE"
+bucket_name = "superinstance-voice-audio"
+
+# Environment variables
+[vars]
+ENVIRONMENT = "development"
+MAX_SESSION_DURATION = "1800000"
+MAX_AUDIO_SIZE = "26214400"
+ENABLE_ANALYTICS = "false"
+
+# Secrets (use wrangler secret put to set)
+# OPENAI_API_KEY - OpenAI API key for Whisper STT
+# ELEVENLABS_API_KEY - ElevenLabs API key for TTS
+# NVIDIA_API_KEY - NVIDIA API key for Riva/ACE (optional)
+# ASSEMBLYAI_API_KEY - AssemblyAI API key (optional)
+# AGENT_ROUTER_URL - URL to agent router service
+# GODOT_INTEGRATION_URL - URL to Godot integration service
+# JWT_SECRET - Secret for JWT validation

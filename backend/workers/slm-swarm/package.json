@@ -1,0 +1,33 @@
+{
+  "name": "@superinstance/slm-swarm-worker",
+  "version": "1.0.0",
+  "description": "SLM Swarm orchestration with hypergraph topology for SuperInstance.AI",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler publish",
+    "build": "wrangler build",
+    "test": "vitest",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [
+    "slm",
+    "swarm",
+    "hypergraph",
+    "consensus",
+    "langgraph",
+    "cloudflare",
+    "worker"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "dependencies": {
+    "itty-router": "^4.0.20"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0",
+    "typescript": "^5.3.3",
+    "wrangler": "^3.0.0",
+    "vitest": "^1.0.0"
+  }
+}

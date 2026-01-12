@@ -1,0 +1,93 @@
+# SuperInstance.AI - Tracing Worker Configuration
+# Cloudflare Worker configuration for AI coding traceability
+
+name = "superinstance-tracing"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# D1 Database binding for trace storage
+[[d1_databases]]
+binding = "TRACING_DB"
+database_name = "tracing-db"
+database_id = "your-database-id" # Replace with actual D1 database ID
+
+# KV Namespace binding for cache and recent traces
+[[kv_namespaces]]
+binding = "TRACE_CACHE"
+id = "your-kv-namespace-id" # Replace with actual KV namespace ID
+
+# KV Namespace for rollback state snapshots
+[[kv_namespaces]]
+binding = "ROLLBACK_STATE"
+id = "your-rollback-kv-id" # Replace with actual rollback KV namespace ID
+
+# Vectorize binding for semantic search of traces
+[[vectorize]]
+binding = "TRACE_VECTORS"
+index_name = "tracing-embeddings"
+# Dimensions will depend on embedding model (e.g., OpenAI ada-002 = 1536)
+
+# Environment variables
+[vars]
+ENVIRONMENT = "production"
+API_VERSION = "v1"
+MAX_TRACE_SIZE = "10485760" # 10MB max trace state
+MAX_EXPORT_LIMIT = "10000" # Max traces per export
+
+# Murmur integration configuration
+# MURMUR_API_URL = "https://api.murmur.example.com" # Murmur API endpoint
+# MURMUR_API_KEY = "your-api-key" # Murmur API key for authentication
+# MURMUR_TIMEOUT = "30000" # Request timeout in milliseconds
+# EMBEDDING_MODEL = "openai-3-small" # Embedding model for semantic search
+# EMBEDDING_DIMENSIONS = "1536" # Embedding dimensions
+
+# Development configuration
+[env.dev]
+name = "superinstance-tracing-dev"
+
+[[env.dev.d1_databases]]
+binding = "TRACING_DB"
+database_name = "tracing-db-dev"
+database_id = "your-dev-database-id" # Replace with actual dev D1 database ID
+
+[[env.dev.kv_namespaces]]
+binding = "TRACE_CACHE"
+id = "your-dev-cache-kv-id"
+
+[[env.dev.kv_namespaces]]
+binding = "ROLLBACK_STATE"
+id = "your-dev-rollback-kv-id"
+
+[env.dev.vars]
+ENVIRONMENT = "development"
+
+# Staging configuration
+[env.staging]
+name = "superinstance-tracing-staging"
+
+[[env.staging.d1_databases]]
+binding = "TRACING_DB"
+database_name = "tracing-db-staging"
+database_id = "your-staging-database-id"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+
+# Production configuration
+[env.production]
+name = "superinstance-tracing"
+routes = [
+  { pattern = "api.superinstance.ai/trace/*", zone_name = "superinstance.ai" }
+]
+
+[env.production.vars]
+ENVIRONMENT = "production"
+
+# Limits and scaling
+[limits]
+cpu_ms = 50
+
+# Scheduled events for cleanup and analytics aggregation
+[triggers]
+crons = ["0 */6 * * *"] # Every 6 hours

@@ -1,0 +1,26 @@
+name = "slm-swarm-worker"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+# Bindings
+[[d1_databases]]
+binding = "DB"
+database_name = "slm-swarm-db"
+database_id = "local" # Replace with actual database_id after creation
+
+[[kv_namespaces]]
+binding = "SWARM_CACHE"
+id = "local" # Replace with actual namespace_id after creation
+
+[vars]
+ENVIRONMENT = "development"
+LOG_LEVEL = "info"
+DEFAULT_TIMEOUT_MS = "30000"
+MAX_PARALLEL_AGENTS = "10"
+
+# Default Ollama endpoint (for local development)
+OLLAMA_ENDPOINT = "http://localhost:11434/api/generate"
+
+# Triggers for scheduled tasks
+[triggers]
+crons = ["*/10 * * * *"] # Every 10 minutes - health checks

@@ -1,0 +1,25 @@
+{
+  "name": "@studylog/tracing-worker",
+  "version": "0.1.0",
+  "description": "AI Coding Tracing System for SuperInstance.AI - Tracks every AI action for debugging and rollback",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler publish",
+    "deploy:staging": "wrangler publish --env staging",
+    "deploy:production": "wrangler publish --env production",
+    "tail": "wrangler tail",
+    "login": "wrangler login",
+    "d1:create": "wrangler d1 create tracing-db",
+    "d1:migrate": "wrangler d1 execute tracing-db --file=../../schema.sql --local",
+    "d1:migrate:prod": "wrangler d1 execute tracing-db --file=../../schema.sql"
+  },
+  "dependencies": {
+    "itty-router": "^4.0.20"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0",
+    "typescript": "^5.3.3",
+    "wrangler": "^3.0.0"
+  }
+}

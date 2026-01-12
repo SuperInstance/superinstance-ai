@@ -1,0 +1,69 @@
+name = "superinstance-asset-generation"
+main = "dist/index.js"
+compatibility_date = "2024-01-01"
+node_compat = true
+
+[env.staging]
+name = "superinstance-asset-generation-staging"
+
+[env.production]
+name = "superinstance-asset-generation-production"
+
+# KV Namespaces for caching and job tracking
+[[kv_namespaces]]
+binding = "ASSET_CACHE"
+id = "your_asset_cache_kv_id"
+preview_id = "your_asset_cache_preview_id"
+
+[[kv_namespaces]]
+binding = "GENERATION_JOBS"
+id = "your_generation_jobs_kv_id"
+preview_id = "your_generation_jobs_preview_id"
+
+[[kv_namespaces]]
+binding = "RATE_LIMITS"
+id = "your_rate_limits_kv_id"
+preview_id = "your_rate_limits_preview_id"
+
+[[kv_namespaces]]
+binding = "STYLE_PRESETS"
+id = "your_style_presets_kv_id"
+preview_id = "your_style_presets_preview_id"
+
+# D1 Database for usage tracking and analytics
+[[d1_databases]]
+binding = "DB"
+database_name = "asset-generation-db"
+database_id = "your_d1_database_id"
+
+# R2 Storage for generated assets
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "superinstance-generated-assets"
+
+# Environment variables
+[vars]
+ENVIRONMENT = "development"
+MAX_JOBS_PER_USER = "10"
+DEFAULT_TIMEOUT = "300000"
+CACHE_TTL = "86400000"
+R2_BUCKET_NAME = "superinstance-generated-assets"
+
+# Secrets (use wrangler secret put to set)
+# ROSEBUD_API_KEY
+# LEONARDO_API_KEY
+# SCENARIO_API_KEY
+# MIDJOURNEY_API_KEY
+# STABILITY_API_KEY
+# HUNYUAN_API_KEY
+# SLOYD_API_KEY
+# MASTERPIECE_X_API_KEY
+# TRIPO_API_KEY
+# RODIN_API_KEY
+# MESHY_API_KEY
+# CSM_API_KEY
+# ELEVENLABS_API_KEY
+# COQUI_API_KEY
+# NVIDIA_API_KEY
+# REPLICATE_API_KEY
+# CDN_DOMAIN

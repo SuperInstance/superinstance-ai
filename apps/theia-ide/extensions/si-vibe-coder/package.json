@@ -1,0 +1,67 @@
+{
+  "name": "si-vibe-coder",
+  "version": "0.1.0",
+  "description": "Vibe Coder Extension for SuperInstance.AI - Cursor-class vibe coding with Confucius patterns for world-class coding assistance",
+  "keywords": [
+    "theia-extension",
+    "vibe-coder",
+    "ai-coding",
+    "cursor-style",
+    "confucius-patterns",
+    "streaming-responses",
+    "diff-preview"
+  ],
+  "license": "MIT",
+  "author": "SuperInstance.AI",
+  "homepage": "https://superinstance.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/SuperInstance-ai"
+  },
+  "bugs": {
+    "url": "https://github.com/SuperInstance/SuperInstance-ai/issues"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "main": "lib/node/vibe-coder-backend-module",
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/vibe-coder-frontend-module",
+      "backend": "lib/node/vibe-coder-backend-module"
+    }
+  ],
+  "dependencies": {
+    "@theia/core": "^1.54.0",
+    "@theia/editor": "^1.54.0",
+    "@theia/filesystem": "^1.54.0",
+    "@theia/terminal": "^1.54.0",
+    "@theia/workspace": "^1.54.0",
+    "@theia/output": "^1.54.0",
+    "inversify": "^6.0.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@theia/cli": "^1.54.0",
+    "@types/node": "^20.10.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "rimraf": "^5.0.0",
+    "typescript": "^5.3.0"
+  },
+  "scripts": {
+    "build": "theiaext build",
+    "clean": "rimraf lib",
+    "compile": "tsc",
+    "watch": "tsc -w"
+  },
+  "theia": {
+    "frontend": {
+      "config": {
+        "priority": 2100
+      }
+    }
+  }
+}

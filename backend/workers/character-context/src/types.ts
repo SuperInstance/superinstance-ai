@@ -215,7 +215,7 @@ export interface TrainingMetrics {
   steps: number;
   trainingTime: number; // milliseconds
   finalTrainLoss: number;
-  gpu utilized?: string;
+  gpuUtilized?: string;
 }
 
 // ============================================================================

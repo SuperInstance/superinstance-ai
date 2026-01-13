@@ -9,6 +9,8 @@
  * @see VibeCoderCommandContribution - Command registration
  * @see VibeCoderMenuContribution - Menu items
  * @see VibeCoderToolbarContribution - Toolbar buttons
+ * @see CommandPaletteWidget - AI-powered command palette
+ * @see CommandPaletteContribution - Command palette integration
  *
  * @module VibeCoderFrontendModule
  */
@@ -18,6 +20,7 @@ import { WidgetFactory } from '@theia/core/lib/browser/widget-manager';
 import { FrontendApplicationContribution } from '@theia/core/lib/browser/frontend-application';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
 import { TabBarToolbarContribution } from '@theia/core/lib/browser/shell/tab-bar-toolbar';
+import { KeybindingRegistry } from '@theia/core/lib/browser/keybinding';
 import { bindContributionProvider } from '@theia/core/lib/common/contribution-provider';
 
 import { VibeCoderWidget } from './VibeCoderWidget';
@@ -25,6 +28,8 @@ import { VibeCoderContribution } from './VibeCoderContribution';
 import { VibeCoderCommandContribution } from './VibeCoderCommandContribution';
 import { VibeCoderMenuContribution } from './VibeCoderMenuContribution';
 import { VibeCoderToolbarContribution } from './VibeCoderToolbarContribution';
+import { CommandPaletteWidget } from './command-palette';
+import { CommandPaletteContribution } from './CommandPaletteContribution';
 
 // ============================================================================
 // Frontend Module
@@ -44,30 +49,19 @@ import { VibeCoderToolbarContribution } from './VibeCoderToolbarContribution';
  * @binding VibeCoderCommandContribution - Command registration in singleton scope
  * @binding VibeCoderMenuContribution - Menu items in singleton scope
  * @binding VibeCoderToolbarContribution - Toolbar items in singleton scope
+ * @binding CommandPaletteWidget - Command palette widget
+ * @binding CommandPaletteContribution - Command palette commands and keybindings
  * @binding WidgetFactory - Factory for creating widget instances
  *
  * @see {@link https://inversify.io/} - InversifyJS documentation
  */
 export default new ContainerModule((bind, _unbind, isBound, rebind) => {
-  // Bind Widget
+  // ============================================================================
+  // Vibe Coder Widget
+  // ============================================================================
+
   bind(VibeCoderWidget).toSelf();
   bind(FrontendApplicationContribution).toService(VibeCoderWidget);
-
-  // Bind Frontend Contribution
-  bind(VibeCoderContribution).toSelf().inSingletonScope();
-  bind(FrontendApplicationContribution).toService(VibeCoderContribution);
-
-  // Bind Command Contribution
-  bind(VibeCoderCommandContribution).toSelf().inSingletonScope();
-  bind(CommandContribution).toService(VibeCoderCommandContribution);
-
-  // Bind Menu Contribution
-  bind(VibeCoderMenuContribution).toSelf().inSingletonScope();
-  bind(MenuContribution).toService(VibeCoderMenuContribution);
-
-  // Bind Toolbar Contribution
-  bind(VibeCoderToolbarContribution).toSelf().inSingletonScope();
-  bind(TabBarToolbarContribution).toService(VibeCoderToolbarContribution);
 
   // Bind Widget Factory
   bind(WidgetFactory).toDynamicValue(ctx => ({
@@ -75,7 +69,37 @@ export default new ContainerModule((bind, _unbind, isBound, rebind) => {
     createWidget: () => ctx.container.get<VibeCoderWidget>(VibeCoderWidget),
   }));
 
-  // Bind contribution providers
+  // ============================================================================
+  // Vibe Coder Contributions
+  // ============================================================================
+
+  bind(VibeCoderContribution).toSelf().inSingletonScope();
+  bind(FrontendApplicationContribution).toService(VibeCoderContribution);
+
+  bind(VibeCoderCommandContribution).toSelf().inSingletonScope();
+  bind(CommandContribution).toService(VibeCoderCommandContribution);
+
+  bind(VibeCoderMenuContribution).toSelf().inSingletonScope();
+  bind(MenuContribution).toService(VibeCoderMenuContribution);
+
+  bind(VibeCoderToolbarContribution).toSelf().inSingletonScope();
+  bind(TabBarToolbarContribution).toService(VibeCoderToolbarContribution);
+
+  // ============================================================================
+  // Command Palette
+  // ============================================================================
+
+  bind(CommandPaletteWidget).toSelf().inSingletonScope();
+  bind(FrontendApplicationContribution).toService(CommandPaletteWidget);
+
+  bind(CommandPaletteContribution).toSelf().inSingletonScope();
+  bind(FrontendApplicationContribution).toService(CommandPaletteContribution);
+  bind(CommandContribution).toService(CommandPaletteContribution);
+
+  // ============================================================================
+  // Contribution Providers
+  // ============================================================================
+
   bindContributionProvider(bind, CommandContribution);
   bindContributionProvider(bind, MenuContribution);
   bindContributionProvider(bind, FrontendApplicationContribution);

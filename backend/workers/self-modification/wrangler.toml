@@ -1,0 +1,168 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Self-Modification Worker Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Cloudflare Worker that enables the AI to modify its own code safely.
+# This is a BEYOND CURSOR feature - the AI can improve itself!
+#
+# Features:
+# - Safety checks and validation for all changes
+# - User approval workflow (nothing applies without consent)
+# - Rollback capability (one-click revert)
+# - Checkpoint system for version tracking
+# - Self-reflection for improvement suggestions
+# - "Improve Yourself" command
+#
+# Deployment: wrangler publish (from this directory)
+# Secrets: wrangler secret put <KEY>
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name = "self-modification-worker"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# D1 Database - Proposal and Checkpoint Storage
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores:
+# - modification_proposals: All proposed changes
+# - proposals_files: File changes within proposals
+# - permission_requests: Approval workflow
+# - system_checkpoints: System snapshots
+# - modification_versions: Version history
+#
+# Schema: schema.sql
+# Setup: wrangler d1 execute self-modification-db --file=schema.sql
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[d1_databases]]
+binding = "DB"
+database_name = "self-modification-db"
+database_id = "your_d1_database_id"  # Update with actual ID from setup
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# KV Namespace - Caching
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Caches frequently accessed data like proposals and safety assessments.
+#
+# Setup: wrangler kv:namespace create "SELF_MOD_CACHE"
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "your_kv_namespace_id"  # Update with actual ID
+preview_id = "your_preview_kv_namespace_id"  # Update with actual ID
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# R2 Storage - Backup and Checkpoint Storage
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Stores file backups and system checkpoints for rollback.
+#
+# Setup: wrangler r2 bucket create self-modification-backups
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[r2_buckets]]
+binding = "BACKUP_STORE"
+bucket_name = "self-modification-backups"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Cron Triggers - Scheduled Self-Reflection
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Schedule automatic self-reflection and improvement suggestion.
+# Runs weekly on Sundays at 3 AM UTC.
+#
+# Add route handler: router.get('/scheduled/reflect', ...)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[triggers]
+crons = ["0 3 * * 0"]  # Weekly on Sundays at 3 AM UTC
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Environment Variables (Public)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[vars]
+# Environment: 'development' or 'production'
+ENVIRONMENT = "development"
+
+# Enable auto-approval for low-risk changes (use with caution)
+AUTO_APPROVE_LOW_RISK = "false"
+
+# Maximum files per proposal
+MAX_FILES_PER_PROPOSAL = "10"
+
+# Approval timeout in milliseconds
+APPROVAL_TIMEOUT = "86400000"  # 24 hours
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Secrets (Set via: wrangler secret put <KEY>)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# JWT_SECRET: For signing approval tokens
+# ENCRYPTION_KEY: For encrypting sensitive data
+# GITHUB_TOKEN: For git operations (optional)
+#
+# Commands (run from this directory):
+#   wrangler secret put JWT_SECRET
+#   wrangler secret put ENCRYPTION_KEY
+#   wrangler secret put GITHUB_TOKEN
+#
+# Example values (generate secure random strings):
+#   JWT_SECRET: <random 32+ character string>
+#   ENCRYPTION_KEY: <random 32+ character string>
+#   GITHUB_TOKEN: github_pat_...
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Deployment Notes
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# 1. First-time setup:
+#    - Create D1 database:
+#      wrangler d1 create self-modification-db
+#      wrangler d1 execute self-modification-db --file=schema.sql
+#    - Create KV namespace:
+#      wrangler kv:namespace create "SELF_MOD_CACHE"
+#    - Create R2 bucket:
+#      wrangler r2 bucket create self-modification-backups
+#    - Update the IDs above with the output from those commands
+#
+# 2. Set secrets:
+#    - cd backend/workers/self-modification
+#    - wrangler secret put JWT_SECRET
+#    - wrangler secret put ENCRYPTION_KEY
+#
+# 3. Deploy:
+#    - wrangler publish
+#
+# 4. Test:
+#    - curl https://self-modification-worker.your-subdomain.workers.dev/
+#    - Should return: {"status":"healthy","service":"self-modification-worker",...}
+#
+# 5. API endpoints:
+#    - POST /api/proposal/create - Create a modification proposal
+#    - GET /api/proposal/:id - Get a proposal
+#    - GET /api/proposals - List all proposals
+#    - POST /api/proposal/:id/apply - Apply a proposal (requires approval)
+#    - POST /api/permission/:proposalId/approve - Approve a proposal
+#    - POST /api/permission/:proposalId/reject - Reject a proposal
+#    - GET /api/permission/pending - Get pending approvals
+#    - POST /api/rollback/:rollbackPointId - Rollback to a point
+#    - GET /api/rollback/points - List rollback points
+#    - POST /api/reflect - Perform self-reflection
+#    - GET /api/reflect/history - Get reflection history
+#    - POST /api/checkpoint/create - Create a checkpoint
+#    - GET /api/checkpoint/:id - Get a checkpoint
+#    - GET /api/checkpoints - List all checkpoints
+#    - POST /api/checkpoint/:id/restore - Restore from checkpoint
+#    - POST /api/improve-yourself - Trigger self-improvement workflow
+#    - GET /api/stats - Get statistics
+#
+# ═══════════════════════════════════════════════════════════════════════════════

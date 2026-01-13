@@ -68,7 +68,7 @@ export interface RivaSTTRequest {
     profanity_filter?: boolean;
     enable_automatic_punctuation?: boolean;
     enable_word_time_offsets?: boolean;
-    enable speaker_diarization?: boolean;
+    enableSpeakerDiarization?: boolean;
     speaker_diarization_config?: {
       max_speakers?: number;
     };

@@ -56,16 +56,17 @@ describe('TagCache', () => {
       expect(keys).toEqual(['key1']);
     });
 
-    it('should handle TTL for tags', () => {
-      tagCache.addTag('tag1', 'key1', 1); // 1ms TTL
-      tagCache.addTag('tag2', 'key2', 10000); // Long TTL
+    it('should handle TTL for tags', async () => {
+      tagCache.addTag('tag1', 'key1', 0.001); // 1ms TTL (in seconds)
+      tagCache.addTag('tag2', 'key2', 10); // 10 second TTL
+
+      // Wait for tag1 to expire
+      await new Promise(resolve => setTimeout(resolve, 20));
 
       // After cleanup, tag1 should be expired
-      setTimeout(() => {
-        tagCache.cleanupExpiredTags();
-        expect(tagCache.getTagKeys('tag1')).toEqual([]);
-        expect(tagCache.getTagKeys('tag2')).toEqual(['key2']);
-      }, 10);
+      tagCache.cleanupExpiredTags();
+      expect(tagCache.getTagKeys('tag1')).toEqual([]);
+      expect(tagCache.getTagKeys('tag2')).toEqual(['key2']);
     });
   });
 
@@ -489,7 +490,7 @@ describe('InvalidationOrchestrator', () => {
 
       const keys = await orchestrator.invalidate('key1', 'test', ['tag', 'cascade']);
 
-      expect(keys.size).toBeGreaterThan(0);
+      expect(keys.length).toBeGreaterThan(0);
     });
 
     it('should increment version when requested', async () => {

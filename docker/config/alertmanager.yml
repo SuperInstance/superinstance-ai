@@ -1,0 +1,238 @@
+# =============================================================================
+# SuperInstance.AI - Alertmanager Configuration
+# =============================================================================
+# Production Alertmanager configuration for alert routing and management
+#
+# Features:
+#   - Alert deduplication and grouping
+#   - Routing to multiple receivers (email, Slack, PagerDuty)
+#   - Inhibition rules to suppress redundant alerts
+#   - Silence management
+#   - Retry logic for failed notifications
+# =============================================================================
+
+global:
+  # Global resolve timeout
+  resolve_timeout: 5m
+
+  # SMTP configuration for email alerts
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'alerts@superinstance.ai'
+  smtp_auth_username: 'alerts@superinstance.ai'
+  smtp_auth_password: '${SMTP_PASSWORD}'
+  smtp_require_tls: true
+
+# Alert routing configuration
+route:
+  # Default receiver for all alerts
+  receiver: 'default'
+
+  # Group alerts by these labels
+  group_by: ['alertname', 'cluster', 'service']
+
+  # Wait time before sending first notification
+  group_wait: 10s
+
+  # Wait time before sending notification about new alerts in group
+  group_interval: 10s
+
+  # Wait time before sending notification after last alert
+  repeat_interval: 12h
+
+  # Child routes for specific alert types
+  routes:
+    # Critical infrastructure alerts
+    - match:
+        severity: critical
+        component: infrastructure
+      receiver: 'critical-infra'
+      continue: true
+
+    # Critical service alerts
+    - match:
+        severity: critical
+        component: service
+      receiver: 'critical-service'
+      continue: true
+
+    # Warning alerts
+    - match:
+        severity: warning
+      receiver: 'warnings'
+
+    # GPU alerts
+    - match:
+        component: gpu
+      receiver: 'gpu-team'
+
+    # Database alerts
+    - match:
+        component: database
+      receiver: 'database-team'
+
+    # Router alerts
+    - match:
+        component: router
+      receiver: 'router-team'
+
+# Inhibition rules to suppress redundant alerts
+inhibit_rules:
+  # Inhibit warning if critical is firing for same alert
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'instance']
+
+  # Inhibit high CPU if node is down
+  - source_match:
+      alertname: 'NodeDown'
+    target_match:
+      alertname: 'HighCPUUsage'
+    equal: ['instance']
+
+  # Inhibit high memory if node is down
+  - source_match:
+      alertname: 'NodeDown'
+    target_match:
+      alertname: 'HighMemoryUsage'
+    equal: ['instance']
+
+# Notification receivers
+receivers:
+  # Default receiver
+  - name: 'default'
+    email_configs:
+      - to: 'ops@superinstance.ai'
+        send_resolved: true
+        headers:
+          Subject: '[SuperInstance] {{ .GroupLabels.alertname }}'
+
+  # Critical infrastructure alerts
+  - name: 'critical-infra'
+    email_configs:
+      - to: 'infra-oncall@superinstance.ai'
+        send_resolved: true
+        headers:
+          Subject: '[CRITICAL][INFRA] {{ .GroupLabels.alertname }}'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#infra-alerts'
+        title: '[CRITICAL][INFRA] {{ .GroupLabels.alertname }}'
+        text: |
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Description:* {{ .CommonAnnotations.description }}
+          *Severity:* {{ .CommonLabels.severity }}
+          *Component:* {{ .CommonLabels.component }}
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+    pagerduty_configs:
+      - service_key: '${PAGERDUTY_SERVICE_KEY}'
+        description: '{{ .GroupLabels.alertname }}'
+
+  # Critical service alerts
+  - name: 'critical-service'
+    email_configs:
+      - to: 'service-oncall@superinstance.ai'
+        send_resolved: true
+        headers:
+          Subject: '[CRITICAL][SERVICE] {{ .GroupLabels.alertname }}'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#service-alerts'
+        title: '[CRITICAL][SERVICE] {{ .GroupLabels.alertname }}'
+        text: |
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Description:* {{ .CommonAnnotations.description }}
+          *Service:* {{ .CommonLabels.service }}
+          *Severity:* {{ .CommonLabels.severity }}
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+
+  # Warning alerts
+  - name: 'warnings'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#warnings'
+        title: '[WARNING] {{ .GroupLabels.alertname }}'
+        text: |
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Description:* {{ .CommonAnnotations.description }}
+          *Component:* {{ .CommonLabels.component }}
+        send_resolved: true
+        color: 'warning'
+
+  # GPU team alerts
+  - name: 'gpu-team'
+    email_configs:
+      - to: 'gpu-team@superinstance.ai'
+        send_resolved: true
+        headers:
+          Subject: '[GPU] {{ .GroupLabels.alertname }}'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#gpu-alerts'
+        title: '[GPU] {{ .GroupLabels.alertname }}'
+        text: |
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Description:* {{ .CommonAnnotations.description }}
+        send_resolved: true
+
+  # Database team alerts
+  - name: 'database-team'
+    email_configs:
+      - to: 'db-team@superinstance.ai'
+        send_resolved: true
+        headers:
+          Subject: '[DATABASE] {{ .GroupLabels.alertname }}'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#database-alerts'
+        title: '[DATABASE] {{ .GroupLabels.alertname }}'
+        text: |
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Description:* {{ .CommonAnnotations.description }}
+        send_resolved: true
+
+  # Router team alerts
+  - name: 'router-team'
+    email_configs:
+      - to: 'router-team@superinstance.ai'
+        send_resolved: true
+        headers:
+          Subject: '[ROUTER] {{ .GroupLabels.alertname }}'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#router-alerts'
+        title: '[ROUTER] {{ .GroupLabels.alertname }}'
+        text: |
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Description:* {{ .CommonAnnotations.description }}
+        send_resolved: true
+
+# Time intervals for routing
+time_intervals:
+  - name: 'business-hours'
+    time_intervals:
+      - times:
+          - start_time: '09:00'
+            end_time: '17:00'
+        weekdays: ['monday:friday']
+
+  - name: 'off-hours'
+    time_intervals:
+      - times:
+          - start_time: '17:00'
+            end_time: '09:00'
+        weekdays: ['monday:friday']
+      - weekdays: ['saturday', 'sunday']
+
+# Silence configuration (can be managed via API or UI)
+# silences:
+#   - matchers:
+#       - name: alertname
+#         value: HighCPUUsage
+#     startsAt: '2024-01-01T00:00:00Z'
+#     endsAt: '2024-01-01T06:00:00Z'
+#     createdBy: 'ops@superinstance.ai'
+#     comment: 'Scheduled maintenance'

@@ -150,13 +150,13 @@ export class LangGraphEngine {
       const nextNodeId = this.getNextNode(node, execution.state);
       if (nextNodeId) {
         execution.currentNodeId = nextNodeId;
+      } else if (node.type === 'human_input') {
+        execution.status = 'paused';
       } else {
         execution.currentNodeId = undefined;
         execution.status = 'completed';
         execution.completedAt = Date.now();
         execution.progress = 1;
-      } else if (node.type === 'human_input') {
-        execution.status = 'paused';
       }
 
       // Update progress

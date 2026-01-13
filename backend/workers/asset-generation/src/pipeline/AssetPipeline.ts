@@ -45,9 +45,13 @@ import {
 // Import providers
 import { RosebudProvider, createRosebudProvider, ROSEBUD_METADATA } from '../providers/2D/RosebudProvider.js';
 import { LeonardoProvider, createLeonardoProvider, LEONARDO_METADATA } from '../providers/2D/LeonardoProvider.js';
+import { MidjourneyProvider, createMidjourneyProvider, MIDJOURNEY_METADATA } from '../providers/2D/MidjourneyProvider.js';
 import { HunyuanProvider, createHunyuanProvider, HUNYUAN_METADATA } from '../providers/3D/HunyuanProvider.js';
 import { TripoProvider, createTripoProvider, TRIPO_METADATA } from '../providers/3D/TripoProvider.js';
+import { MeshyProvider, createMeshyProvider, MESHY_METADATA } from '../providers/3D/MeshyProvider.js';
 import { ElevenLabsProvider, createElevenLabsProvider, ELEVENLABS_METADATA } from '../providers/audio/ElevenLabsProvider.js';
+import { CoquiProvider, createCoquiProvider, COQUI_METADATA } from '../providers/audio/CoquiProvider.js';
+import { RivaProvider, createRivaProvider, RIVA_METADATA } from '../providers/audio/RivaProvider.js';
 
 // ============================================================================
 // Pipeline Configuration
@@ -85,9 +89,13 @@ export class AssetPipeline {
   // Provider instances
   private rosebud?: RosebudProvider;
   private leonardo?: LeonardoProvider;
+  private midjourney?: MidjourneyProvider;
   private hunyuan?: HunyuanProvider;
   private tripo?: TripoProvider;
+  private meshy?: MeshyProvider;
   private elevenlabs?: ElevenLabsProvider;
+  private coqui?: CoquiProvider;
+  private riva?: RivaProvider;
 
   constructor(env: Env, config: Partial<PipelineConfig> = {}) {
     this.env = env;
@@ -111,6 +119,10 @@ export class AssetPipeline {
       this.leonardo = createLeonardoProvider(this.env);
       this.providers.set(LEONARDO_METADATA.id, LEONARDO_METADATA);
     }
+    if (this.env.MIDJOURNEY_API_KEY) {
+      this.midjourney = createMidjourneyProvider(this.env);
+      this.providers.set(MIDJOURNEY_METADATA.id, MIDJOURNEY_METADATA);
+    }
 
     // 3D Model providers
     if (this.env.HUNYUAN_API_KEY) {
@@ -121,11 +133,23 @@ export class AssetPipeline {
       this.tripo = createTripoProvider(this.env);
       this.providers.set(TRIPO_METADATA.id, TRIPO_METADATA);
     }
+    if (this.env.MESHY_API_KEY) {
+      this.meshy = createMeshyProvider(this.env);
+      this.providers.set(MESHY_METADATA.id, MESHY_METADATA);
+    }
 
     // Audio providers
     if (this.env.ELEVENLABS_API_KEY) {
       this.elevenlabs = createElevenLabsProvider(this.env);
       this.providers.set(ELEVENLABS_METADATA.id, ELEVENLABS_METADATA);
+    }
+    if (this.env.COQUI_API_KEY) {
+      this.coqui = createCoquiProvider(this.env);
+      this.providers.set(COQUI_METADATA.id, COQUI_METADATA);
+    }
+    if (this.env.NVIDIA_API_KEY) {
+      this.riva = createRivaProvider(this.env);
+      this.providers.set(RIVA_METADATA.id, RIVA_METADATA);
     }
   }
 
@@ -636,6 +660,10 @@ export class AssetPipeline {
         if (!this.leonardo) throw new Error('Leonardo provider not available');
         return this.leonardo.generate(request);
 
+      case Image2DProvider.MIDJOURNEY:
+        if (!this.midjourney) throw new Error('Midjourney provider not available');
+        return this.midjourney.generate(request);
+
       default:
         throw new Error(`Unsupported 2D provider: ${providerId}`);
     }
@@ -651,6 +679,10 @@ export class AssetPipeline {
         if (!this.tripo) throw new Error('Tripo provider not available');
         return this.tripo.generate(request);
 
+      case Model3DProvider.MESHY:
+        if (!this.meshy) throw new Error('Meshy provider not available');
+        return this.meshy.generate(request);
+
       default:
         throw new Error(`Unsupported 3D provider: ${providerId}`);
     }
@@ -661,6 +693,14 @@ export class AssetPipeline {
       case AudioProvider.ELEVENLABS:
         if (!this.elevenlabs) throw new Error('ElevenLabs provider not available');
         return this.elevenlabs.generate(request);
+
+      case AudioProvider.COQUI:
+        if (!this.coqui) throw new Error('Coqui provider not available');
+        return this.coqui.generate(request);
+
+      case AudioProvider.RIVA:
+        if (!this.riva) throw new Error('Riva provider not available');
+        return this.riva.generate(request);
 
       default:
         throw new Error(`Unsupported audio provider: ${providerId}`);

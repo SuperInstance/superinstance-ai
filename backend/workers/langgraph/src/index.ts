@@ -11,6 +11,16 @@ import { Router } from 'itty-router';
 import { LangGraphEngine } from './langgraph-engine.js';
 import { WorkflowDatabase, createWorkflowDB } from './workflow-db.js';
 import { getBuiltinWorkflows, getBuiltinWorkflow } from './common-workflows.js';
+import {
+  getAllTeamMetadata,
+  getTeam,
+  getTeamsByCategory,
+  searchTeams,
+} from './agent-team-registry.js';
+import {
+  createOrchestrator,
+  defaultAgentExecutor,
+} from './orchestrator.js';
 import type {
   Env,
   CreateWorkflowRequest,
@@ -675,6 +685,195 @@ async function simulateEscalationCall(env: Env, context: {
     timeBudgetMs: source === 'bot' ? 100 : source === 'brain' ? 1000 : 5000,
   };
 }
+
+// ============================================================================
+// Multi-Agent Team Orchestration Endpoints
+// ============================================================================
+
+/**
+ * GET /teams
+ * Get all available agent teams
+ */
+router.get('/teams', async (req) => {
+  const category = req.query?.category as string | undefined;
+  const search = req.query?.search as string | undefined;
+
+  let teams = getAllTeamMetadata();
+
+  if (category) {
+    teams = teams.filter(t => t.category === category);
+  }
+
+  if (search) {
+    const keyword = search.toLowerCase();
+    teams = teams.filter(t =>
+      t.name.toLowerCase().includes(keyword) ||
+      t.description.toLowerCase().includes(keyword) ||
+      t.tags.some(tag => tag.toLowerCase().includes(keyword))
+    );
+  }
+
+  return Response.json({
+    teams,
+    total: teams.length,
+  }, { headers: CORS_HEADERS });
+});
+
+/**
+ * GET /teams/:id
+ * Get a specific team configuration
+ */
+router.get('/teams/:id', async (req) => {
+  const { id } = req.named;
+  const team = getTeam(id);
+
+  if (!team) {
+    return Response.json({
+      error: 'Team not found',
+      id,
+    }, { status: 404, headers: CORS_HEADERS });
+  }
+
+  return Response.json(team, { headers: CORS_HEADERS });
+});
+
+/**
+ * GET /teams/categories
+ * Get available team categories
+ */
+router.get('/teams/categories', async () => {
+  const categories = [
+    { id: 'level-design', name: 'Level Design', description: 'Create complete game levels' },
+    { id: 'refactoring', name: 'Code Refactoring', description: 'Refactor and improve code' },
+    { id: 'asset-generation', name: 'Asset Generation', description: 'Generate game assets' },
+    { id: 'feature-design', name: 'Feature Design', description: 'Design and implement features' },
+    { id: 'optimization', name: 'Optimization', description: 'Optimize performance' },
+    { id: 'testing', name: 'Testing', description: 'Comprehensive testing' },
+    { id: 'documentation', name: 'Documentation', description: 'Generate documentation' },
+    { id: 'debugging', name: 'Debugging', description: 'Debug and fix issues' },
+  ];
+
+  return Response.json({ categories }, { headers: CORS_HEADERS });
+});
+
+/**
+ * POST /teams/execute
+ * Execute an agent team
+ */
+router.post('/teams/execute', async (req, env: Env) => {
+  try {
+    const body = await req.json();
+    const { teamId, input, options } = body;
+
+    if (!teamId) {
+      return Response.json({
+        error: 'Missing teamId',
+      }, { status: 400, headers: CORS_HEADERS });
+    }
+
+    const team = getTeam(teamId);
+    if (!team) {
+      return Response.json({
+        error: 'Team not found',
+        teamId,
+      }, { status: 404, headers: CORS_HEADERS });
+    }
+
+    // Create orchestrator
+    const orchestrator = createOrchestrator({
+      executeAgent: defaultAgentExecutor,
+      timeoutMs: team.timeoutMs,
+      maxIterations: team.maxIterations,
+      onProgress: (state) => {
+        // Could store state in KV for polling
+        console.log(`[Team ${teamId}] Progress: ${state.phase} ${(state.context.outputs.progress || 0) * 100}%`);
+      },
+    });
+
+    // Execute team
+    const executionState = await orchestrator.executeTeamConfig(team, input || {});
+
+    return Response.json({
+      executionId: executionState.id,
+      teamId: executionState.team.id,
+      status: executionState.phase,
+      results: executionState.context.outputs,
+      history: executionState.history,
+      startedAt: executionState.startedAt,
+      completedAt: executionState.completedAt,
+      duration: executionState.completedAt ? executionState.completedAt - executionState.startedAt : undefined,
+    }, { headers: CORS_HEADERS });
+
+  } catch (error) {
+    return Response.json({
+      error: 'Team execution failed',
+      message: error instanceof Error ? error.message : String(error),
+    }, { status: 500, headers: CORS_HEADERS });
+  }
+});
+
+/**
+ * GET /executions/team/:teamId
+ * Get executions for a specific team
+ */
+router.get('/executions/team/:teamId', async (req, env: Env) => {
+  const { teamId } = req.named;
+  const db = createWorkflowDB(env);
+
+  // Get recent executions for this team (using workflow_executions table)
+  // In production, would have a separate team_executions table
+  const executions = await db.getExecutionsByStudent(teamId, 20);
+
+  return Response.json({
+    executions,
+    total: executions.length,
+  }, { headers: CORS_HEADERS });
+});
+
+/**
+ * DELETE /executions/:id
+ * Cancel a team execution
+ */
+router.delete('/executions/:id', async (req, env: Env) => {
+  const { id } = req.named;
+
+  // In production, would cancel the execution in the orchestrator
+  // For now, just mark as cancelled in the database
+  const db = createWorkflowDB(env);
+  const cancelled = await db.updateExecution(id, {
+    status: 'cancelled',
+    completedAt: Date.now(),
+  });
+
+  if (cancelled) {
+    return Response.json({
+      success: true,
+      message: 'Execution cancelled',
+    }, { headers: CORS_HEADERS });
+  }
+
+  return Response.json({
+    error: 'Execution not found',
+    id,
+  }, { status: 404, headers: CORS_HEADERS });
+});
+
+/**
+ * GET /teams/patterns
+ * Get available team patterns
+ */
+router.get('/teams/patterns', async () => {
+  const patterns = [
+    { id: 'parallel', name: 'Parallel', description: 'Agents work independently' },
+    { id: 'sequential', name: 'Sequential', description: 'Agents work in order' },
+    { id: 'hierarchical', name: 'Hierarchical', description: 'Manager coordinates workers' },
+    { id: 'consensus', name: 'Consensus', description: 'Agents vote on decisions' },
+    { id: 'pipeline', name: 'Pipeline', description: 'Each agent transforms data' },
+    { id: 'competitive', name: 'Competitive', description: 'Best result wins' },
+  ];
+
+  return Response.json({ patterns }, { headers: CORS_HEADERS });
+});
 
 // ============================================================================
 // Worker Export

@@ -1342,3 +1342,91 @@ export {
   HealthCheck,
   MonitoringContext,
 };
+
+// ============================================================================
+// Production-Grade Components (Round 1)
+// ============================================================================
+
+// Re-export OpenTelemetry distributed tracing
+export {
+  OpenTelemetryTracer,
+  initTracer,
+  getTracer,
+  createTraceMiddleware,
+  traceAsync,
+  PerformanceMeasurements,
+  createTimer,
+} from './opentelemetry.js';
+
+// Re-export Circuit Breaker
+export {
+  CircuitBreaker,
+  CircuitBreakerRegistry,
+  CircuitBreakerOpenError,
+  globalCircuitBreakerRegistry,
+  withCircuitBreaker,
+  CircuitState,
+} from './circuit-breaker.js';
+
+// Re-export Retry Mechanism
+export {
+  RetryMechanism,
+  withRetry,
+  retryWithCircuitBreaker,
+  RetryError,
+  MaxRetriesExceededError,
+  isNetworkError,
+  isTimeoutError,
+  isRetryableHttpResponse,
+  networkRetryConfig,
+  databaseRetryConfig,
+  externalApiRetryConfig,
+  Retryable,
+  batchRetry,
+  retryWithTimeout,
+} from './retry.js';
+
+// Re-export Error Handling
+export {
+  AppError,
+  NetworkError,
+  DatabaseError,
+  ExternalServiceError,
+  ValidationError,
+  AuthenticationError,
+  AuthorizationError,
+  ResourceExhaustionError,
+  ConfigurationError,
+  ErrorHandler,
+  globalErrorHandler,
+  withErrorHandling,
+  createErrorBoundary,
+  ErrorCategory,
+  ErrorSeverity,
+  FallbackStrategy,
+} from './error-handling.js';
+
+// Re-export Performance Monitoring
+export {
+  MetricsCollector,
+  PerformanceMonitor,
+  RequestTimer,
+  DatabaseQueryTracker,
+  trackRequest,
+  trackPerformance,
+  AlertingSystem,
+  globalPerformanceMonitor,
+  globalQueryTracker,
+  globalAlertingSystem,
+} from './performance.js';
+
+// Re-export Database Optimization
+export {
+  QueryCache,
+  QueryOptimizer,
+  QueryHints,
+  ConnectionPool,
+  DatabaseConnection,
+  createOptimizedConnection,
+  CacheQuery,
+} from './database-optimization.js';

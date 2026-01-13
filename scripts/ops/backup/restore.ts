@@ -1,440 +1,376 @@
-#!/usr/bin/env -S pnpm tsx
+#!/usr/bin/env node
 /**
- * SuperInstance.AI - Backup Restoration Script
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * SuperInstance.AI - Disaster Recovery Script
+ * ═══════════════════════════════════════════════════════════════════════════════
  *
- * Restores databases, configurations, and assets from backups.
- * Supports selective restoration and validation.
+ * Production disaster recovery script for restoring backups
  *
  * Usage:
- *   pnpm tsx scripts/ops/backup/restore.ts [backup-id] [options]
+ *   node scripts/ops/backup/restore.ts [environment] [backup-timestamp]
  *
- * Options:
- *   --db [name]     - Restore specific database only
- *   --worker [name] - Restore specific worker only
- *   --local         - Restore from local backup
- *   --validate      - Validate backup before restoration
- *   --dry-run       - Show what would be restored without restoring
+ * Environment: production | staging | development (default: production)
+ * Backup Timestamp: The timestamp of the backup to restore (format: YYYY-MM-DDTHH-MM-SS)
+ *
+ * Examples:
+ *   node scripts/ops/backup/restore.ts production 2024-01-15T14-30-00
+ *   node scripts/ops/backup/restore.ts staging 2024-01-15T14-30-00
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════
  */
 
 import { execSync } from 'child_process';
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { fileURLToPath } from 'url';
-import { createGunzip } from 'zlib';
-import { createReadStream, createWriteStream } from 'fs';
-import { pipeline } from 'stream/promises';
+import { cwd } from 'process';
+import * as readline from 'readline';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = join(__filename, '..');
+// Configuration
+const CONFIG = {
+  environment: process.argv[2] || 'production',
+  backupTimestamp: process.argv[3],
+  backupDir: join(cwd(), 'backups'),
+};
 
-interface RestoreConfig {
-  environment: string;
-  backup_id: string;
-  local: boolean;
-  validate: boolean;
-  dry_run: boolean;
-  target_db?: string;
-  target_worker?: string;
-}
-
-interface BackupMetadata {
-  id: string;
-  timestamp: string;
-  environment: string;
-  type: 'full' | 'incremental';
-  databases: string[];
-  workers: string[];
-  files: string[];
-  checksums: Record<string, string>;
-}
+// Readline interface for user input
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout,
+});
 
 /**
- * Gets the backup directory
+ * Execute shell command
  */
-function getBackupDir(): string {
-  return join(__dirname, '../../../backups');
-}
-
-/**
- * Lists available backups
- */
-function listBackups(environment: string): BackupMetadata[] {
-  const backupDir = getBackupDir();
-  const backups: BackupMetadata[] = [];
-
-  const files = readdirSync(backupDir).filter((f: string) =>
-    f.startsWith('metadata-') && f.endsWith('.json')
-  );
-
-  for (const file of files) {
-    try {
-      const metadata: BackupMetadata = JSON.parse(
-        readFileSync(join(backupDir, file), 'utf-8')
-      );
-
-      if (metadata.environment === environment) {
-        backups.push(metadata);
-      }
-    } catch (error) {
-      console.warn(`Failed to read metadata from ${file}`);
-    }
-  }
-
-  return backups.sort((a, b) =>
-    new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  );
-}
-
-/**
- * Downloads backup from R2 to local
- */
-function downloadBackup(config: RestoreConfig, fileName: string): string {
-  if (config.local) {
-    return join(getBackupDir(), fileName);
-  }
-
-  const localPath = join(getBackupDir(), fileName);
-
-  console.log(`  Downloading ${fileName} from R2...`);
-
+function exec(command: string, cwd?: string): string {
   try {
-    execSync(
-      `npx wrangler r2 object get superinstance-backups/${config.environment}/${fileName} --file=${localPath}`,
-      { stdio: 'inherit' }
-    );
-    return localPath;
+    return execSync(command, { cwd, encoding: 'utf-8' });
   } catch (error) {
-    console.error(`  Failed to download ${fileName}`);
+    console.error(`Command failed: ${command}`);
     throw error;
   }
 }
 
 /**
- * Validates a backup before restoration
+ * Prompt user for confirmation
  */
-function validateBackup(metadata: BackupMetadata): boolean {
-  console.log('\n=== Validating Backup ===');
-  console.log(`Backup ID: ${metadata.id}`);
-  console.log(`Timestamp: ${metadata.timestamp}`);
-  console.log(`Type: ${metadata.type}`);
-
-  let valid = true;
-
-  // Check databases
-  console.log(`\nDatabases (${metadata.databases.length}):`);
-  for (const db of metadata.databases) {
-    console.log(`  - ${db}`);
-  }
-
-  // Check workers
-  console.log(`\nWorkers (${metadata.workers.length}):`);
-  for (const worker of metadata.workers) {
-    console.log(`  - ${worker}`);
-  }
-
-  // Check if metadata is recent enough (optional)
-  const backupAge = Date.now() - new Date(metadata.timestamp).getTime();
-  const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days
-
-  if (backupAge > maxAge) {
-    console.warn(`\nWarning: Backup is ${Math.floor(backupAge / (24 * 60 * 60 * 1000))} days old`);
-  }
-
-  console.log(valid ? '\n\u2705 Backup validation passed' : '\n\u274c Backup validation failed');
-  return valid;
+function prompt(question: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    rl.question(`${question} (yes/no): `, (answer) => {
+      resolve(answer.toLowerCase() === 'yes' || answer.toLowerCase() === 'y');
+    });
+  });
 }
 
 /**
- * Restores a D1 database from backup
+ * Find available backups
  */
-function restoreD1Database(config: RestoreConfig, dbName: string, metadata: BackupMetadata): void {
-  console.log(`\n=== Restoring D1 Database: ${dbName} ===`);
-
-  const fileName = `${dbName}-${metadata.id}.sql`;
-  let localPath = join(getBackupDir(), fileName);
-
-  // Check if compressed
-  if (!existsSync(localPath) && existsSync(`${localPath}.gz`)) {
-    localPath = `${localPath}.gz`;
-  }
-
-  // Download if not local
-  if (!config.local && !existsSync(localPath)) {
-    const compressedFile = config.local ? fileName : `${fileName}.gz`;
-    localPath = downloadBackup(config, compressedFile);
-  }
-
-  if (!existsSync(localPath)) {
-    console.error(`  Backup file not found: ${localPath}`);
-    return;
-  }
-
-  if (config.dry_run) {
-    console.log(`  DRY RUN: Would restore ${dbName} from ${localPath}`);
-    return;
-  }
-
-  try {
-    // Decompress if needed
-    let sqlFile = localPath;
-    if (localPath.endsWith('.gz')) {
-      const decompressedPath = localPath.replace('.gz', '');
-      console.log('  Decompressing backup file...');
-
-      await pipeline(
-        createReadStream(localPath),
-        createGunzip(),
-        createWriteStream(decompressedPath)
-      );
-      sqlFile = decompressedPath;
-    }
-
-    // Get SQL content
-    const sql = readFileSync(sqlFile, 'utf-8');
-
-    // Execute SQL restoration
-    console.log('  Executing SQL restoration...');
-
-    // For D1, we need to execute statements one by one or in batches
-    const statements = sql.split(';').filter(s => s.trim());
-
-    for (const statement of statements.slice(0, 100)) {  // Limit to avoid timeout
-      if (!statement.trim()) continue;
-
-      try {
-        execSync(
-          `npx wrangler d1 execute superinstance-${dbName} --command="${statement.replace(/"/g, '\\"').replace(/\n/g, ' ')}"`,
-          { stdio: 'pipe' }
-        );
-      } catch (error) {
-        console.warn(`  Failed to execute statement (skipping)`);
-      }
-    }
-
-    console.log(`  Database ${dbName} restored successfully`);
-  } catch (error) {
-    console.error(`  Failed to restore database ${dbName}:`, error);
-  }
+function findBackups(): string[] {
+  const backupPath = join(CONFIG.backupDir, CONFIG.environment);
+  const command = `ls -1 ${backupPath} | grep -E 'postgres-backup-.*.sql.gz$' | sed 's/postgres-backup-//' | sed 's/.sql.gz//'`;
+  const output = exec(command);
+  return output.trim().split('\n').filter(Boolean);
 }
 
 /**
- * Restores a KV namespace from backup
+ * Read backup manifest
  */
-function restoreKVNamespace(config: RestoreConfig, kvName: string, metadata: BackupMetadata): void {
-  console.log(`\n=== Restoring KV Namespace: ${kvName} ===`);
+function readManifest(timestamp: string): any {
+  const manifestPath = join(CONFIG.backupDir, CONFIG.environment, `manifest-${timestamp}.json`);
 
-  const fileName = `kv-${kvName}-${metadata.id}.json`;
-  let localPath = join(getBackupDir(), fileName);
-
-  // Download if not local
-  if (!config.local && !existsSync(localPath)) {
-    localPath = downloadBackup(config, fileName);
+  if (!existsSync(manifestPath)) {
+    throw new Error(`Manifest not found for timestamp: ${timestamp}`);
   }
 
-  if (!existsSync(localPath)) {
-    console.error(`  Backup file not found: ${localPath}`);
-    return;
-  }
-
-  if (config.dry_run) {
-    console.log(`  DRY RUN: Would restore ${kvName} from ${localPath}`);
-    return;
-  }
-
-  try {
-    const backupData = JSON.parse(readFileSync(localPath, 'utf-8'));
-
-    console.log(`  Restoring ${Object.keys(backupData).length} keys...`);
-
-    for (const [key, value] of Object.entries(backupData)) {
-      try {
-        execSync(
-          `npx wrangler kv:key put --namespace-id=${kvName} "${key}" "${value}"`,
-          { stdio: 'pipe' }
-        );
-      } catch (error) {
-        console.warn(`  Failed to restore key ${key}`);
-      }
-    }
-
-    console.log(`  KV namespace ${kvName} restored successfully`);
-  } catch (error) {
-    console.error(`  Failed to restore KV ${kvName}:`, error);
-  }
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+  return manifest;
 }
 
 /**
- * Restores worker configuration from backup
+ * Stop all services
  */
-function restoreWorkerConfig(config: RestoreConfig, workerName: string, metadata: BackupMetadata): void {
-  console.log(`\n=== Restoring Worker Config: ${workerName} ===`);
+function stopServices(): void {
+  console.log('🛑 Stopping services...');
 
-  const fileName = `worker-${workerName}-${metadata.id}.toml`;
-  let localPath = join(getBackupDir(), fileName);
+  const command = `docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} down`;
+  exec(command);
 
-  // Download if not local
-  if (!config.local && !existsSync(localPath)) {
-    localPath = downloadBackup(config, fileName);
-  }
-
-  if (!existsSync(localPath)) {
-    console.error(`  Backup file not found: ${localPath}`);
-    return;
-  }
-
-  if (config.dry_run) {
-    console.log(`  DRY RUN: Would restore ${workerName} config from ${localPath}`);
-    return;
-  }
-
-  try {
-    const configContent = readFileSync(localPath, 'utf-8');
-    const workerPath = join(__dirname, `../../backend/workers/${workerName}`);
-    const wranglerPath = join(workerPath, 'wrangler.toml');
-
-    // Backup current config first
-    const currentConfigPath = `${wranglerPath}.pre-restore`;
-    if (existsSync(wranglerPath)) {
-      require('fs').copyFileSync(wranglerPath, currentConfigPath);
-      console.log(`  Backed up current config to ${currentConfigPath}`);
-    }
-
-    // Write restored config
-    writeFileSync(wranglerPath, configContent);
-
-    console.log(`  Worker ${workerName} config restored successfully`);
-
-    // Ask if user wants to redeploy
-    console.log(`  Note: You may need to redeploy the worker for changes to take effect`);
-  } catch (error) {
-    console.error(`  Failed to restore config for ${workerName}:`, error);
-  }
+  console.log('   ✅ Services stopped');
 }
 
 /**
- * Main restoration function
+ * Start services
  */
-async function main() {
-  const args = process.argv.slice(2);
-  const backupId = args[0];
-  const environment = process.env.ENVIRONMENT || 'development';
+function startServices(): void {
+  console.log('🚀 Starting services...');
 
-  const validEnvs = ['development', 'staging', 'production'];
-  if (!validEnvs.includes(environment)) {
-    console.error(`Invalid environment: ${environment}`);
+  const command = `docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} up -d`;
+  exec(command);
+
+  console.log('   ✅ Services started');
+}
+
+/**
+ * Restore PostgreSQL database
+ */
+function restorePostgres(timestamp: string): void {
+  console.log('🗄️  Restoring PostgreSQL...');
+
+  const filename = `postgres-backup-${timestamp}.sql.gz`;
+  const backupPath = join(CONFIG.backupDir, CONFIG.environment, filename);
+
+  if (!existsSync(backupPath)) {
+    throw new Error(`PostgreSQL backup not found: ${filename}`);
+  }
+
+  // Start PostgreSQL container
+  console.log('   Starting PostgreSQL container...');
+  exec(`docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} up -d postgres`);
+
+  // Wait for PostgreSQL to be ready
+  console.log('   Waiting for PostgreSQL to be ready...');
+  exec('sleep 10');
+
+  // Restore database
+  console.log('   Restoring database from backup...');
+  const command = `gunzip < ${backupPath} | docker exec -i si-postgres psql -U postgres -d superinstance`;
+  exec(command);
+
+  console.log('   ✅ PostgreSQL restored');
+}
+
+/**
+ * Restore Redis data
+ */
+function restoreRedis(timestamp: string): void {
+  console.log('📦 Restoring Redis...');
+
+  const filename = `redis-backup-${timestamp}.rdb`;
+  const backupPath = join(CONFIG.backupDir, CONFIG.environment, filename);
+
+  if (!existsSync(backupPath)) {
+    throw new Error(`Redis backup not found: ${filename}`);
+  }
+
+  // Start Redis container
+  console.log('   Starting Redis container...');
+  exec(`docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} up -d redis`);
+
+  // Wait for Redis to be ready
+  console.log('   Waiting for Redis to be ready...');
+  exec('sleep 5');
+
+  // Stop Redis to copy the RDB file
+  console.log('   Stopping Redis to copy backup...');
+  exec(`docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} stop redis`);
+
+  // Copy backup file
+  console.log('   Copying backup file...');
+  const copyCommand = `docker cp ${backupPath} si-redis:/data/dump.rdb`;
+  exec(copyCommand);
+
+  // Start Redis
+  console.log('   Starting Redis...');
+  exec(`docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} start redis`);
+
+  console.log('   ✅ Redis restored');
+}
+
+/**
+ * Restore Cloudflare D1 databases
+ */
+function restoreCloudflareD1(timestamp: string): void {
+  console.log('🗃️  Restoring Cloudflare D1...');
+
+  const manifest = readManifest(timestamp);
+  const databases = manifest.sources.cloudflare.d1Databases;
+
+  databases.forEach((db: string) => {
+    const filename = `d1-${db}-${timestamp}.sql`;
+    const backupPath = join(CONFIG.backupDir, CONFIG.environment, filename);
+
+    if (!existsSync(backupPath)) {
+      console.error(`   ⚠️  D1 backup not found: ${filename}`);
+      return;
+    }
+
+    try {
+      const command = `npx wrangler d1 execute ${db} --file=${backupPath} --config wrangler.${CONFIG.environment}.toml`;
+      exec(command);
+      console.log(`   ✅ Restored D1 database: ${db}`);
+    } catch (error) {
+      console.error(`   ❌ Failed to restore D1 database: ${db}`);
+    }
+  });
+}
+
+/**
+ * Restore Cloudflare KV namespaces
+ */
+function restoreCloudflareKV(timestamp: string): void {
+  console.log('🔑 Restoring Cloudflare KV...');
+
+  const manifest = readManifest(timestamp);
+  const namespaces = manifest.sources.cloudflare.kvNamespaces;
+
+  namespaces.forEach((kv: string) => {
+    const filename = `kv-${kv}-${timestamp}.json`;
+    const backupPath = join(CONFIG.backupDir, CONFIG.environment, filename);
+
+    if (!existsSync(backupPath)) {
+      console.error(`   ⚠️  KV backup not found: ${filename}`);
+      return;
+    }
+
+    try {
+      const data = JSON.parse(readFileSync(backupPath, 'utf-8'));
+
+      // Restore each key-value pair
+      data.forEach((item: any) => {
+        const command = `npx wrangler kv:key put --namespace-id=${kv} --key=${item.key} --value="${item.value}" --config wrangler.${CONFIG.environment}.toml`;
+        exec(command);
+      });
+
+      console.log(`   ✅ Restored KV namespace: ${kv}`);
+    } catch (error) {
+      console.error(`   ❌ Failed to restore KV namespace: ${kv}`);
+    }
+  });
+}
+
+/**
+ * Verify restore
+ */
+function verifyRestore(timestamp: string): void {
+  console.log('🔍 Verifying restore...');
+
+  const manifest = readManifest(timestamp);
+
+  // Verify PostgreSQL
+  console.log('   Verifying PostgreSQL...');
+  const pgResult = exec('docker exec si-postgres pg_isready -U postgres').trim();
+  if (pgResult.includes('accepting connections')) {
+    console.log('   ✅ PostgreSQL is ready');
+  } else {
+    throw new Error('PostgreSQL verification failed');
+  }
+
+  // Verify Redis
+  console.log('   Verifying Redis...');
+  const redisResult = exec('docker exec si-redis redis-cli ping').trim();
+  if (redisResult === 'PONG') {
+    console.log('   ✅ Redis is ready');
+  } else {
+    throw new Error('Redis verification failed');
+  }
+
+  console.log('   ✅ All services verified');
+}
+
+/**
+ * Main execution
+ */
+async function main(): Promise<void> {
+  console.log('╔══════════════════════════════════════════════════════════════════════════╗');
+  console.log('║          SuperInstance.AI - Disaster Recovery System                    ║');
+  console.log('╚══════════════════════════════════════════════════════════════════════════╝');
+  console.log('');
+  console.log('⚠️  WARNING: This will replace all current data with the selected backup!');
+  console.log('');
+
+  // Find available backups
+  const backups = findBackups();
+
+  if (backups.length === 0) {
+    console.error('❌ No backups found for the specified environment');
     process.exit(1);
   }
 
-  // Parse options
-  const config: RestoreConfig = {
-    environment,
-    backup_id: backupId || '',
-    local: args.includes('--local'),
-    validate: args.includes('--validate'),
-    dry_run: args.includes('--dry-run'),
-    target_db: args.find(a => a.startsWith('--db='))?.split('=')[1],
-    target_worker: args.find(a => a.startsWith('--worker='))?.split('=')[1],
-  };
+  // If no timestamp specified, list available backups and prompt user
+  if (!CONFIG.backupTimestamp) {
+    console.log('Available backups:');
+    backups.forEach((backup, index) => {
+      console.log(`  ${index + 1}. ${backup}`);
+    });
+    console.log('');
+    console.log('Usage: node scripts/ops/backup/restore.ts [environment] [backup-timestamp]');
+    process.exit(1);
+  }
 
-  console.log(`=== SuperInstance.AI Backup Restoration ===`);
-  console.log(`Environment: ${environment}`);
-  console.log(`Dry Run: ${config.dry_run}`);
+  // Verify backup exists
+  const manifest = readManifest(CONFIG.backupTimestamp);
 
-  // If no backup ID specified, list available backups
-  if (!config.backup_id) {
-    console.log('\n=== Available Backups ===');
-    const backups = listBackups(environment);
+  console.log('Backup Details:');
+  console.log(`  Environment: ${manifest.environment}`);
+  console.log(`  Timestamp: ${manifest.timestamp}`);
+  console.log(`  Version: ${manifest.version}`);
+  console.log(`  Branch: ${manifest.branch}`);
+  console.log('');
 
-    if (backups.length === 0) {
-      console.log('No backups found');
-      process.exit(1);
-    }
+  // Prompt for confirmation
+  const confirmed = await prompt('Do you want to proceed with the restore?');
 
-    for (const backup of backups) {
-      console.log(`\n${backup.id}`);
-      console.log(`  Timestamp: ${backup.timestamp}`);
-      console.log(`  Type: ${backup.type}`);
-      console.log(`  Databases: ${backup.databases.join(', ')}`);
-      console.log(`  Workers: ${backup.workers.join(', ')}`);
-    }
-
-    console.log('\nUsage: pnpm tsx scripts/ops/backup/restore.ts [backup-id] [options]');
+  if (!confirmed) {
+    console.log('❌ Restore cancelled by user');
     process.exit(0);
   }
 
+  // Additional confirmation for production
+  if (CONFIG.environment === 'production') {
+    const prodConfirmed = await prompt('⚠️  PRODUCTION ENVIRONMENT: Are you absolutely sure you want to continue?');
+    if (!prodConfirmed) {
+      console.log('❌ Restore cancelled by user');
+      process.exit(0);
+    }
+  }
+
   try {
-    // Load backup metadata
-    const metadataPath = join(getBackupDir(), `metadata-${config.backup_id}.json`);
-    let metadata: BackupMetadata;
+    console.log('');
+    console.log('🔄 Starting restore process...');
+    console.log('');
 
-    if (existsSync(metadataPath)) {
-      metadata = JSON.parse(readFileSync(metadataPath, 'utf-8'));
-    } else {
-      // Try to download from R2
-      console.log('Downloading metadata from R2...');
-      const downloadedPath = downloadBackup(config, `metadata-${config.backup_id}.json`);
-      metadata = JSON.parse(readFileSync(downloadedPath, 'utf-8'));
-    }
+    // Stop services
+    stopServices();
 
-    // Validate backup if requested
-    if (config.validate) {
-      const valid = validateBackup(metadata);
-      if (!valid) {
-        console.error('Backup validation failed');
-        process.exit(1);
-      }
-    }
+    // Restore databases
+    restorePostgres(CONFIG.backupTimestamp);
+    restoreRedis(CONFIG.backupTimestamp);
 
-    // Confirm restoration
-    if (!config.dry_run) {
-      console.log('\n⚠️  WARNING: This will restore data from backup!');
-      console.log('Any changes made since the backup will be lost.');
-      console.log(`\nBackup from: ${metadata.timestamp}`);
-      console.log('\nType "RESTORE" to confirm:');
+    // Restore Cloudflare resources
+    restoreCloudflareD1(CONFIG.backupTimestamp);
+    restoreCloudflareKV(CONFIG.backupTimestamp);
 
-      // In production, wait for user confirmation
-      // For automation, we'll proceed with a warning
-      console.log('Proceeding with restoration...');
-    }
+    // Start all services
+    startServices();
 
-    // Restore based on options
-    if (config.target_db) {
-      // Restore specific database
-      restoreD1Database(config, config.target_db, metadata);
-    } else if (config.target_worker) {
-      // Restore specific worker
-      restoreWorkerConfig(config, config.target_worker, metadata);
-    } else {
-      // Restore all databases
-      console.log('\n=== Restoring D1 Databases ===');
-      for (const db of metadata.databases) {
-        if (db.startsWith('kv-')) {
-          restoreKVNamespace(config, db.replace('kv-', ''), metadata);
-        } else {
-          restoreD1Database(config, db, metadata);
-        }
-      }
+    // Verify restore
+    verifyRestore(CONFIG.backupTimestamp);
 
-      // Restore all workers
-      console.log('\n=== Restoring Worker Configurations ===');
-      for (const worker of metadata.workers) {
-        restoreWorkerConfig(config, worker, metadata);
-      }
-    }
-
-    console.log('\n=== Restoration Completed ===');
-
-    // Post-restore recommendations
-    console.log('\nPost-Restore Actions:');
-    console.log('1. Verify data integrity');
-    console.log('2. Run health checks: pnpm tsx scripts/ops/health/check-all.ts');
-    console.log('3. Redeploy workers if configuration changed');
-
+    console.log('');
+    console.log('╔══════════════════════════════════════════════════════════════════════════╗');
+    console.log('║                    ✅ Restore Complete                                    ║');
+    console.log('╚══════════════════════════════════════════════════════════════════════════╝');
+    console.log('');
+    console.log('Please verify that all services are running correctly.');
+    console.log('');
   } catch (error) {
-    console.error('\n=== Restoration Failed ===');
+    console.error('');
+    console.error('╔══════════════════════════════════════════════════════════════════════════╗');
+    console.error('║                    ❌ Restore Failed                                      ║');
+    console.error('╚══════════════════════════════════════════════════════════════════════════╝');
+    console.error('');
     console.error(error);
     process.exit(1);
+  } finally {
+    rl.close();
   }
 }
 
-main().catch(console.error);
+// Run if executed directly
+if (require.main === module) {
+  main().catch((error) => {
+    console.error('Fatal error:', error);
+    process.exit(1);
+  });
+}
+
+export { main as restore };

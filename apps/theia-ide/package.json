@@ -1,0 +1,99 @@
+{
+  "name": "@superinstance/theia-ide",
+  "version": "0.1.0",
+  "description": "SuperInstance.AI Theia IDE - World-class coding AI for game creation with in-game vibe-coding",
+  "keywords": [
+    "theia",
+    "ide",
+    "superinstance",
+    "vibe-coding",
+    "game-development",
+    "ai-coding",
+    "cursor-style",
+    "godot-integration"
+  ],
+  "license": "MIT",
+  "author": "SuperInstance.AI",
+  "homepage": "https://superinstance.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/SuperInstance-ai"
+  },
+  "bugs": {
+    "url": "https://github.com/SuperInstance/SuperInstance-ai/issues"
+  },
+  "private": true,
+  "scripts": {
+    "prepare": "yarn build:extensions",
+    "clean": "theia clean && theia clean:cache",
+    "build": "theia build --mode development",
+    "build:production": "theia build --mode production",
+    "build:extensions": "yarn build:extensions:check && yarn build:extensions:compile",
+    "build:extensions:check": "node scripts/check-extensions.js",
+    "build:extensions:compile": "node scripts/build-extensions.js",
+    "rebuild": "yarn clean && yarn build",
+    "start": "theia start",
+    "start:debug": "theia start --debug",
+    "start:watch": "theia start --watch",
+    "test": "theia test",
+    "watch": "theia watch"
+  },
+  "dependencies": {
+    "@theia/core": "^1.67.0",
+    "@theia/editor": "^1.67.0",
+    "@theia/filesystem": "^1.67.0",
+    "@theia/workspace": "^1.67.0",
+    "@theia/terminal": "^1.67.0",
+    "@theia/output": "^1.67.0",
+    "@theia/messages": "^1.67.0",
+    "@theia/monaco": "^1.67.0",
+    "@theia/preferences": "^1.67.0",
+    "@theia/navigator": "^1.67.0",
+    "@theia/markers": "^1.67.0",
+    "@theia/search-in-workspace": "^1.67.0",
+    "@theia/variable-resolver": "^1.67.0",
+    "@theia/storage": "^1.67.0",
+    "inversify": "^6.0.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@theia/cli": "^1.67.0",
+    "@types/node": "^20.10.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "rimraf": "^5.0.0",
+    "typescript": "^5.3.0"
+  },
+  "theia": {
+    "frontend": {
+      "config": {
+        "applicationName": "SuperInstance IDE",
+        "welcomePage": {
+          "logo": "resources/icon-256x256.png",
+          "title": "Welcome to SuperInstance IDE"
+        }
+      }
+    },
+    "extensions": [
+      "extensions/si-vibe-coder",
+      "extensions/si-agent-director",
+      "extensions/si-asset-generator",
+      "extensions/si-bazaar",
+      "extensions/si-cost-analytics",
+      "extensions/si-creator-mode",
+      "extensions/si-digital-tutor",
+      "extensions/si-gassist",
+      "extensions/si-hypergraph-viz",
+      "extensions/si-multi-model",
+      "extensions/si-openhands",
+      "extensions/si-outcome-tracker",
+      "extensions/si-setup-wizard",
+      "extensions/si-workflow-editor"
+    ]
+  },
+  "workspaces": [
+    "extensions/*"
+  ],
+  "theiaPluginsDir": "plugins"
+}

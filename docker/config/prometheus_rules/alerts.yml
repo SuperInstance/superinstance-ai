@@ -1,0 +1,301 @@
+# =============================================================================
+# SuperInstance.AI - Prometheus Alerting Rules
+# =============================================================================
+# Production alerting rules for all services
+#
+# Alert severities:
+#   - critical: Immediate action required, service down or degraded
+#   - warning: Warning state, investigation needed
+#   - info: Informational, no action required
+# =============================================================================
+
+groups:
+  # -----------------------------------------------------------------------------
+  # Infrastructure Alerts
+  # -----------------------------------------------------------------------------
+  - name: infrastructure
+    interval: 30s
+    rules:
+      # Node down
+      - alert: NodeDown
+        expr: up{job="node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: infrastructure
+        annotations:
+          summary: "Node {{ $labels.instance }} is down"
+          description: "Node {{ $labels.instance }} has been down for more than 1 minute"
+
+      # High CPU usage
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 10m
+        labels:
+          severity: warning
+          component: infrastructure
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is {{ $value }}% on {{ $labels.instance }}"
+
+      # High memory usage
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+          component: infrastructure
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage is {{ $value }}% on {{ $labels.instance }}"
+
+      # Disk space low
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 15
+        for: 10m
+        labels:
+          severity: warning
+          component: infrastructure
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: "Disk space is {{ $value }}% available on {{ $labels.instance }}"
+
+  # -----------------------------------------------------------------------------
+  # Service Health Alerts
+  # -----------------------------------------------------------------------------
+  - name: service_health
+    interval: 30s
+    rules:
+      # Service down
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: service
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "Service {{ $labels.job }} on {{ $labels.instance }} has been down for more than 2 minutes"
+
+      # High error rate
+      - alert: HighErrorRate
+        expr: (rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m])) * 100 > 5
+        for: 5m
+        labels:
+          severity: critical
+          component: service
+        annotations:
+          summary: "High error rate on {{ $labels.job }}"
+          description: "Error rate is {{ $value }}% on {{ $labels.job }}"
+
+      # High latency
+      - alert: HighLatency
+        expr: histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m])) > 1
+        for: 10m
+        labels:
+          severity: warning
+          component: service
+        annotations:
+          summary: "High latency on {{ $labels.job }}"
+          description: "P99 latency is {{ $value }}s on {{ $labels.job }}"
+
+  # -----------------------------------------------------------------------------
+  # Router Alerts
+  # -----------------------------------------------------------------------------
+  - name: router
+    interval: 30s
+    rules:
+      # Router high request rate
+      - alert: RouterHighRequestRate
+        expr: rate(http_requests_total{job="router"}[5m]) > 1000
+        for: 5m
+        labels:
+          severity: warning
+          component: router
+        annotations:
+          summary: "High request rate on router"
+          description: "Router is handling {{ $value }} requests/sec"
+
+      # Router connection pool exhausted
+      - alert: RouterConnectionPoolExhausted
+        expr: router_connections_active / router_connections_max > 0.9
+        for: 5m
+        labels:
+          severity: critical
+          component: router
+        annotations:
+          summary: "Router connection pool nearly exhausted"
+          description: "Connection pool is {{ $value }}% full"
+
+  # -----------------------------------------------------------------------------
+  # Memory Worker Alerts
+  # -----------------------------------------------------------------------------
+  - name: memory_worker
+    interval: 30s
+    rules:
+      # Memory consolidation lag
+      - alert: MemoryConsolidationLag
+        expr: time() - memory_worker_last_consolidation_timestamp > 7200
+        for: 10m
+        labels:
+          severity: warning
+          component: memory
+        annotations:
+          summary: "Memory consolidation lag detected"
+          description: "Last consolidation was {{ $value | humanizeDuration }} ago"
+
+      # Vector query latency high
+      - alert: VectorQueryLatencyHigh
+        expr: histogram_quantile(0.99, rate(memory_vector_query_duration_seconds_bucket[5m])) > 5
+        for: 10m
+        labels:
+          severity: warning
+          component: memory
+        annotations:
+          summary: "High vector query latency"
+          description: "P99 vector query latency is {{ $value }}s"
+
+  # -----------------------------------------------------------------------------
+  # Database Alerts
+  # -----------------------------------------------------------------------------
+  - name: database
+    interval: 30s
+    rules:
+      # Postgres down
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "PostgreSQL on {{ $labels.instance }} is down"
+
+      # High connection count
+      - alert: PostgresHighConnections
+        expr: (pg_stat_database_numbackends / pg_settings_max_connections) * 100 > 80
+        for: 10m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "High PostgreSQL connection count"
+          description: "PostgreSQL connection usage is {{ $value }}%"
+
+      # Slow queries
+      - alert: PostgresSlowQueries
+        expr: rate(pg_stat_statements_calls_total{callname="slow_query"}[5m]) > 10
+        for: 10m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "High number of slow PostgreSQL queries"
+          description: "{{ $value }} slow queries per second"
+
+      # Redis down
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "Redis is down"
+          description: "Redis on {{ $labels.instance }} is down"
+
+      # Redis memory high
+      - alert: RedisMemoryHigh
+        expr: (redis_memory_used_bytes / redis_memory_max_bytes) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "Redis memory usage high"
+          description: "Redis memory usage is {{ $value }}%"
+
+  # -----------------------------------------------------------------------------
+  # Container Alerts
+  # -----------------------------------------------------------------------------
+  - name: containers
+    interval: 30s
+    rules:
+      # Container CPU throttle
+      - alert: ContainerCPUThrottling
+        expr: rate(container_cpu_cfs_throttled_seconds_total[5m]) / rate(container_cpu_cfs_periods_total[5m]) > 0.25
+        for: 10m
+        labels:
+          severity: warning
+          component: containers
+        annotations:
+          summary: "Container {{ $labels.name }} is CPU throttled"
+          description: "Container is being throttled {{ $value }}% of the time"
+
+      # Container OOM kill
+      - alert: ContainerOOMKilled
+        expr: rate(container_oom_events_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+          component: containers
+        annotations:
+          summary: "Container {{ $labels.name }} was OOM killed"
+          description: "Container experienced OOM kill"
+
+  # -----------------------------------------------------------------------------
+  # GPU Orchestrator Alerts
+  # -----------------------------------------------------------------------------
+  - name: gpu
+    interval: 30s
+    rules:
+      # GPU memory high
+      - alert: GPUMemoryHigh
+        expr: (gpu_memory_used_bytes / gpu_memory_total_bytes) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+          component: gpu
+        annotations:
+          summary: "High GPU memory usage"
+          description: "GPU {{ $labels.gpu }} memory usage is {{ $value }}%"
+
+      # GPU utilization high
+      - alert: GPUUtilizationHigh
+        expr: gpu_utilization > 95
+        for: 15m
+        labels:
+          severity: warning
+          component: gpu
+        annotations:
+          summary: "High GPU utilization"
+          description: "GPU {{ $labels.gpu }} utilization is {{ $value }}%"
+
+  # -----------------------------------------------------------------------------
+  # Batch Processor Alerts
+  # -----------------------------------------------------------------------------
+  - name: batch
+    interval: 30s
+    rules:
+      # Batch queue growing
+      - alert: BatchQueueGrowing
+        expr: derivative(batch_queue_size[10m]) > 100
+        for: 10m
+        labels:
+          severity: warning
+          component: batch
+        annotations:
+          summary: "Batch queue is growing"
+          description: "Batch queue is growing at {{ $value }} items/sec"
+
+      # Batch processing lag
+      - alert: BatchProcessingLag
+        expr: batch_processing_lag_seconds > 3600
+        for: 10m
+        labels:
+          severity: warning
+          component: batch
+        annotations:
+          summary: "Batch processing lag detected"
+          description: "Batch processing is lagging by {{ $value | humanizeDuration }}"

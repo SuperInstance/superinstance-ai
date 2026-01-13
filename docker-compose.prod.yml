@@ -3,17 +3,27 @@
 # Production Stack Optimizations
 #
 # This docker-compose file extends the base configuration with production
-# optimizations including resource limits, restart policies, and security.
+# optimizations including resource limits, restart policies, security,
+# monitoring, and health checks.
 #
 # Usage:
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Features:
+#   - Resource limits and reservations for all services
+#   - Health checks with automated restart
+#   - Security hardening (non-root users, read-only root)
+#   - Comprehensive logging with rotation
+#   - Metrics and observability endpoints
+#   - Graceful shutdown with timeouts
+#   - Network segmentation
 # =============================================================================
 
 version: '3.9'
 
 services:
   # =============================================================================
-  # Go Native Router - Production configuration
+  # Go Native Router - Production configuration with enhanced security
   # =============================================================================
   router:
     image: superinstance/router:production
@@ -24,6 +34,10 @@ services:
       - ROUTER_METRICS_PROTECTED=true
       - ROUTER_RATE_LIMIT_ENABLED=true
       - ROUTER_RATE_LIMIT_RPM=${RATE_LIMIT_RPM:-1000}
+      - ROUTER_TRUSTED_PROXIES=nginx
+      - ROUTER_SECURITY_HEADERS=true
+      - ROUTER_ENABLE_CORS=true
+      - ROUTER_CORS_ORIGINS=${CORS_ORIGINS:-https://superinstance.ai}
     deploy:
       resources:
         limits:
@@ -37,14 +51,36 @@ services:
         delay: 5s
         max_attempts: 3
         window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: start-first
+      rollback_config:
+        parallelism: 0
+        order: stop-first
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=100m
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
+        labels: "service,environment"
+        tag: "router/{{.ID}}"
 
   # =============================================================================
-  # Session Worker - Production configuration
+  # Session Worker - Production configuration with health checks
   # =============================================================================
   session-worker:
     image: superinstance/session-worker:production
@@ -52,6 +88,10 @@ services:
       - NODE_ENV=production
       - LOG_LEVEL=${LOG_LEVEL:-warn}
       - WORKER_POOL_SIZE=${WORKER_POOL_SIZE:-4}
+      - SESSION_TTL=${SESSION_TTL:-1800}
+      - SESSION_SECRET_PATH=/run/secrets/session_secret
+    secrets:
+      - session_secret
     deploy:
       resources:
         limits:
@@ -66,11 +106,30 @@ services:
         condition: on-failure
         delay: 5s
         max_attempts: 3
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8787/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
+        labels: "service,environment"
+        tag: "session-worker/{{.ID}}"
 
   # =============================================================================
   # Escalation Worker - Production configuration
@@ -377,6 +436,264 @@ services:
       placement:
         constraints:
           - node.labels.public == true
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    stop_grace_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - SETGID
+      - SETUID
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "service,environment"
+        tag: "nginx/{{.ID}}"
+
+  # =============================================================================
+  # Prometheus - Metrics collection and monitoring
+  # =============================================================================
+  prometheus:
+    image: prom/prometheus:latest
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--web.enable-lifecycle'
+      - '--web.enable-admin-api'
+    environment:
+      - PROMETHEUS_RETENTION_TIME=30d
+    volumes:
+      - ./docker/config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/config/prometheus_rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - monitoring
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Grafana - Visualization and dashboards
+  # =============================================================================
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel,grafana-worldmap-panel
+      - GF_SERVER_ROOT_URL=https://monitoring.superinstance.ai
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./docker/config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3001:3000"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - monitoring
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Alertmanager - Alert routing and management
+  # =============================================================================
+  alertmanager:
+    image: prom/alertmanager:latest
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.external-url=https://alertmanager.superinstance.ai'
+    environment:
+      - ALERTMANAGER_SILENCE_EXPIRE_TIME=24h
+    volumes:
+      - ./docker/config/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    ports:
+      - "9093:9093"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+        reservations:
+          cpus: '0.1'
+          memory: 32M
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9093/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - monitoring
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # =============================================================================
+  # Node Exporter - System metrics collection
+  # =============================================================================
+  node-exporter:
+    image: prom/node-exporter:latest
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    environment:
+      - NODE_ID=${NODE_ID:-node-1}
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    ports:
+      - "9100:9100"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 64M
+        reservations:
+          cpus: '0.05'
+          memory: 16M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      mode: global
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9100/metrics"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_TIME
+    networks:
+      - monitoring
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  # =============================================================================
+  # cAdvisor - Container metrics collection
+  # =============================================================================
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    command:
+      - '--housekeeping_interval=30s'
+      - '--docker_only=true'
+      - '--disable_metrics=accelerator,cpu_topology,disk,diskIO,memory_numa,tcp,udp,percpu,sched,process,hugetlb,referenced_memory'
+    environment:
+      - CADVISOR_LOG_LEVEL=info
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    ports:
+      - "8081:8080"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      mode: global
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - monitoring
     logging:
       driver: "json-file"
       options:
@@ -409,3 +726,80 @@ volumes:
     name: si-training-data-prod
   batch-data:
     name: si-batch-data-prod
+  prometheus-data:
+    name: si-prometheus-data-prod
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/lib/superinstance/prometheus
+  grafana-data:
+    name: si-grafana-data-prod
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/lib/superinstance/grafana
+  alertmanager-data:
+    name: si-alertmanager-data-prod
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/lib/superinstance/alertmanager
+
+# =============================================================================
+# Production networks configuration
+# =============================================================================
+networks:
+  superinstance:
+    name: si-superinstance-prod
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+    driver_opts:
+      com.docker.network.bridge.name: si-superinstance
+      com.docker.network.bridge.enable_icc: "true"
+      com.docker.network.bridge.enable_ip_masquerade: "true"
+  public:
+    name: si-public-prod
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16
+    driver_opts:
+      com.docker.network.bridge.name: si-public
+      com.docker.network.bridge.enable_icc: "false"
+  monitoring:
+    name: si-monitoring-prod
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16
+    driver_opts:
+      com.docker.network.bridge.name: si-monitoring
+
+# =============================================================================
+# Production secrets configuration
+# =============================================================================
+secrets:
+  session_secret:
+    file: /run/secrets/session_secret
+  jwt_secret:
+    file: /run/secrets/jwt_secret
+  database_password:
+    file: /run/secrets/database_password
+  redis_password:
+    file: /run/secrets/redis_password
+  api_encryption_key:
+    file: /run/secrets/api_encryption_key
+  cloudflare_api_token:
+    file: /run/secrets/cloudflare_api_token
+  openai_api_key:
+    file: /run/secrets/openai_api_key
+  anthropic_api_key:
+    file: /run/secrets/anthropic_api_key

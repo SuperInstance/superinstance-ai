@@ -346,7 +346,7 @@ export class EngagementAnalyzer {
     // More exploration = higher engagement
     score += Math.min(1, stats.map_exploration_percent / 50) * 0.2;
 
-    # Lower death rate = higher engagement (less frustration)
+    // Lower death rate = higher engagement (less frustration)
     const deathRate = stats.deaths / (stats.total_playtime_seconds / 60);
     score -= Math.min(0.3, deathRate * 0.1);
 

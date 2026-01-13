@@ -1351,6 +1351,671 @@ router.delete('/api/spreader/index', async (req) => {
 });
 
 // ============================================================================
+// RAG API Routes - Context-Aware Chat
+// ============================================================================
+
+import {
+  getRAGEngine,
+  getConversationMemory,
+  getCodeIndexer,
+  type ChatRequest,
+  type ChatResponse,
+  type RAGResult,
+} from './rag';
+import type { CodeIndexingConfig } from './rag/types';
+
+/**
+ * POST /api/rag/chat
+ * Prepare a chat request with RAG context
+ */
+router.post('/api/rag/chat', async (req) => {
+  const env = req.env as Env;
+
+  try {
+    const body = await req.json() as ChatRequest;
+
+    // Validate required fields
+    if (!body.sessionId || !body.userId || !body.messages) {
+      return new Response(
+        JSON.stringify({ error: 'sessionId, userId, and messages are required' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Initialize RAG engine
+    const ragEngine = getRAGEngine({
+      vectorize: env.VECTORIZE,
+      db: env.DB,
+      cache: env.CACHE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    // Prepare chat with context
+    const response = await ragEngine.prepareChat(body);
+
+    return new Response(
+      JSON.stringify(response),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Chat error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * POST /api/rag/search
+ * Retrieve context for a query
+ */
+router.post('/api/rag/search', async (req) => {
+  const env = req.env as Env;
+
+  try {
+    const body = await req.json();
+
+    const { query, namespaces, userId, options = {} } = body as {
+      query: string;
+      namespaces: string[];
+      userId?: string;
+      options?: {
+        maxItems?: number;
+        enableCodeSearch?: boolean;
+        enableDocumentationSearch?: boolean;
+        enableMemorySearch?: boolean;
+      };
+    };
+
+    if (!query || !namespaces) {
+      return new Response(
+        JSON.stringify({ error: 'query and namespaces are required' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Initialize RAG engine
+    const ragEngine = getRAGEngine({
+      vectorize: env.VECTORIZE,
+      db: env.DB,
+      cache: env.CACHE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    // Retrieve context
+    const result = await ragEngine.retrieveContext(query, namespaces, {
+      ...options,
+      userId,
+    });
+
+    return new Response(
+      JSON.stringify(result),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Search error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * POST /api/rag/analyze
+ * Analyze a query for intent and entities
+ */
+router.post('/api/rag/analyze', async (req) => {
+  const env = req.env as Env;
+
+  try {
+    const { query } = await req.json() as { query: string };
+
+    if (!query) {
+      return new Response(
+        JSON.stringify({ error: 'query is required' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Initialize RAG engine
+    const ragEngine = getRAGEngine({
+      vectorize: env.VECTORIZE,
+      db: env.DB,
+      cache: env.CACHE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    // Access query understanding through private method workaround
+    // We'll expose the analysis through a dedicated endpoint
+    const response = await fetch(`${req.url.replace('/api/rag/analyze', '/api/rag/search')}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query,
+        namespaces: ['temp'],
+        options: { maxItems: 0 },
+      }),
+    });
+
+    const result = await response.json() as RAGResult;
+
+    return new Response(
+      JSON.stringify({
+        analysis: result.analysis,
+        query,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Analyze error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * POST /api/rag/index/start
+ * Start indexing a project
+ */
+router.post('/api/rag/index/start', async (req) => {
+  const env = req.env as Env;
+
+  try {
+    const body = await req.json() as {
+      projectId: string;
+      files: Array<{ path: string; content: string }>;
+      config?: Partial<CodeIndexingConfig>;
+    };
+
+    if (!body.projectId || !body.files) {
+      return new Response(
+        JSON.stringify({ error: 'projectId and files are required' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Initialize code indexer
+    const indexer = getCodeIndexer(env, body.config);
+
+    // Start indexing
+    const indexingId = await indexer.startIndexing(body.projectId, body.files);
+
+    return new Response(
+      JSON.stringify({
+        indexingId,
+        status: 'started',
+        message: 'Indexing started',
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Index start error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * GET /api/rag/index/progress
+ * Get indexing progress
+ */
+router.get('/api/rag/index/progress', async (req) => {
+  const env = req.env as Env;
+  const url = new URL(req.url);
+  const indexingId = url.searchParams.get('indexingId');
+
+  if (!indexingId) {
+    return new Response(
+      JSON.stringify({ error: 'indexingId parameter is required' }),
+      {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  try {
+    const indexer = getCodeIndexer(env);
+    const progress = indexer.getProgress(indexingId);
+
+    if (!progress) {
+      return new Response(
+        JSON.stringify({ error: 'Indexing operation not found' }),
+        {
+          status: 404,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    return new Response(
+      JSON.stringify(progress),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Index progress error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * DELETE /api/rag/index
+ * Cancel indexing or clear project index
+ */
+router.delete('/api/rag/index', async (req) => {
+  const env = req.env as Env;
+  const url = new URL(req.url);
+  const indexingId = url.searchParams.get('indexingId');
+  const projectId = url.searchParams.get('projectId');
+
+  if (!indexingId && !projectId) {
+    return new Response(
+      JSON.stringify({ error: 'Either indexingId or projectId parameter is required' }),
+      {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  try {
+    const indexer = getCodeIndexer(env);
+
+    if (indexingId) {
+      // Cancel ongoing indexing
+      const cancelled = indexer.cancelIndexing(indexingId);
+      return new Response(
+        JSON.stringify({
+          success: cancelled,
+          message: cancelled ? 'Indexing cancelled' : 'Could not cancel indexing',
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    } else {
+      // Clear project index
+      const removed = await indexer.clearProject(projectId!);
+      return new Response(
+        JSON.stringify({
+          success: true,
+          chunksRemoved: removed,
+          message: `Cleared ${removed} chunks from project '${projectId}'`,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+  } catch (error) {
+    console.error('[RAG] Index delete error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * GET /api/rag/index/files
+ * Get indexed files for a project
+ */
+router.get('/api/rag/index/files', async (req) => {
+  const env = req.env as Env;
+  const url = new URL(req.url);
+  const projectId = url.searchParams.get('projectId');
+
+  if (!projectId) {
+    return new Response(
+      JSON.stringify({ error: 'projectId parameter is required' }),
+      {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  try {
+    const indexer = getCodeIndexer(env);
+    const files = await indexer.getIndexedFiles(projectId);
+
+    return new Response(
+      JSON.stringify({
+        projectId,
+        files,
+        count: files.length,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Index files error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * POST /api/rag/conversation/message
+ * Add a message to conversation memory
+ */
+router.post('/api/rag/conversation/message', async (req) => {
+  const env = req.env as Env;
+
+  try {
+    const body = await req.json() as {
+      sessionId: string;
+      userId: string;
+      message: {
+        role: 'user' | 'assistant' | 'system';
+        content: string;
+        timestamp?: number;
+        metadata?: Record<string, unknown>;
+      };
+      context?: {
+        query?: string;
+        resultCount?: number;
+        sources?: string[];
+      };
+    };
+
+    if (!body.sessionId || !body.userId || !body.message) {
+      return new Response(
+        JSON.stringify({ error: 'sessionId, userId, and message are required' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Initialize conversation memory
+    const memory = getConversationMemory({
+      vectorize: env.VECTORIZE,
+      db: env.DB,
+      cache: env.CACHE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    // Add message
+    const entry = await memory.addMessage(
+      body.sessionId,
+      body.userId,
+      body.message,
+      body.context
+    );
+
+    return new Response(
+      JSON.stringify({ entry }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Conversation message error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * GET /api/rag/conversation/messages
+ * Get messages for a session
+ */
+router.get('/api/rag/conversation/messages', async (req) => {
+  const env = req.env as Env;
+  const url = new URL(req.url);
+  const sessionId = url.searchParams.get('sessionId');
+  const maxMessages = parseInt(url.searchParams.get('maxMessages') || '100');
+
+  if (!sessionId) {
+    return new Response(
+      JSON.stringify({ error: 'sessionId parameter is required' }),
+      {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  try {
+    const memory = getConversationMemory({
+      vectorize: env.VECTORIZE,
+      db: env.DB,
+      cache: env.CACHE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    const messages = await memory.getSessionMessages(sessionId, { maxMessages });
+
+    return new Response(
+      JSON.stringify({
+        sessionId,
+        messages,
+        count: messages.length,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Conversation messages error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * GET /api/rag/conversation/summary
+ * Get or generate conversation summary
+ */
+router.get('/api/rag/conversation/summary', async (req) => {
+  const env = req.env as Env;
+  const url = new URL(req.url);
+  const sessionId = url.searchParams.get('sessionId');
+  const userId = url.searchParams.get('userId');
+
+  if (!sessionId || !userId) {
+    return new Response(
+      JSON.stringify({ error: 'sessionId and userId parameters are required' }),
+      {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  try {
+    const memory = getConversationMemory({
+      vectorize: env.VECTORIZE,
+      db: env.DB,
+      cache: env.CACHE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    const summary = await memory.getSummary(sessionId, userId);
+
+    if (!summary) {
+      return new Response(
+        JSON.stringify({ error: 'Summary not found' }),
+        {
+          status: 404,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    return new Response(
+      JSON.stringify(summary),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Conversation summary error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * POST /api/rag/conversation/search
+ * Search past conversations
+ */
+router.post('/api/rag/conversation/search', async (req) => {
+  const env = req.env as Env;
+
+  try {
+    const body = await req.json() as {
+      query: string;
+      userId: string;
+      limit?: number;
+      threshold?: number;
+      includeContent?: boolean;
+    };
+
+    if (!body.query || !body.userId) {
+      return new Response(
+        JSON.stringify({ error: 'query and userId are required' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    const memory = getConversationMemory({
+      vectorize: env.VECTORIZE,
+      db: env.DB,
+      cache: env.CACHE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    const results = await memory.searchConversations(body.userId, body.query, {
+      limit: body.limit,
+      threshold: body.threshold,
+      includeContent: body.includeContent,
+    });
+
+    return new Response(
+      JSON.stringify({
+        query: body.query,
+        results,
+        count: results.length,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Conversation search error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+/**
+ * GET /api/rag/conversation/recent
+ * Get recent sessions for a user
+ */
+router.get('/api/rag/conversation/recent', async (req) => {
+  const env = req.env as Env;
+  const url = new URL(req.url);
+  const userId = url.searchParams.get('userId');
+  const limit = parseInt(url.searchParams.get('limit') || '10');
+
+  if (!userId) {
+    return new Response(
+      JSON.stringify({ error: 'userId parameter is required' }),
+      {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  try {
+    const memory = getConversationMemory({
+      vectorize: env.VECTORIZE,
+      db: env.DB,
+      cache: env.CACHE,
+      openaiApiKey: env.OPENAI_API_KEY,
+    });
+
+    const sessions = await memory.getRecentSessions(userId, limit);
+
+    return new Response(
+      JSON.stringify({
+        userId,
+        sessions,
+        count: sessions.length,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[RAG] Recent sessions error:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+  }
+});
+
+// ============================================================================
 // Export
 // ============================================================================
 

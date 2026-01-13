@@ -4,4 +4,4 @@
 
 export { HypergraphVizWidget } from './HypergraphVizComponent';
 export { HypergraphCanvas } from './HypergraphCanvas';
-export default from './hypergraph-viz-frontend-module';
+export { default } from './hypergraph-viz-frontend-module';

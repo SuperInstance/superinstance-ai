@@ -45,7 +45,7 @@ export interface KeyDependency {
 // Tag-Based Invalidation
 // ============================================================================
 
-class TagCache {
+export class TagCache {
   private tags = new Map<string, CacheTag>();
   private keyToTags = new Map<string, Set<string>>();
 
@@ -159,7 +159,7 @@ class TagCache {
 // Dependency-Based Invalidation
 // ============================================================================
 
-class DependencyGraph {
+export class DependencyGraph {
   private dependencies = new Map<string, KeyDependency>();
 
   /**
@@ -221,7 +221,7 @@ class DependencyGraph {
 // Version-Based Invalidation
 // ============================================================================
 
-class VersionTracker {
+export class VersionTracker {
   private versions = new Map<string, number>();
   private checksums = new Map<string, string>();
 
@@ -281,7 +281,7 @@ class VersionTracker {
 // Predictive Preloading
 // ============================================================================
 
-interface AccessPattern {
+export interface AccessPattern {
   key: string;
   accessTimes: number[];
   frequency: number;
@@ -289,7 +289,7 @@ interface AccessPattern {
   predictedNextAccess?: number;
 }
 
-class PredictivePreloader {
+export class PredictivePreloader {
   private patterns = new Map<string, AccessPattern>();
   private maxHistorySize = 100;
 

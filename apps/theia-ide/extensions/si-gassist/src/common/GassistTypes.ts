@@ -456,3 +456,88 @@ export const INTENT_COLORS: Record<VoiceIntent, string> = {
   cancel: '#ef4444',
   unknown: '#94a3b8',
 };
+
+// ============================================================================
+// Voice Pipeline Integration Types
+// ============================================================================
+
+export type VoiceInputMode = 'push-to-talk' | 'voice-activation' | 'continuous';
+
+export type VoicePipelineState =
+  | 'idle'
+  | 'connecting'
+  | 'connected'
+  | 'listening'
+  | 'processing'
+  | 'responding'
+  | 'interrupted'
+  | 'error'
+  | 'disconnected';
+
+export interface VoicePipelineConfig {
+  url: string;
+  token?: string;
+  reconnect: boolean;
+  reconnectInterval: number;
+  maxReconnectAttempts: number;
+  sampleRate: number;
+  channelCount: number;
+  vadEnabled: boolean;
+  vadThreshold: number;
+  inputMode: VoiceInputMode;
+  ttsEnabled: boolean;
+  ttsVoiceId?: string;
+  enableInterruption: boolean;
+}
+
+export interface VoicePipelineMessage {
+  type: 'audio' | 'text' | 'command' | 'response' | 'error' | 'interrupt' | 'config' | 'status';
+  sessionId: string;
+  timestamp: number;
+  data: unknown;
+}
+
+export interface VoicePipelineTranscriptData {
+  text: string;
+  confidence?: number;
+  command?: VoicePipelineCommandData;
+}
+
+export interface VoicePipelineCommandData {
+  id: string;
+  type: string;
+  intent: string;
+  parameters: Record<string, unknown>;
+  confidence: number;
+  rawText: string;
+  timestamp: number;
+}
+
+export interface VoicePipelineResponseData {
+  text: string;
+  audioData?: string;
+  duration?: number;
+}
+
+export interface VoicePipelineStatusData {
+  status: 'listening' | 'processing' | 'responding' | 'idle' | 'error';
+  sessionActive: boolean;
+  config?: unknown;
+}
+
+export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'error';
+
+export const DEFAULT_VOICE_PIPELINE_CONFIG: VoicePipelineConfig = {
+  url: 'ws://localhost:8787/ws/voice',
+  token: '',
+  reconnect: true,
+  reconnectInterval: 3000,
+  maxReconnectAttempts: 10,
+  sampleRate: 16000,
+  channelCount: 1,
+  vadEnabled: true,
+  vadThreshold: 0.5,
+  inputMode: 'push-to-talk',
+  ttsEnabled: true,
+  enableInterruption: true,
+};

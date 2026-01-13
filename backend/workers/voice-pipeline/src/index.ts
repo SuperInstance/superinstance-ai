@@ -48,6 +48,42 @@ export { ElevenLabsService, createElevenLabsService, getRecommendedVoice } from 
 export { InterruptionHandler, createInterruptionHandler } from './interruption/InterruptionHandler.js';
 export { VoicePipeline, createVoicePipeline } from './pipeline/VoicePipeline.js';
 
+// Parser module
+export { CommandParser, createCommandParser } from './parser/CommandParser.js';
+export type {
+  ParseOptions,
+  ParseResult,
+  CodeParameters,
+  GodotParameters,
+  AssetParameters,
+} from './parser/CommandParser.js';
+
+// Audio processing module
+export { AudioProcessor, createAudioProcessor } from './audio/AudioProcessor.js';
+export type { AudioProcessorOptions } from './audio/AudioProcessor.js';
+
+// Audio streaming module (for client-side use)
+export {
+  AudioStreamingService,
+  createAudioStreamingService,
+} from './audio/AudioStreamingService.js';
+export type {
+  StreamingConfig,
+  StreamingState,
+  StreamingCallbacks,
+} from './audio/AudioStreamingService.js';
+export { DEFAULT_STREAMING_CONFIG } from './audio/AudioStreamingService.js';
+
+// VibeCoder integration module
+export { VibeCoderClient, createVibeCoderClient } from './integration/VibeCoderClient.js';
+export type {
+  VibeCoderRequest,
+  VibeCoderResponse,
+  VibeCoderContext,
+  VibeCoderAction,
+  StreamingCodeUpdate,
+} from './integration/VibeCoderClient.js';
+
 export {
   handleRoute,
   jsonResponse,
@@ -80,9 +116,12 @@ export const SERVER_INFO = {
     'Whisper STT integration',
     'ElevenLabs TTS integration',
     'Real-time WebSocket streaming',
-    'User interruption handling',
-    'Command recognition',
-    'Noise cancellation',
+    'User interruption handling with VAD',
+    'Command recognition and parsing',
+    'Noise cancellation and audio processing',
+    'VibeCoder integration for speak-to-code',
+    'Godot bridge for hot-reload',
+    'Multi-language support (29+ languages)',
   ],
   endpoints: [
     'POST /api/voice/command',

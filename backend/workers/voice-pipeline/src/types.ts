@@ -594,6 +594,11 @@ export interface Env extends globalThis.Env {
   // Service URLs
   AGENT_ROUTER_URL?: string;
   GODOT_INTEGRATION_URL?: string;
+  VIBECODER_URL?: string;
+  VIBECODER_API_KEY?: string;
+
+  // JWT Secret
+  JWT_SECRET?: string;
 
   // Configuration
   ENVIRONMENT?: 'development' | 'staging' | 'production';

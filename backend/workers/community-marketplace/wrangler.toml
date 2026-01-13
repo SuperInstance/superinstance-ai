@@ -1,0 +1,31 @@
+name = "community-marketplace"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "superinstance-marketplace"
+database_id = "YOUR_DATABASE_ID"
+
+[[env.production.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "superinstance-marketplace-assets"
+
+[[env.production.vectorize]]
+binding = "VECTOR_INDEX"
+index_name = "marketplace-search"
+
+[env.development]
+vars = { ENVIRONMENT = "development" }
+
+[[env.development.d1_databases]]
+binding = "DB"
+database_name = "superinstance-marketplace-dev"
+database_id = "local"
+
+[[env.development.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "superinstance-marketplace-dev"

@@ -110,7 +110,8 @@
       "Bash(then echo \"Missing: $ext/tsconfig.json\")",
       "Bash(yarn install:*)",
       "Bash(npm view:*)",
-      "Bash(npm search:*)"
+      "Bash(npm search:*)",
+      "Bash(git config:*)"
     ]
   }
 }

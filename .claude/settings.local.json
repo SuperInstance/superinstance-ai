@@ -127,7 +127,16 @@
       "Bash(npm publish:*)",
       "Bash(npm run audit:*)",
       "Bash(npx npm audit)",
-      "Bash(npm run test:*)"
+      "Bash(npm run test:*)",
+      "Bash(redis-cli:*)",
+      "Bash(for i in {1..5})",
+      "Bash(do curl -s -w \"%{time_total}\\\\n\" -o /dev/null http://localhost:3000/)",
+      "Bash(for i in {1..10})",
+      "Bash(do echo:*)",
+      "Bash(openssl:*)",
+      "Bash(npx:*)",
+      "Bash(xargs:*)",
+      "Bash(/tmp/scripts/ops/health/final-verification.sh:*)"
     ]
   }
 }

@@ -1,0 +1,29 @@
+{
+  "name": "@superinstance/security",
+  "version": "1.0.0",
+  "description": "Security utilities for SuperInstance.AI platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest",
+    "test:coverage": "vitest --coverage"
+  },
+  "keywords": [
+    "security",
+    "cors",
+    "authentication",
+    "validation",
+    "xss"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.9"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

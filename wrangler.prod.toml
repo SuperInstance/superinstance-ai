@@ -189,14 +189,8 @@ cpu_ms = 50
 # ============================================================================
 
 # Deployment strategy for production
-[deployment]
-strategy = "canary"
-canary_percent = 10
-
-# Rollback configuration
-[rollback]
-enabled = true
-max_versions = 5
+# Deployment configuration handled via CLI flags
+# wrangler deploy --config wrangler.prod.toml
 
 # ============================================================================
 # Monitoring & Analytics

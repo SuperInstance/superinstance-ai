@@ -1,0 +1,94 @@
+# =============================================================================
+# SuperInstance.AI - Simple Production Docker Configuration
+#
+# This is a minimal Docker Compose configuration using pre-built images
+# for essential services only.
+#
+# Usage:
+#   docker compose -f docker-compose.simple.yml up -d
+#
+# Services:
+#   - nginx: Reverse proxy
+#   - backend: Simple Node.js API server
+#   - redis: Cache and session storage
+#   - postgres: Primary database
+# =============================================================================
+
+version: '3.9'
+
+services:
+  # Nginx - Reverse proxy with HTTPS
+  nginx:
+    image: nginx:alpine
+    container_name: si-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"   # HTTP redirect to HTTPS
+      - "443:443" # HTTPS
+    volumes:
+      - ./docker/config/nginx-https.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - backend
+    networks:
+      - superinstance-network
+
+  # Backend API - Simple Express server
+  backend:
+    build:
+      context: ./backend/simple-server
+      dockerfile: Dockerfile
+    container_name: si-backend
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DATABASE_URL=postgresql://superinstance:superinstance@postgres:5432/superinstance
+    ports:
+      - "3000:3000"
+    depends_on:
+      - redis
+      - postgres
+    networks:
+      - superinstance-network
+
+  # Redis - Cache and session storage
+  redis:
+    image: redis:alpine
+    container_name: si-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - superinstance-network
+
+  # PostgreSQL - Primary database
+  postgres:
+    image: postgres:15-alpine
+    container_name: si-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=superinstance
+      - POSTGRES_USER=superinstance
+      - POSTGRES_PASSWORD=superinstance123
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - superinstance-network
+
+# Networks
+networks:
+  superinstance-network:
+    driver: bridge
+
+# Volumes
+volumes:
+  redis-data:
+  postgres-data:

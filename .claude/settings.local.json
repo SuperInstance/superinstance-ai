@@ -112,7 +112,22 @@
       "Bash(npm view:*)",
       "Bash(npm search:*)",
       "Bash(git config:*)",
-      "Bash(/tmp/replace-console-logging.sh:*)"
+      "Bash(/tmp/replace-console-logging.sh:*)",
+      "Bash(./scripts/security/fix-cors-batch.sh:*)",
+      "Bash(dos2unix:*)",
+      "Bash(npx tsx scripts/cost/analyzer.ts analyze:*)",
+      "Bash(docker:*)",
+      "Bash(docker-compose:*)",
+      "Bash(npx wrangler:*)",
+      "Bash(./health-check.sh:*)",
+      "Bash(bash:*)",
+      "Bash(sudo apt:*)",
+      "Bash(docker/ssl/generate-ssl.sh)",
+      "Bash(npm test)",
+      "Bash(npm publish:*)",
+      "Bash(npm run audit:*)",
+      "Bash(npx npm audit)",
+      "Bash(npm run test:*)"
     ]
   }
 }

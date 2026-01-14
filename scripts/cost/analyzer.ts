@@ -29,6 +29,8 @@ import { execSync } from 'child_process';
 import { writeFileSync, readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 import { cwd } from 'process';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { logger } = require('./logger.js');
 
 interface CostData {
   timestamp: string;
@@ -96,7 +98,7 @@ const BUDGET_CONFIG: BudgetConfig = {
  * Fetch cost data from Cloudflare
  */
 async function fetchCostData(environment: string): Promise<CostData> {
-  console.log('💰 Fetching cost data...');
+  logger.cost('Fetching cost data');
 
   // In production, this would call Cloudflare API
   // For now, we'll generate sample data
@@ -197,19 +199,18 @@ async function fetchCostData(environment: string): Promise<CostData> {
  * Analyze cost data and generate report
  */
 async function analyzeCosts(environment: string): Promise<void> {
-  console.log('📊 Analyzing costs...');
+  logger.analytics('Analyzing costs');
 
   const costData = await fetchCostData(environment);
 
-  console.log('');
-  console.log('╔══════════════════════════════════════════════════════════════════════════╗');
-  console.log('║                    Cost Analysis Report                                   ║');
-  console.log('╚══════════════════════════════════════════════════════════════════════════╝');
-  console.log('');
-  console.log(`Environment: ${environment}`);
-  console.log(`Timestamp: ${costData.timestamp}`);
-  console.log(`Total Cost: $${costData.total.toFixed(2)} ${costData.currency}`);
-  console.log('');
+  logger.system('╔══════════════════════════════════════════════════════════════════════════╗');
+  logger.system('║                    Cost Analysis Report                                   ║');
+  logger.system('╚══════════════════════════════════════════════════════════════════════════╝');
+  logger.system('');
+  logger.system(`Environment: ${environment}`);
+  logger.system(`Timestamp: ${costData.timestamp}`);
+  logger.system(`Total Cost: $${costData.total.toFixed(2)} ${costData.currency}`);
+  logger.system('');
 
   // Group by type
   const byType = costData.services.reduce((acc, service) => {
@@ -339,47 +340,46 @@ async function generateOptimizations(environment: string): Promise<void> {
   recommendations.sort((a, b) => b.potentialSavings - a.potentialSavings);
 
   // Display recommendations
-  console.log('');
-  console.log('╔══════════════════════════════════════════════════════════════════════════╗');
-  console.log('║              Optimization Recommendations                                  ║');
-  console.log('╚══════════════════════════════════════════════════════════════════════════╝');
-  console.log('');
+  logger.system('╔══════════════════════════════════════════════════════════════════════════╗');
+  logger.system('║              Optimization Recommendations                                  ║');
+  logger.system('╚══════════════════════════════════════════════════════════════════════════╝');
+  logger.system('');
 
   const categories = ['immediate', 'short-term', 'long-term'] as const;
   categories.forEach((category) => {
     const categoryRecs = recommendations.filter((r) => r.category === category);
     if (categoryRecs.length > 0) {
       const emoji = category === 'immediate' ? '🔴' : category === 'short-term' ? '🟡' : '🟢';
-      console.log(`${emoji} ${category.toUpperCase()} (${categoryRecs.length} items)`);
-      console.log('────────────────────────────────────────────────────────────────────────────');
+      logger.optimization(`${emoji} ${category.toUpperCase()} (${categoryRecs.length} items)`);
+      logger.optimization('────────────────────────────────────────────────────────────────────────────');
 
       categoryRecs.forEach((rec, index) => {
-        console.log(`  ${index + 1}. ${rec.service}`);
-        console.log(`     Issue: ${rec.issue}`);
-        console.log(`     Recommendation: ${rec.recommendation}`);
-        console.log(`     Potential Savings: $${rec.potentialSavings.toFixed(2)}`);
-        console.log(`     Implementation: ${rec.implementation}`);
-        console.log('');
+        logger.optimization(`  ${index + 1}. ${rec.service}`);
+        logger.optimization(`     Issue: ${rec.issue}`);
+        logger.optimization(`     Recommendation: ${rec.recommendation}`);
+        logger.optimization(`     Potential Savings: $${rec.potentialSavings.toFixed(2)}`);
+        logger.optimization(`     Implementation: ${rec.implementation}`);
+        logger.optimization('');
       });
     }
   });
 
   const totalSavings = recommendations.reduce((sum, rec) => sum + rec.potentialSavings, 0);
-  console.log('────────────────────────────────────────────────────────────────────────────');
-  console.log(`Total Potential Savings: $${totalSavings.toFixed(2)} per month`);
-  console.log('');
+  logger.optimization('────────────────────────────────────────────────────────────────────────────');
+  logger.optimization(`Total Potential Savings: $${totalSavings.toFixed(2)} per month`);
+  logger.optimization('');
 
   // Save recommendations
   const recommendationsPath = join(cwd(), 'scripts/cost', 'recommendations', `optimizations-${Date.now()}.json`);
   writeFileSync(recommendationsPath, JSON.stringify(recommendations, null, 2));
-  console.log(`📄 Recommendations saved to: ${recommendationsPath}`);
+  logger.system(`📄 Recommendations saved to: ${recommendationsPath}`);
 }
 
 /**
  * Forecast costs for next period
  */
 async function forecastCosts(environment: string): Promise<void> {
-  console.log('🔮 Forecasting costs...');
+  logger.forecast('🔮 Forecasting costs...');
 
   const costData = await fetchCostData(environment);
 
@@ -392,28 +392,28 @@ async function forecastCosts(environment: string): Promise<void> {
     '12 months': dailyCost * 365,
   };
 
-  console.log('');
-  console.log('╔══════════════════════════════════════════════════════════════════════════╗');
-  console.log('║                      Cost Forecast                                         ║');
-  console.log('╚══════════════════════════════════════════════════════════════════════════╝');
-  console.log('');
-  console.log(`Based on current daily cost: $${dailyCost.toFixed(2)}`);
-  console.log('');
+  logger.forecast('');
+  logger.forecast('╔══════════════════════════════════════════════════════════════════════════╗');
+  logger.forecast('║                      Cost Forecast                                         ║');
+  logger.forecast('╚══════════════════════════════════════════════════════════════════════════╝');
+  logger.forecast('');
+  logger.forecast(`Based on current daily cost: $${dailyCost.toFixed(2)}`);
+  logger.forecast('');
 
   Object.entries(forecasts).forEach(([period, cost]) => {
     const budgetPercent = period === '30 days' ? (cost / BUDGET_CONFIG.monthly) * 100 : null;
     const budgetStr = budgetPercent ? ` (${budgetPercent.toFixed(1)}% of budget)` : '';
-    console.log(`  ${period.padEnd(12)}: $${cost.toFixed(2).padStart(10)}${budgetStr || ''}`);
+    logger.forecast(`  ${period.padEnd(12)}: $${cost.toFixed(2).padStart(10)}${budgetStr || ''}`);
   });
-  console.log('');
+  logger.forecast('');
 
   // Growth scenarios
-  console.log('Growth Scenarios:');
-  console.log('────────────────────────────────────────────────────────────────────────────');
+  logger.forecast('Growth Scenarios:');
+  logger.forecast('────────────────────────────────────────────────────────────────────────────');
   const growthRates = [0, 10, 20, 50];
   growthRates.forEach((rate) => {
     const projected30Days = dailyCost * 30 * (1 + rate / 100);
-    console.log(`  ${rate > 0 ? `+${rate}%` : 'Current'} growth:  $${projected30Days.toFixed(2).padStart(10)} per month`);
+    logger.forecast(`  ${rate > 0 ? `+${rate}%` : 'Current'} growth:  $${projected30Days.toFixed(2).padStart(10)} per month`);
   });
 }
 
@@ -421,26 +421,26 @@ async function forecastCosts(environment: string): Promise<void> {
  * Check budget compliance
  */
 async function checkBudget(environment: string): Promise<void> {
-  console.log('💳 Checking budget compliance...');
+  logger.budget('💳 Checking budget compliance...');
 
   const costData = await fetchCostData(environment);
   const monthlyProjection = (costData.total / 30) * 30;
   const budgetPercent = (monthlyProjection / BUDGET_CONFIG.monthly) * 100;
 
-  console.log('');
-  console.log('╔══════════════════════════════════════════════════════════════════════════╗');
-  console.log('║                      Budget Status                                        ║');
-  console.log('╚══════════════════════════════════════════════════════════════════════════╝');
-  console.log('');
-  console.log(`Monthly Budget:      $${BUDGET_CONFIG.monthly.toFixed(2)}`);
-  console.log(`Current Projection:  $${monthlyProjection.toFixed(2)}`);
-  console.log(`Budget Utilization:  ${budgetPercent.toFixed(1)}%`);
-  console.log(`Remaining:           $${(BUDGET_CONFIG.monthly - monthlyProjection).toFixed(2)}`);
-  console.log('');
+  logger.budget('');
+  logger.budget('╔══════════════════════════════════════════════════════════════════════════╗');
+  logger.budget('║                      Budget Status                                        ║');
+  logger.budget('╚══════════════════════════════════════════════════════════════════════════╝');
+  logger.budget('');
+  logger.budget(`Monthly Budget:      $${BUDGET_CONFIG.monthly.toFixed(2)}`);
+  logger.budget(`Current Projection:  $${monthlyProjection.toFixed(2)}`);
+  logger.budget(`Budget Utilization:  ${budgetPercent.toFixed(1)}%`);
+  logger.budget(`Remaining:           $${(BUDGET_CONFIG.monthly - monthlyProjection).toFixed(2)}`);
+  logger.budget('');
 
   // Breakdown by category
-  console.log('Budget Breakdown:');
-  console.log('────────────────────────────────────────────────────────────────────────────');
+  logger.budget('Budget Breakdown:');
+  logger.budget('────────────────────────────────────────────────────────────────────────────');
   const byType = costData.services.reduce((acc, service) => {
     acc[service.type] = acc[service.type] || 0;
     acc[service.type] += service.cost;
@@ -451,19 +451,19 @@ async function checkBudget(environment: string): Promise<void> {
     const spent = byType[category] || 0;
     const percent = (spent / budget) * 100;
     const status = percent > 100 ? '🔴' : percent > 80 ? '🟡' : '🟢';
-    console.log(`  ${status} ${category.padEnd(12)}: $${spent.toFixed(2).padStart(8)} / $${budget.toFixed(2)} (${percent.toFixed(1)}%)`);
+    logger.budget(`  ${status} ${category.padEnd(12)}: $${spent.toFixed(2).padStart(8)} / $${budget.toFixed(2)} (${percent.toFixed(1)}%)`);
   });
-  console.log('');
+  logger.budget('');
 
   // Alert if needed
   if (budgetPercent >= BUDGET_CONFIG.alerts.critical) {
-    console.log('🚨 CRITICAL: Budget exceeded! Immediate action required.');
+    logger.budget('🚨 CRITICAL: Budget exceeded! Immediate action required.');
     process.exit(1);
   } else if (budgetPercent >= BUDGET_CONFIG.alerts.warning) {
-    console.log('⚠️  WARNING: Approaching budget limit. Monitor closely.');
+    logger.budget('⚠️  WARNING: Approaching budget limit. Monitor closely.');
     process.exit(1);
   } else {
-    console.log('✅ Budget status: Healthy');
+    logger.budget('✅ Budget status: Healthy');
   }
 }
 
@@ -474,13 +474,13 @@ async function main(): Promise<void> {
   const command = process.argv[2] || 'analyze';
   const environment = process.argv[3] || 'production';
 
-  console.log('╔══════════════════════════════════════════════════════════════════════════╗');
-  console.log('║          SuperInstance.AI - Enterprise Cost Management                   ║');
-  console.log('╚══════════════════════════════════════════════════════════════════════════╝');
-  console.log('');
-  console.log(`Command: ${command}`);
-  console.log(`Environment: ${environment}`);
-  console.log('');
+  logger.system('╔══════════════════════════════════════════════════════════════════════════╗');
+  logger.system('║          SuperInstance.AI - Enterprise Cost Management                   ║');
+  logger.system('╚══════════════════════════════════════════════════════════════════════════╝');
+  logger.system('');
+  logger.system(`Command: ${command}`);
+  logger.system(`Environment: ${environment}`);
+  logger.system('');
 
   try {
     switch (command) {
@@ -497,21 +497,21 @@ async function main(): Promise<void> {
         await checkBudget(environment);
         break;
       default:
-        console.error(`Unknown command: ${command}`);
-        console.log('');
-        console.log('Available commands:');
-        console.log('  analyze   - Analyze current costs and generate report');
-        console.log('  forecast  - Forecast costs for next period');
-        console.log('  optimize  - Generate optimization recommendations');
-        console.log('  budget    - Check budget compliance');
+        logger.error('system', `Unknown command: ${command}`);
+        logger.system('');
+        logger.system('Available commands:');
+        logger.system('  analyze   - Analyze current costs and generate report');
+        logger.system('  forecast  - Forecast costs for next period');
+        logger.system('  optimize  - Generate optimization recommendations');
+        logger.system('  budget    - Check budget compliance');
         process.exit(1);
     }
 
-    console.log('');
-    console.log('✅ Complete!');
+    logger.system('');
+    logger.system('✅ Complete!');
   } catch (error) {
-    console.error('');
-    console.error('❌ Error:', error);
+    logger.error('system', '');
+    logger.error('system', '❌ Error:', error);
     process.exit(1);
   }
 }

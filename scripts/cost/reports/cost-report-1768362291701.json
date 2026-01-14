@@ -1,0 +1,87 @@
+{
+  "timestamp": "2026-01-14T03:44:51.700Z",
+  "environment": "production",
+  "services": [
+    {
+      "name": "session-worker",
+      "type": "worker",
+      "cost": 450,
+      "usage": {
+        "requests": 15000000,
+        "cpuTime": 3600000,
+        "memory": 512
+      },
+      "unitCost": 0.00003,
+      "efficiency": 85
+    },
+    {
+      "name": "memory-worker",
+      "type": "worker",
+      "cost": 680,
+      "usage": {
+        "requests": 8000000,
+        "cpuTime": 5400000,
+        "memory": 1024
+      },
+      "unitCost": 0.000085,
+      "efficiency": 72
+    },
+    {
+      "name": "escalation-worker",
+      "type": "worker",
+      "cost": 320,
+      "usage": {
+        "requests": 5000000,
+        "cpuTime": 1800000,
+        "memory": 256
+      },
+      "unitCost": 0.000064,
+      "efficiency": 90
+    },
+    {
+      "name": "d1-databases",
+      "type": "database",
+      "cost": 1250,
+      "usage": {
+        "requests": 25000000,
+        "storage": 50
+      },
+      "unitCost": 0.00005,
+      "efficiency": 88
+    },
+    {
+      "name": "kv-namespaces",
+      "type": "database",
+      "cost": 420,
+      "usage": {
+        "requests": 50000000,
+        "storage": 10
+      },
+      "unitCost": 0.0000084,
+      "efficiency": 95
+    },
+    {
+      "name": "r2-storage",
+      "type": "storage",
+      "cost": 850,
+      "usage": {
+        "storage": 5000,
+        "bandwidth": 2000
+      },
+      "unitCost": 0.00017,
+      "efficiency": 78
+    },
+    {
+      "name": "network-egress",
+      "type": "network",
+      "cost": 380,
+      "usage": {
+        "bandwidth": 5000
+      },
+      "unitCost": 0.000076,
+      "efficiency": 92
+    }
+  ],
+  "total": 4350,
+  "currency": "USD"
+}

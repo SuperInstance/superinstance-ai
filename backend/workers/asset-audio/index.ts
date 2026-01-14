@@ -1,3 +1,16 @@
+import { SecurityUtils } from '@superinstance/security';
+
+
+
+// Worker-specific validation schema for asset-audio
+const asset-audioValidationSchema = {
+  text: { type: 'string', required: true, maxLength: 10000 },
+  voiceProfile: { type: 'string', required: true, maxLength: 100 },
+  userId: { type: 'string', required: true, maxLength: 64 },
+  audioData: { type: 'string', required: true, maxLength: 50 },
+  language: { type: 'string', required: true, maxLength: 10 }
+};
+
 /**
  * Asset Audio Worker - Main Entry Point
  *
@@ -10,6 +23,25 @@
  *
  * Products: StudyLoG.AI, DMLoG.AI
  */
+
+
+import { validateRequest } from '@superinstance/shared/validator';
+import { SecurityUtils, RequestValidator } from '@superinstance/security';
+
+// Maximum request sizes
+const MAX_REQUEST_SIZE = {
+  DEFAULT: 1024 * 1024, // 1MB
+  IMAGE: 10 * 1024 * 1024, // 10MB
+  AUDIO: 50 * 1024 * 1024 // 50MB
+};
+
+// Maximum string lengths
+const MAX_STRING_LENGTH = {
+  ID: 64,
+  CONTENT: 10000,
+  PROMPT: 50000,
+  FILE_PATH: 512
+};
 
 import {
   AudioWorkerRequest,
@@ -683,7 +715,7 @@ export class AssetAudioWorker {
       status,
       headers: {
         'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         ...headers,
@@ -695,7 +727,7 @@ export class AssetAudioWorker {
     return new Response(audio, {
       headers: {
         'Content-Type': 'audio/mpeg',
-        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
         ...headers,
       },
     });
@@ -705,7 +737,7 @@ export class AssetAudioWorker {
     return new Response(null, {
       status: 204,
       headers: {
-        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         'Access-Control-Max-Age': '86400',

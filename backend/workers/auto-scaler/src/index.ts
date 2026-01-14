@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Auto-Scaler Worker
  *
@@ -196,7 +198,12 @@ export default {
           return handleMetrics(request, service);
 
         default:
-          return new Response('Not Found', { status: 404 });
+          return new Response('Not Found', {
+        status: 404,
+        headers: {
+          ...SecurityUtils.createSecurityHeaders(),
+        }
+      }));
       }
     } catch (error) {
       return new Response(

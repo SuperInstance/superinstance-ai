@@ -17,6 +17,10 @@
  * @module voice-pipeline
  */
 
+import { EnhancedSecurityHeaders } from '@superinstance/security/enhanced-headers';
+
+import { ErrorSanitizer } from '@superinstance/security/error-sanitizer';
+
 import { handleRoute } from './routes/index.js';
 import type { Env } from './types.js';
 

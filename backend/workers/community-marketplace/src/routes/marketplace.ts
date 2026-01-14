@@ -1,6 +1,37 @@
+
+
+// Worker-specific validation schema for community-marketplace
+const community-marketplaceValidationSchema = {
+  title: { type: 'string', required: true, maxLength: 200 },
+  description: { type: 'string', required: true, maxLength: 2000 },
+  tags: { type: 'string', required: true, maxLength: 50 },
+  price: { type: 'string', required: true, maxLength: 10000 },
+  searchQuery: { type: 'string', required: true, maxLength: 1000 },
+  reviewText: { type: 'string', required: true, maxLength: 1000 }
+};
+
 /**
  * Marketplace Routes - API endpoints for marketplace functionality
  */
+
+
+import { validateRequest } from '@superinstance/shared/validator';
+import { SecurityUtils, RequestValidator } from '@superinstance/security';
+
+// Maximum request sizes
+const MAX_REQUEST_SIZE = {
+  DEFAULT: 1024 * 1024, // 1MB
+  IMAGE: 10 * 1024 * 1024, // 10MB
+  AUDIO: 50 * 1024 * 1024 // 50MB
+};
+
+// Maximum string lengths
+const MAX_STRING_LENGTH = {
+  ID: 64,
+  CONTENT: 10000,
+  PROMPT: 50000,
+  FILE_PATH: 512
+};
 
 import { Hono } from 'hono';
 import { z } from 'zod';

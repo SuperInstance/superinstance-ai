@@ -783,7 +783,7 @@ export function validateSearchParams(params: {
  * Default CORS headers for validation error responses
  */
 export const VALIDATION_CORS_HEADERS: HeadersInit = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };

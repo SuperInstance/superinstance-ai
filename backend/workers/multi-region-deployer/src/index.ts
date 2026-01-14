@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Multi-Region Deployer Worker
  *
@@ -423,7 +425,12 @@ export default {
           return handlePurge(request, deployer);
 
         default:
-          return new Response('Not Found', { status: 404 });
+          return new Response('Not Found', {
+        status: 404,
+        headers: {
+          ...SecurityUtils.createSecurityHeaders(),
+        }
+      }));
       }
     } catch (error) {
       return new Response(

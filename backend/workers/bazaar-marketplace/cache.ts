@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Bazaar Marketplace Caching Layer
  *

@@ -707,7 +707,7 @@ export class AssetGenerationWorker {
       status,
       headers: {
         'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
+        ...SecurityUtils.createCorsHeaders(origin),
         'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       },
@@ -715,10 +715,11 @@ export class AssetGenerationWorker {
   }
 
   private corsResponse(): Response {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(null, {
       status: 204,
       headers: {
-        'Access-Control-Allow-Origin': '*',
+        ...SecurityUtils.createCorsHeaders(origin),
         'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         'Access-Control-Max-Age': '86400',

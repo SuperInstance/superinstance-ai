@@ -1,8 +1,76 @@
+
+async function sanitizeRequestData(request: Request): Promise<{
+  valid: boolean;
+  errors?: string[];
+  data?: any;
+}> {
+  try {
+    const rawData = await request.json();
+
+    if (!rawData || typeof rawData !== 'object') {
+      return { valid: false, errors: ['Invalid request format'] };
+    }
+
+    const sanitized: any = {};
+
+    // Sanitize string fields recursively
+    for (const [key, value] of Object.entries(rawData)) {
+      if (typeof value === 'string') {
+        // Basic XSS and injection protection
+        sanitized[key] = SecurityUtils.sanitizeInput(value)
+          .substring(0, 10000); // Max length
+      } else if (Array.isArray(value)) {
+        sanitized[key] = value.map(item =>
+          typeof item === 'string' ? SecurityUtils.sanitizeInput(item) : item
+        );
+      } else {
+        sanitized[key] = value;
+      }
+    }
+
+    return { valid: true, data: sanitized };
+  } catch (error) {
+    console.error('Data sanitization error:', error);
+    return { valid: false, errors: ['Invalid request data'] };
+  }
+}
+
+
+
+
+// Worker-specific validation schema for mcp-server
+const mcp-serverValidationSchema = {
+  toolName: { type: 'string', required: true, maxLength: 100 },
+  arguments: { type: 'string', required: true, maxLength: 1000 },
+  parameters: { type: 'string', required: true, maxLength: 1000 },
+  filePath: { type: 'string', required: true, maxLength: 512 },
+  command: { type: 'string', required: true, maxLength: 1000 }
+};
+
 /**
  * Route Handlers
  *
  * Centralized route handling for MCP server endpoints.
  */
+
+
+import { validateRequest } from '@superinstance/shared/validator';
+import { SecurityUtils, RequestValidator } from '@superinstance/security';
+
+// Maximum request sizes
+const MAX_REQUEST_SIZE = {
+  DEFAULT: 1024 * 1024, // 1MB
+  IMAGE: 10 * 1024 * 1024, // 10MB
+  AUDIO: 50 * 1024 * 1024 // 50MB
+};
+
+// Maximum string lengths
+const MAX_STRING_LENGTH = {
+  ID: 64,
+  CONTENT: 10000,
+  PROMPT: 50000,
+  FILE_PATH: 512
+};
 
 import type { Env, ApiResponse } from '../types.js';
 import { authenticateRequest } from '../auth.js';
@@ -13,7 +81,7 @@ import { compressResponse, compressibleJsonResponse } from '../compression.js';
 // ============================================================================
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-ID',
 };
@@ -66,7 +134,10 @@ export async function handleRoute(
 ): Promise<Response> {
   // Handle CORS preflight
   if (request.method === 'OPTIONS') {
-    return new Response(null, { headers: CORS_HEADERS });
+    return new Response($1, {
+        ...$2,
+        ...SecurityUtils.createSecurityHeaders(),
+      });
   }
 
   const url = new URL(request.url);

@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * SLM Swarm Worker - Main Entry Point
  *
@@ -8,6 +10,10 @@
  */
 
 import { Router } from 'itty-router';
+import SecurityUtils from '@superinstance/security';
+
+// Initialize security configuration
+SecurityUtils.initialize(process.env);
 import { slmSwarm, createSwarm } from './swarm/SLMSwarm.js';
 import type {
   CreateSwarmRequest,
@@ -30,7 +36,7 @@ const router = Router();
 // ============================================================================
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };

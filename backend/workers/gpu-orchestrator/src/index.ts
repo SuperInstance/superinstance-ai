@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * GPU Orchestrator Worker - Main Entry Point
  *
@@ -15,6 +17,10 @@
  */
 
 import { Router } from 'itty-router';
+import SecurityUtils from '@superinstance/security';
+
+// Initialize security configuration
+SecurityUtils.initialize(process.env);
 import { GPUOrchestrator } from './orchestrator.js';
 import type {
   Env,
@@ -40,7 +46,7 @@ const router = Router();
 
 // CORS headers
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };

@@ -3,6 +3,8 @@
  * Complete marketplace with collaboration, education, and recommendations
  */
 
+import { EnhancedSecurityHeaders } from '@superinstance/security/enhanced-headers';
+
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
@@ -50,7 +52,7 @@ app.route('/api/moderation', moderationRouter);
 
 // Error handling
 app.onError((err, c) => {
-  console.error('Error:', err);
+  EnhancedSecurityHeaders.logSecurityEvent({ type: "error", severity: "high", details: { error: 'Error:', err }, request });;
   return c.json({
     success: false,
     error: err.message,

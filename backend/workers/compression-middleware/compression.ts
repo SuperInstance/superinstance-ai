@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Compression Middleware for Cloudflare Workers
  *

@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Metrics Collection
  *
@@ -237,11 +239,12 @@ export async function metricsHandler(ctx: Context): Promise<Response> {
   const prometheusText = metricsStore.formatPrometheus();
 
   return new Response(prometheusText, {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/plain; version=0.0.4; charset=utf-8'
-    }
-  });
+        status,
+        headers: {
+          ...SecurityUtils.createSecurityHeaders(),
+          'Content-Type': 'text/plain; version=0.0.4; charset=utf-8'
+        }
+      }));
 }
 
 /**

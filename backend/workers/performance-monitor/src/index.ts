@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Performance Monitor Worker
  *
@@ -221,7 +223,12 @@ export default {
           return handleUpdateBaselines(service);
 
         default:
-          return new Response('Not Found', { status: 404 });
+          return new Response('Not Found', {
+        status: 404,
+        headers: {
+          ...SecurityUtils.createSecurityHeaders(),
+        }
+      }));
       }
     } catch (error) {
       return new Response(

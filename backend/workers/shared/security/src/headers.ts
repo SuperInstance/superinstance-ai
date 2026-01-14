@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Security Headers and Content Security Policy (CSP) Implementation
  * 

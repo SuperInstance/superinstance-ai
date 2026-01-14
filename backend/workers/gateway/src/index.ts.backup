@@ -6,6 +6,10 @@
  */
 
 import { Router } from 'itty-router';
+import SecurityUtils from '@superinstance/security';
+
+// Initialize security configuration
+SecurityUtils.initialize(process.env);
 import type { Env } from './types';
 
 // Import middleware

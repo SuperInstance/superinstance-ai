@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * StudyLoG.AI - Agent Director Backend Worker
  *
@@ -429,12 +431,22 @@ router.get('/ws', async (req, env: Env, ctx: ExecutionContext) => {
   // Check if this is a WebSocket upgrade request
   const upgradeHeader = req.headers.get('Upgrade');
   if (!upgradeHeader || upgradeHeader !== 'websocket') {
-    return new Response('Expected WebSocket', { status: 426 });
+    return new Response('Expected WebSocket', {
+        status: 426,
+        headers: {
+          ...SecurityUtils.createSecurityHeaders(),
+        }
+      }));
   }
 
   // In a real implementation, we'd handle the WebSocket here
   // For Cloudflare Workers, we'd use the WebSocket APIs
-  return new Response('WebSocket endpoint - implementation pending', { status: 501 });
+  return new Response('WebSocket endpoint - implementation pending', {
+        status: 501,
+        headers: {
+          ...SecurityUtils.createSecurityHeaders(),
+        }
+      }));
 });
 
 // ============================================================================

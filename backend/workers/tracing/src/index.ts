@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * SuperInstance.AI - Tracing System Worker
  *
@@ -24,6 +26,10 @@
  */
 
 import { Router } from 'itty-router';
+import SecurityUtils from '@superinstance/security';
+
+// Initialize security configuration
+SecurityUtils.initialize(process.env);
 
 // Murmur integration handlers
 import {
@@ -56,7 +62,7 @@ import { TraceError } from './types';
 // ============================================================================
 
 const VALIDATION_CORS_HEADERS: HeadersInit = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };

@@ -1,3 +1,17 @@
+import { SecurityUtils } from '@superinstance/security';
+
+
+
+// Worker-specific validation schema for memory
+const memoryValidationSchema = {
+  content: { type: 'string', required: true, maxLength: 10000 },
+  topic: { type: 'string', required: true, maxLength: 200 },
+  location: { type: 'string', required: true, maxLength: 500 },
+  studentId: { type: 'string', required: true, maxLength: 64 },
+  metadata: { type: 'string', required: true, maxLength: 1000 },
+  searchQuery: { type: 'string', required: true, maxLength: 1000 }
+};
+
 /**
  * Memory Routes
  *
@@ -15,6 +29,25 @@
  * - GET /api/memory/landmarks/:studentId - Get temporal landmarks
  */
 
+
+import { validateRequest } from '@superinstance/shared/validator';
+import { SecurityUtils, RequestValidator } from '@superinstance/security';
+
+// Maximum request sizes
+const MAX_REQUEST_SIZE = {
+  DEFAULT: 1024 * 1024, // 1MB
+  IMAGE: 10 * 1024 * 1024, // 10MB
+  AUDIO: 50 * 1024 * 1024 // 50MB
+};
+
+// Maximum string lengths
+const MAX_STRING_LENGTH = {
+  ID: 64,
+  CONTENT: 10000,
+  PROMPT: 50000,
+  FILE_PATH: 512
+};
+
 import { Router } from 'itty-router';
 import { MemoryType } from '../../../studylog-github/backend/lib/memory-system';
 import type { Env } from './index';
@@ -23,7 +56,7 @@ export const memoryRouter = Router();
 
 // CORS headers
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };

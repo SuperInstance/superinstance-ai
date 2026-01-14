@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Secure CORS Middleware Implementation
  * 
@@ -196,7 +198,12 @@ export async function secureCORS(
     // Validate method for preflight
     const allowedMethods = options.allowedHeaders || ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'];
     if (!validateMethod(ctx.request.headers.get('Access-Control-Request-Method') || '', allowedMethods)) {
-      return new Response('Method not allowed', { status: 405 });
+      return new Response('Method not allowed', {
+        status: 405,
+        headers: {
+          ...SecurityUtils.createSecurityHeaders(),
+        }
+      }));
     }
 
     // Validate headers for preflight

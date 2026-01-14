@@ -1,3 +1,52 @@
+
+async function sanitizeRequestData(request: Request): Promise<{
+  valid: boolean;
+  errors?: string[];
+  data?: any;
+}> {
+  try {
+    const rawData = await request.json();
+
+    if (!rawData || typeof rawData !== 'object') {
+      return { valid: false, errors: ['Invalid request format'] };
+    }
+
+    const sanitized: any = {};
+
+    // Sanitize string fields recursively
+    for (const [key, value] of Object.entries(rawData)) {
+      if (typeof value === 'string') {
+        // Basic XSS and injection protection
+        sanitized[key] = SecurityUtils.sanitizeInput(value)
+          .substring(0, 10000); // Max length
+      } else if (Array.isArray(value)) {
+        sanitized[key] = value.map(item =>
+          typeof item === 'string' ? SecurityUtils.sanitizeInput(item) : item
+        );
+      } else {
+        sanitized[key] = value;
+      }
+    }
+
+    return { valid: true, data: sanitized };
+  } catch (error) {
+    console.error('Data sanitization error:', error);
+    return { valid: false, errors: ['Invalid request data'] };
+  }
+}
+
+
+
+
+// Worker-specific validation schema for voice-pipeline
+const voice-pipelineValidationSchema = {
+  userId: { type: 'string', required: true, maxLength: 64 },
+  sessionId: { type: 'string', required: true, maxLength: 128 },
+  config: { type: 'string', required: true, maxLength: 1000 },
+  audioFile: { type: 'string', required: true, maxLength: 50 },
+  command: { type: 'string', required: true, maxLength: 1000 }
+};
+
 /**
  * Voice Pipeline API Routes
  *
@@ -14,6 +63,25 @@
  *
  * @module routes
  */
+
+
+import { validateRequest } from '@superinstance/shared/validator';
+import { SecurityUtils, RequestValidator } from '@superinstance/security';
+
+// Maximum request sizes
+const MAX_REQUEST_SIZE = {
+  DEFAULT: 1024 * 1024, // 1MB
+  IMAGE: 10 * 1024 * 1024, // 10MB
+  AUDIO: 50 * 1024 * 1024 // 50MB
+};
+
+// Maximum string lengths
+const MAX_STRING_LENGTH = {
+  ID: 64,
+  CONTENT: 10000,
+  PROMPT: 50000,
+  FILE_PATH: 512
+};
 
 import type { Env, VoicePipeline } from '../types.js';
 import { VoicePipeline as VoicePipelineClass } from '../pipeline/VoicePipeline.js';
@@ -505,7 +573,7 @@ export async function handleOptions(request: Request): Promise<Response> {
   return new Response(null, {
     status: 204,
     headers: {
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Max-Age': '86400',
@@ -546,10 +614,10 @@ export async function handleWebSocketUpgrade(
     server.close(1011, 'Internal error');
   });
 
-  return new Response(null, {
-    status: 101,
-    webSocket: client,
-  });
+  return new Response($1, {
+        ...$2,
+        ...SecurityUtils.createSecurityHeaders(),
+      });
 }
 
 /**
@@ -718,14 +786,17 @@ export async function handleRoute(
 
   // Add CORS headers
   const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   };
 
   // Handle OPTIONS
   if (request.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+    return new Response($1, {
+        ...$2,
+        ...SecurityUtils.createSecurityHeaders(),
+      });
   }
 
   try {

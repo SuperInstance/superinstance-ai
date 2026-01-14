@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * LangGraph Worker - Main Entry Point
  *
@@ -8,6 +10,10 @@
  */
 
 import { Router } from 'itty-router';
+import SecurityUtils from '@superinstance/security';
+
+// Initialize security configuration
+SecurityUtils.initialize(process.env);
 import { LangGraphEngine } from './langgraph-engine.js';
 import { WorkflowDatabase, createWorkflowDB } from './workflow-db.js';
 import { getBuiltinWorkflows, getBuiltinWorkflow } from './common-workflows.js';
@@ -42,7 +48,7 @@ const router = Router();
 // ============================================================================
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };

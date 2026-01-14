@@ -5,13 +5,12 @@
   "main": "index.ts",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler publish",
+    "deploy": "wrangler deploy",
     "test": "vitest",
     "typecheck": "tsc --noEmit",
     "build": "tsc"
   },
   "dependencies": {
-    "@studylog/escalation": "workspace:*",
     "itty-router": "^4.0.20"
   },
   "devDependencies": {

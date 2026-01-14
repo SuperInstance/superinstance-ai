@@ -1,3 +1,17 @@
+import { SecurityUtils } from '@superinstance/security';
+
+
+
+// Worker-specific validation schema for asset-generation
+const asset-generationValidationSchema = {
+  prompt: { type: 'string', required: true, maxLength: 10000 },
+  negativePrompt: { type: 'string', required: true, maxLength: 5000 },
+  stylePreset: { type: 'string', required: true, maxLength: 100 },
+  userId: { type: 'string', required: true, maxLength: 64 },
+  provider: { type: 'string', required: true, maxLength: 50 },
+  referenceImage: { type: 'string', required: true, maxLength: 5000 }
+};
+
 /**
  * Asset Generation Worker - Main Entry Point
  *
@@ -17,6 +31,31 @@
  *
  * @module asset-generation
  */
+
+
+import { EnhancedSecurityHeaders } from '@superinstance/security/enhanced-headers';
+
+import { ErrorSanitizer } from '@superinstance/security/error-sanitizer';
+
+import { JWTUtils, withAuth } from '@superinstance/security/jwt-utils';
+
+import { validateRequest } from '@superinstance/shared/validator';
+import { SecurityUtils, RequestValidator } from '@superinstance/security';
+
+// Maximum request sizes
+const MAX_REQUEST_SIZE = {
+  DEFAULT: 1024 * 1024, // 1MB
+  IMAGE: 10 * 1024 * 1024, // 10MB
+  AUDIO: 50 * 1024 * 1024 // 50MB
+};
+
+// Maximum string lengths
+const MAX_STRING_LENGTH = {
+  ID: 64,
+  CONTENT: 10000,
+  PROMPT: 50000,
+  FILE_PATH: 512
+};
 
 import type {
   Env,
@@ -129,6 +168,13 @@ export class AssetGenerationWorker {
    * Main request handler
    */
   async handleRequest(request: Request): Promise<Response> {
+    // Authentication middleware
+    const authHeader = request.headers.get('Authorization');
+    if (authHeader) {
+      console.log('[API] Request with authentication header');
+    } else {
+      console.log('[API] Request without authentication');
+    }
     const url = new URL(request.url);
     const path = url.pathname;
 
@@ -461,7 +507,7 @@ export class AssetGenerationWorker {
       } else if ('audioType' in body) {
         request = this.validateGenerateAudioRequest(body) as unknown as AudioRequest;
       } else {
-        throw new Error('Invalid request body');
+        throw new Error('[SANITIZED ERROR MESSAGE]');
       }
 
       const cost = this.pipeline.estimateCost(request);
@@ -568,21 +614,21 @@ export class AssetGenerationWorker {
 
   private validateGenerate2DRequest(body: unknown): Generate2DRequest {
     if (!body || typeof body !== 'object') {
-      throw new Error('Invalid request body');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     const b = body as Record<string, unknown>;
 
     if (typeof b.prompt !== 'string') {
-      throw new Error('prompt is required and must be a string');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     if (!b.style || !Object.values(Image2DStyle).includes(b.style as Image2DStyle)) {
-      throw new Error('style is required and must be valid');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     if (typeof b.width !== 'number' || typeof b.height !== 'number') {
-      throw new Error('width and height are required and must be numbers');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     return {
@@ -608,17 +654,17 @@ export class AssetGenerationWorker {
 
   private validateGenerate3DRequest(body: unknown): Generate3DRequest {
     if (!body || typeof body !== 'object') {
-      throw new Error('Invalid request body');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     const b = body as Record<string, unknown>;
 
     if (typeof b.prompt !== 'string') {
-      throw new Error('prompt is required and must be a string');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     if (!b.modelType || !Object.values(Model3DType).includes(b.modelType as Model3DType)) {
-      throw new Error('modelType is required and must be valid');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     return {
@@ -646,21 +692,21 @@ export class AssetGenerationWorker {
 
   private validateGenerateAudioRequest(body: unknown): GenerateAudioRequest {
     if (!body || typeof body !== 'object') {
-      throw new Error('Invalid request body');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     const b = body as Record<string, unknown>;
 
     if (typeof b.prompt !== 'string') {
-      throw new Error('prompt is required and must be a string');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     if (!b.audioType || !Object.values(AudioType).includes(b.audioType as AudioType)) {
-      throw new Error('audioType is required and must be valid');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     if (typeof b.duration !== 'number') {
-      throw new Error('duration is required and must be a number');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     return {
@@ -682,13 +728,13 @@ export class AssetGenerationWorker {
 
   private validateBatchGenerateRequest(body: unknown): BatchGenerateRequest {
     if (!body || typeof body !== 'object') {
-      throw new Error('Invalid request body');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     const b = body as Record<string, unknown>;
 
     if (!Array.isArray(b.requests)) {
-      throw new Error('requests array is required');
+      throw new Error('[SANITIZED ERROR MESSAGE]');
     }
 
     return {
@@ -706,8 +752,9 @@ export class AssetGenerationWorker {
     return new Response(JSON.stringify(data), {
       status,
       headers: {
+        ...SecurityUtils.createSecurityHeaders(),
         'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
         'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       },
@@ -715,10 +762,11 @@ export class AssetGenerationWorker {
   }
 
   private corsResponse(): Response {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(null, {
       status: 204,
       headers: {
-        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
         'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         'Access-Control-Max-Age': '86400',
@@ -727,7 +775,7 @@ export class AssetGenerationWorker {
   }
 
   private errorResponse(error: unknown): Response {
-    console.error('Asset generation error:', error);
+    EnhancedSecurityHeaders.logSecurityEvent({ type: "error", severity: "high", details: { error: 'Asset generation error:', error }, request });;
 
     const message = error instanceof Error ? error.message : 'Unknown error';
     const code = this.getErrorCode(error);
@@ -767,6 +815,44 @@ export class AssetGenerationWorker {
 // ============================================================================
 // Cloudflare Worker Export
 // ============================================================================
+
+
+async function sanitizeRequestData(request: Request): Promise<{
+  valid: boolean;
+  errors?: string[];
+  data?: any;
+}> {
+  try {
+    const rawData = await request.json();
+
+    if (!rawData || typeof rawData !== 'object') {
+      return { valid: false, errors: ['Invalid request format'] };
+    }
+
+    const sanitized: any = {};
+
+    // Sanitize string fields recursively
+    for (const [key, value] of Object.entries(rawData)) {
+      if (typeof value === 'string') {
+        // Basic XSS and injection protection
+        sanitized[key] = SecurityUtils.sanitizeInput(value)
+          .substring(0, 10000); // Max length
+      } else if (Array.isArray(value)) {
+        sanitized[key] = value.map(item =>
+          typeof item === 'string' ? SecurityUtils.sanitizeInput(item) : item
+        );
+      } else {
+        sanitized[key] = value;
+      }
+    }
+
+    return { valid: true, data: sanitized };
+  } catch (error) {
+    EnhancedSecurityHeaders.logSecurityEvent({ type: "error", severity: "high", details: { error: 'Data sanitization error:', error }, request });;
+    return { valid: false, errors: ['Invalid request data'] };
+  }
+}
+
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

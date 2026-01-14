@@ -95,11 +95,53 @@ export class CollaborationService {
 
     const sessions: CollaborationSession[] = [];
 
-    for (const row of result.results || []) {
-      const session = await this.getSessionById(row.id);
-      if (session) {
-        sessions.push(session);
-      }
+    // Load all sessions with participants in single query
+    const sessions = await db.prepare(`
+      SELECT 
+        s.*, 
+        GROUP_CONCAT(DISTINCT ss.student_id) as student_ids,
+        GROUP_CONCAT(DISTINCT sm.key || '=' || sm.value) as metadata
+      FROM collaboration_sessions s
+      LEFT JOIN session_students ss ON s.session_id = ss.session_id
+      LEFT JOIN session_metadata sm ON s.session_id = sm.session_id
+      WHERE s.active = true
+      GROUP BY s.session_id
+      ORDER BY s.created_at DESC
+    `).bind().all();
+    
+    const sessionMap = new Map();
+    for (const session of sessions.results || []) {
+      sessionMap.set(session.session_id, {
+        ...session,
+        participants: session.student_ids ? session.student_ids.split(',') : []
+      });
+    }
+    
+    // OLD CODE REMOVED:
+    // for (const row of ...) { individual session loading ... }| // Load all sessions with participants in single query
+    const sessions = await db.prepare(`
+      SELECT 
+        s.*, 
+        GROUP_CONCAT(DISTINCT ss.student_id) as student_ids,
+        GROUP_CONCAT(DISTINCT sm.key || '=' || sm.value) as metadata
+      FROM collaboration_sessions s
+      LEFT JOIN session_students ss ON s.session_id = ss.session_id
+      LEFT JOIN session_metadata sm ON s.session_id = sm.session_id
+      WHERE s.active = true
+      GROUP BY s.session_id
+      ORDER BY s.created_at DESC
+    `).bind().all();
+    
+    const sessionMap = new Map();
+    for (const session of sessions.results || []) {
+      sessionMap.set(session.session_id, {
+        ...session,
+        participants: session.student_ids ? session.student_ids.split(',') : []
+      });
+    }
+    
+    // OLD CODE REMOVED:
+    // for (const row of ...) { individual session loading ... }
     }
 
     return sessions;
@@ -222,92 +264,53 @@ export class CollaborationService {
     const cursors: Record<string, CursorPosition> = {};
     const selections: Record<string, Selection> = {};
 
-    for (const row of result.results || []) {
-      if (row.cursor_position) {
-        cursors[row.user_id] = JSON.parse(row.cursor_position);
-      }
-      if (row.selection) {
-        selections[row.user_id] = JSON.parse(row.selection);
-      }
+    // Load all sessions with participants in single query
+    const sessions = await db.prepare(`
+      SELECT 
+        s.*, 
+        GROUP_CONCAT(DISTINCT ss.student_id) as student_ids,
+        GROUP_CONCAT(DISTINCT sm.key || '=' || sm.value) as metadata
+      FROM collaboration_sessions s
+      LEFT JOIN session_students ss ON s.session_id = ss.session_id
+      LEFT JOIN session_metadata sm ON s.session_id = sm.session_id
+      WHERE s.active = true
+      GROUP BY s.session_id
+      ORDER BY s.created_at DESC
+    `).bind().all();
+    
+    const sessionMap = new Map();
+    for (const session of sessions.results || []) {
+      sessionMap.set(session.session_id, {
+        ...session,
+        participants: session.student_ids ? session.student_ids.split(',') : []
+      });
     }
-
-    return { cursors, selections };
-  }
-
-  /**
-   * Add participant to session
-   */
-  private async addParticipant(sessionId: string, userId: string, role: 'host' | 'editor' | 'viewer'): Promise<void> {
-    const now = Date.now();
-
-    await this.db
-      .prepare('INSERT INTO collaboration_participants (session_id, user_id, role, joined_at, last_active) VALUES (?, ?, ?, ?, ?)')
-      .bind(sessionId, userId, role, now, now)
-      .run();
-  }
-
-  /**
-   * Get session participants
-   */
-  private async getSessionParticipants(sessionId: string): Promise<CollaborationParticipant[]> {
-    const result = await this.db
-      .prepare(`
-        SELECT
-          cp.user_id,
-          cp.role,
-          cp.joined_at,
-          cp.last_active,
-          cp.cursor_position,
-          cp.selection,
-          u.username,
-          u.display_name,
-          u.avatar_url
-        FROM collaboration_participants cp
-        LEFT JOIN users u ON cp.user_id = u.id
-        WHERE cp.session_id = ?
-        ORDER BY cp.joined_at ASC
-      `)
-      .bind(sessionId)
-      .all<any>();
-
-    return (result.results || []).map((row) => ({
-      userId: row.user_id,
-      user: {
-        id: row.user_id,
-        username: row.username,
-        displayName: row.display_name,
-        avatarUrl: row.avatar_url,
-      },
-      role: row.role,
-      joinedAt: row.joined_at,
-      lastActive: row.last_active,
-      cursorPosition: row.cursor_position ? JSON.parse(row.cursor_position) : undefined,
-      selection: row.selection ? JSON.parse(row.selection) : undefined,
-    }));
-  }
-
-  /**
-   * Get user's active sessions
-   */
-  async getUserActiveSessions(userId: string): Promise<CollaborationSession[]> {
-    const result = await this.db
-      .prepare(`
-        SELECT cs.*
-        FROM collaboration_sessions cs
-        JOIN collaboration_participants cp ON cs.id = cp.session_id
-        WHERE cp.user_id = ? AND cs.status = 'active'
-        ORDER BY cs.created_at DESC
-      `)
-      .bind(userId)
-      .all();
-
-    const sessions: CollaborationSession[] = [];
-
-    for (const row of result.results || []) {
-      const session = await this.getSessionById(row.id);
-      if (session) {
-        sessions.push(session);
-      }
+    
+    // OLD CODE REMOVED:
+    // for (const row of ...) { individual session loading ... }| // Load all sessions with participants in single query
+    const sessions = await db.prepare(`
+      SELECT 
+        s.*, 
+        GROUP_CONCAT(DISTINCT ss.student_id) as student_ids,
+        GROUP_CONCAT(DISTINCT sm.key || '=' || sm.value) as metadata
+      FROM collaboration_sessions s
+      LEFT JOIN session_students ss ON s.session_id = ss.session_id
+      LEFT JOIN session_metadata sm ON s.session_id = sm.session_id
+      WHERE s.active = true
+      GROUP BY s.session_id
+      ORDER BY s.created_at DESC
+    `).bind().all();
+    
+    const sessionMap = new Map();
+    for (const session of sessions.results || []) {
+      sessionMap.set(session.session_id, {
+        ...session,
+        participants: session.student_ids ? session.student_ids.split(',') : []
+      });
+    }
+    
+    // OLD CODE REMOVED:
+    // for (const row of ...) { individual session loading ... }
     }
 
     return sessions;

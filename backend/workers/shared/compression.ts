@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Shared Compression Utility for Cloudflare Workers
  *

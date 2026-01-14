@@ -1,3 +1,14 @@
+
+
+// Worker-specific validation schema for godot-integration
+const godot-integrationValidationSchema = {
+  method: { type: 'string', required: true, maxLength: 100 },
+  parameters: { type: 'string', required: true, maxLength: 1000 },
+  scenePath: { type: 'string', required: true, maxLength: 512 },
+  gdScript: { type: 'string', required: true, maxLength: 50000 },
+  hotReloadPath: { type: 'string', required: true, maxLength: 512 }
+};
+
 /**
  * Godot Integration Worker - Main Entry Point
  *
@@ -17,6 +28,27 @@
  * - Multi-client support
  * - Statistics and monitoring
  */
+
+
+import { EnhancedSecurityHeaders } from '@superinstance/security/enhanced-headers';
+
+import { validateRequest } from '@superinstance/shared/validator';
+import { SecurityUtils, RequestValidator } from '@superinstance/security';
+
+// Maximum request sizes
+const MAX_REQUEST_SIZE = {
+  DEFAULT: 1024 * 1024, // 1MB
+  IMAGE: 10 * 1024 * 1024, // 10MB
+  AUDIO: 50 * 1024 * 1024 // 50MB
+};
+
+// Maximum string lengths
+const MAX_STRING_LENGTH = {
+  ID: 64,
+  CONTENT: 10000,
+  PROMPT: 50000,
+  FILE_PATH: 512
+};
 
 import { TheiaBridge, createTheiaBridge, type TheiaBridgeConfig } from './theia-bridge.js';
 import { RPCHandler, createRPCHandler } from './rpc-handler.js';
@@ -73,7 +105,7 @@ let sceneManager: SceneManager | null = null;
 // ============================================================================
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-ID',
 };
@@ -176,7 +208,7 @@ async function storeEvent(env: Env, type: string, data: unknown): Promise<void> 
     const key = `event:${Date.now()}:${type}`;
     await env.GODOT_STATE.put(key, JSON.stringify(data), { expirationTtl: 3600 });
   } catch (error) {
-    console.error('[Worker] Failed to store event:', error);
+    EnhancedSecurityHeaders.logSecurityEvent({ type: "error", severity: "high", details: { error: '[Worker] Failed to store event:', error }, request });;
   }
 }
 
@@ -187,7 +219,10 @@ async function storeEvent(env: Env, type: string, data: unknown): Promise<void> 
 async function handleRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   // Handle CORS preflight
   if (request.method === 'OPTIONS') {
-    return new Response(null, { headers: CORS_HEADERS });
+    return EnhancedSecurityHeaders.createSecureResponse($1, 200, {
+        ...$2,
+        ...SecurityUtils.createSecurityHeaders(),
+      });
   }
 
   // Initialize services
@@ -224,7 +259,7 @@ async function handleRequest(request: Request, env: Env, ctx: ExecutionContext):
     // 404
     return errorResponse('Not found', 'NOT_FOUND', 404);
   } catch (error) {
-    console.error('[Worker] Request error:', error);
+    EnhancedSecurityHeaders.logSecurityEvent({ type: "error", severity: "high", details: { error: '[Worker] Request error:', error }, request });;
     return errorResponse(
       error instanceof Error ? error.message : 'Internal server error',
       'INTERNAL_ERROR',
@@ -591,14 +626,14 @@ function handleWebSocketUpgrade(request: Request, env: Env): Response {
 
   // Handle connection asynchronously
   handleWebSocketConnection(server, env, request).catch((error) => {
-    console.error('[Worker] WebSocket connection error:', error);
+    EnhancedSecurityHeaders.logSecurityEvent({ type: "error", severity: "high", details: { error: '[Worker] WebSocket connection error:', error }, request });;
     server.close(1011, 'Internal server error');
   });
 
-  return new Response(null, {
-    status: 101,
-    webSocket: client,
-  });
+  return EnhancedSecurityHeaders.createSecureResponse($1, 200, {
+        ...$2,
+        ...SecurityUtils.createSecurityHeaders(),
+      });
 }
 
 async function handleWebSocketConnection(
@@ -617,7 +652,7 @@ async function handleWebSocketConnection(
     // Set up message handler
     socket.addEventListener('message', (event) => {
       handleWebSocketMessage(client, event.data).catch((error) => {
-        console.error('[Worker] Message handling error:', error);
+        EnhancedSecurityHeaders.logSecurityEvent({ type: "error", severity: "high", details: { error: '[Worker] Message handling error:', error }, request });;
       });
     });
 
@@ -632,7 +667,7 @@ async function handleWebSocketConnection(
       },
     });
   } catch (error) {
-    console.error('[Worker] Connection acceptance error:', error);
+    EnhancedSecurityHeaders.logSecurityEvent({ type: "error", severity: "high", details: { error: '[Worker] Connection acceptance error:', error }, request });;
     socket.close(1011, 'Connection failed');
   }
 }
@@ -643,7 +678,7 @@ async function handleWebSocketMessage(client: any, data: unknown): Promise<void>
   try {
     message = typeof data === 'string' ? JSON.parse(data) : data;
   } catch {
-    console.error('[Worker] Invalid message format');
+    EnhancedSecurityHeaders.logSecurityEvent({ type: "error", severity: "high", details: { error: '[Worker] Invalid message format' }, request });;
     return;
   }
 
@@ -704,6 +739,44 @@ async function handleHotReloadMessage(client: any, request: HotReloadRequest): P
 // ============================================================================
 // Export
 // ============================================================================
+
+
+async function sanitizeRequestData(request: Request): Promise<{
+  valid: boolean;
+  errors?: string[];
+  data?: any;
+}> {
+  try {
+    const rawData = await request.json();
+
+    if (!rawData || typeof rawData !== 'object') {
+      return { valid: false, errors: ['Invalid request format'] };
+    }
+
+    const sanitized: any = {};
+
+    // Sanitize string fields recursively
+    for (const [key, value] of Object.entries(rawData)) {
+      if (typeof value === 'string') {
+        // Basic XSS and injection protection
+        sanitized[key] = SecurityUtils.sanitizeInput(value)
+          .substring(0, 10000); // Max length
+      } else if (Array.isArray(value)) {
+        sanitized[key] = value.map(item =>
+          typeof item === 'string' ? SecurityUtils.sanitizeInput(item) : item
+        );
+      } else {
+        sanitized[key] = value;
+      }
+    }
+
+    return { valid: true, data: sanitized };
+  } catch (error) {
+    EnhancedSecurityHeaders.logSecurityEvent({ type: "error", severity: "high", details: { error: 'Data sanitization error:', error }, request });;
+    return { valid: false, errors: ['Invalid request data'] };
+  }
+}
+
 
 export default {
   fetch: handleRequest,

@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Memory Batch Routes
  *
@@ -24,12 +26,15 @@ import {
   type BatchResponse,
 } from '../../../shared/src/batch-manager';
 
+// Import error sanitizer for security
+import { ErrorSanitizer } from '@superinstance/security/error-sanitizer';
+
 // ============================================================================
 // CORS Headers
 // ============================================================================
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
@@ -496,7 +501,7 @@ export async function handleBatchMemory(
     return new Response(
       JSON.stringify({
         error: 'Internal server error',
-        message: error instanceof Error ? error.message : String(error),
+        message: ErrorSanitizer.sanitizeError(error, 'Memory Batch'),
       }),
       {
         status: 500,
@@ -594,7 +599,7 @@ export async function handleBatchGetMemories(
     return new Response(
       JSON.stringify({
         error: 'Internal server error',
-        message: error instanceof Error ? error.message : String(error),
+        message: ErrorSanitizer.sanitizeError(error, 'Memory Batch'),
       }),
       {
         status: 500,
@@ -695,7 +700,7 @@ export async function handleBatchSearch(
     return new Response(
       JSON.stringify({
         error: 'Internal server error',
-        message: error instanceof Error ? error.message : String(error),
+        message: ErrorSanitizer.sanitizeError(error, 'Memory Batch'),
       }),
       {
         status: 500,
@@ -884,7 +889,7 @@ export async function handleBatchStore(
     return new Response(
       JSON.stringify({
         error: 'Internal server error',
-        message: error instanceof Error ? error.message : String(error),
+        message: ErrorSanitizer.sanitizeError(error, 'Memory Batch'),
       }),
       {
         status: 500,

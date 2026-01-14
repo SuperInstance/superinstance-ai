@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * SuperInstance.AI - Murmur Integration Entry Point
  *
@@ -227,7 +229,7 @@ export class MurmurIntegration {
 // ============================================================================
 
 const CORS_HEADERS: HeadersInit = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };

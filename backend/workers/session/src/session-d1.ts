@@ -4,6 +4,10 @@
  * Handles all database operations for session management.
  */
 
+import { EnhancedSecurityHeaders } from '@superinstance/security/enhanced-headers';
+
+import { ErrorSanitizer } from '@superinstance/security/error-sanitizer';
+
 import type {
   SessionMetrics,
   StudentSessionStats,

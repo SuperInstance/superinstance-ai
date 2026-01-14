@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Confucius-Pattern Integration for SuperInstance.AI Memory System
  *
@@ -475,7 +477,7 @@ export function handleConfuciusRequest(
   manager: ConfuciusManager = getConfuciusManager()
 ): Response {
   const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Content-Type': 'application/json',
   };

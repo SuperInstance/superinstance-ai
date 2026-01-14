@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Session Worker - Cloudflare Worker for Session Management
  *

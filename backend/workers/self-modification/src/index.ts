@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Self-Modification Worker - Cloudflare Worker
  *
@@ -13,6 +15,10 @@
  */
 
 import { Router } from 'itty-router';
+import SecurityUtils from '@superinstance/security';
+
+// Initialize security configuration
+SecurityUtils.initialize(process.env);
 
 // Import all modules
 import {
@@ -75,7 +81,7 @@ import type {
 const router = Router();
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
@@ -121,7 +127,8 @@ router.post('/api/proposal/create', async (req) => {
 
     // Validate request
     if (!body.title || !body.description || !body.type || !body.target) {
-      return new Response(
+      const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
+    return new Response(
         JSON.stringify({ error: 'Missing required fields' }),
         {
           status: 400,
@@ -133,7 +140,8 @@ router.post('/api/proposal/create', async (req) => {
     // Get target component info
     const target = await getTargetComponent(body.target.id);
     if (!target) {
-      return new Response(
+      const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
+    return new Response(
         JSON.stringify({ error: 'Target component not found' }),
         {
           status: 404,
@@ -211,6 +219,7 @@ router.post('/api/proposal/create', async (req) => {
     });
   } catch (error) {
     console.error('[Proposal] Create error:', error);
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
       {
@@ -229,6 +238,7 @@ router.get('/api/proposal/:id', async (req) => {
   const proposalId = req.param?.id;
 
   if (!proposalId) {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(JSON.stringify({ error: 'Proposal ID required' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -238,6 +248,7 @@ router.get('/api/proposal/:id', async (req) => {
   const proposal = await getProposal(proposalId);
 
   if (!proposal) {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(JSON.stringify({ error: 'Proposal not found' }), {
       status: 404,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -288,6 +299,7 @@ router.post('/api/proposal/:id/apply', async (req) => {
   const body = (await req.json()) as ApplyProposalRequest;
 
   if (!proposalId) {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(JSON.stringify({ error: 'Proposal ID required' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -297,6 +309,7 @@ router.post('/api/proposal/:id/apply', async (req) => {
   // Get the proposal
   const proposal = await getProposal(proposalId);
   if (!proposal) {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(JSON.stringify({ error: 'Proposal not found' }), {
       status: 404,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -380,6 +393,7 @@ router.post('/api/permission/:proposalId/approve', async (req) => {
   const body = await req.json();
 
   if (!proposalId) {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(JSON.stringify({ error: 'Proposal ID required' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -408,6 +422,7 @@ router.post('/api/permission/:proposalId/reject', async (req) => {
   const body = await req.json();
 
   if (!proposalId) {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(JSON.stringify({ error: 'Proposal ID required' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -453,6 +468,7 @@ router.post('/api/rollback/:rollbackPointId', async (req) => {
   const body = await req.json();
 
   if (!rollbackPointId) {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(JSON.stringify({ error: 'Rollback point ID required' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -537,6 +553,7 @@ router.post('/api/reflect', async (req) => {
     });
   } catch (error) {
     console.error('[Reflection] Error:', error);
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
       {
@@ -598,6 +615,7 @@ router.post('/api/checkpoint/create', async (req) => {
     );
   } catch (error) {
     console.error('[Checkpoint] Create error:', error);
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
       {
@@ -616,6 +634,7 @@ router.get('/api/checkpoint/:id', async (req) => {
   const checkpointId = req.param?.id;
 
   if (!checkpointId) {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(JSON.stringify({ error: 'Checkpoint ID required' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -626,6 +645,7 @@ router.get('/api/checkpoint/:id', async (req) => {
   const checkpoint = checkpointManager.getCheckpoint(checkpointId);
 
   if (!checkpoint) {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(JSON.stringify({ error: 'Checkpoint not found' }), {
       status: 404,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -665,6 +685,7 @@ router.post('/api/checkpoint/:id/restore', async (req) => {
   const checkpointId = req.param?.id;
 
   if (!checkpointId) {
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(JSON.stringify({ error: 'Checkpoint ID required' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -755,6 +776,7 @@ router.post('/api/improve-yourself', async (req) => {
     );
   } catch (error) {
     console.error('[ImproveYourself] Error:', error);
+    const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
       {
@@ -879,7 +901,8 @@ export default {
       .handle(request, env, ctx)
       .catch((err) => {
         console.error('[Self-Modification Worker] Error:', err);
-        return new Response(JSON.stringify({ error: err.message }), {
+        const origin = (new Request('http://localhost')).headers.get('origin') || 'http://localhost';
+    return new Response(JSON.stringify({ error: err.message }), {
           status: 500,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });

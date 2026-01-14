@@ -1,3 +1,5 @@
+import { SecurityUtils } from '@superinstance/security';
+
 /**
  * Godot Project Generator Worker
  *
@@ -165,7 +167,7 @@ router.get('/api/godot/templates', () => {
     count: templates.length
   }, {
     headers: {
-      'Access-Control-Allow-Origin': '*'
+      'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*'
     }
   });
 });
@@ -408,7 +410,7 @@ router.get('/api/godot/preview/:projectId', async (request: IRequest) => {
 router.options('*', () => {
   return new Response(null, {
     headers: {
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': process.env.ENVIRONMENT === 'production' ? 'null' : 'https://localhost:3000'*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type'
     }

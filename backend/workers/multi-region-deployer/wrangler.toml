@@ -1,0 +1,62 @@
+# Multi-Region Deployer - Wrangler Configuration
+# Handles global CDN distribution, multi-region traffic routing, and database replication
+
+name = "multi-region-deployer"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# KV Namespaces
+[[kv_namespaces]]
+binding = "KV_CACHE"
+id = "your-cache-kv-id"
+preview_id = "your-preview-cache-kv-id"
+
+[[kv_namespaces]]
+binding = "KV_ROUTING"
+id = "your-routing-kv-id"
+preview_id = "your-preview-routing-kv-id"
+
+[[kv_namespaces]]
+binding = "KV_CONFIG"
+id = "your-config-kv-id"
+preview_id = "your-preview-config-kv-id"
+
+# D1 Database
+[[d1_databases]]
+binding = "DB"
+database_name = "multi-region-db"
+database_id = "your-database-id"
+
+# Durable Objects
+[[durable_objects.bindings]]
+name = "ROUTER_DO"
+namespace_id = "your-router-namespace-id"
+
+[[durable_objects.bindings]]
+name = "CDN_DO"
+namespace_id = "your-cdn-namespace-id"
+
+# Environment Variables
+[vars]
+ENVIRONMENT = "production"
+PRIMARY_REGION = "us-east"
+REPLICATION_MODE = "async"
+CDN_PROVIDER = "cloudflare"
+
+# Secrets (use wrangler secret put to set)
+# CLOUDFLARE_API_KEY
+# CLOUDFLARE_ACCOUNT_ID
+
+# Routes
+[[routes]]
+pattern = "https://deploy.superinstance.ai/*"
+zone_name = "superinstance.ai"
+
+# Triggers
+[triggers]
+crons = ["*/5 * * * *"] # Health checks every 5 minutes
+
+# Limits
+[limits]
+cpu_ms = 10000

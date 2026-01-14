@@ -1,0 +1,67 @@
+name = "superinstance-monitoring"
+main = "src/index.ts"
+compatibility_date = "2024-10-30"
+
+[env.production]
+vars = { NODE_ENV = "production" }
+
+[env.development]
+vars = { NODE_ENV = "development" }
+
+[[env.production.kv_namespaces]]
+binding = "MONITORING_LOGS"
+id = "your-kv-namespace-id"
+
+[[env.production.kv_namespaces]]
+binding = "MONITORING_METRICS"
+id = "your-kv-namespace-id"
+
+[[env.production.r2_buckets]]
+binding = "MONITORING_ALERTS"
+bucket_name = "monitoring-alerts"
+
+[build]
+command = "npm install"
+
+[build.upload]
+format = "modules"
+
+[[env.production.routes]]
+zone_id = "your-zone-id"
+pattern = "monitoring.superinstance.ai/*"
+custom_domain = true
+cron_triggers = [
+  { cron = "0 * * * *" },  # Every hour
+  { cron = "*/30 * * * *" }  # Every 30 minutes
+]
+
+[observability]
+enabled = true
+headless = false
+metrics_export = "otlp"
+tracing_export = "otlp"
+
+[[env.production.analytics]]
+enabled = true
+provider = "cloudflare"
+service = "analytics"
+
+[experimental]
+vectorize = { 
+  binding = "MONITORING_METRICS", 
+  index_name = "monitoring-metrics-index",
+  dimensions = 1536,
+  metric = "cosine"
+}
+
+[experimental.workersAi]
+bindings = [
+  { 
+    name = "AI", 
+    service = "ai", 
+    ai_model = "cf/meta-llama/Meta-Llama-3-8B-Instruct" 
+  }
+]
+
+[ai]
+enabled = true

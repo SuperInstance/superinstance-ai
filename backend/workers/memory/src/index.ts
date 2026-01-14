@@ -1,19 +1,5 @@
 /**
  * Memory Worker - Cloudflare Worker for Memory System
- *
- * Wraps the memory-system.ts library as a Cloudflare Worker with D1 persistence
- * and Vectorize integration for semantic search.
- *
- * Features:
- * - 6-tier hierarchical memory (working, short-term, long-term, episodic, semantic, procedural)
- * - Temporal landmark tracking
- * - Memory consolidation (episodic -> semantic/procedural)
- * - Autobiographical narrative generation
- * - Semantic search via Vectorize
- * - Learning insights and analytics
- * - GraphQL-style batch queries
- *
- * Deploy: wrangler publish
  */
 
 import { Router } from 'itty-router';
@@ -24,7 +10,26 @@ import {
   handleBatchStore,
   handleBatchMetrics,
 } from './batch-routes';
+import { createLogger } from '../../shared/src/structured-logger';
 import {
+  MemoryConsolidationEngine,
+  MemoryType,
+  MemoryImportance,
+  TemporalLandmarkType,
+  getMemoryEngine,
+  type Memory,
+  type SemanticMemory,
+  type ProceduralMemory,
+  type ConsolidationResult,
+} from '../../../studylog-github/backend/lib/memory-system';
+
+// Initialize structured logger
+const logger = createLogger('memory-worker');
+
+// ============================================================================
+// Validation Utilities
+// ============================================================================
+
   MemoryConsolidationEngine,
   MemoryType,
   MemoryImportance,

@@ -32,7 +32,22 @@
     "lint": "eslint . --ext .ts,.tsx",
     "audit": "pnpm audit",
     "check:versions": "node scripts/check-versions.js",
-    "sync:versions": "node scripts/sync-versions.js"
+    "sync:versions": "node scripts/sync-versions.js",
+    "deploy:production": "npx tsx scripts/production/deploy-production.ts",
+    "deploy:canary": "npx tsx scripts/production/deploy-production.ts --canary",
+    "rollback:production": "npx tsx scripts/production/release-manager.ts rollback",
+    "health:check": "npx tsx scripts/production/health-monitor.ts status",
+    "health:monitor": "npx tsx scripts/production/health-monitor.ts start",
+    "metrics:watch": "npx tsx scripts/production/health-monitor.ts metrics",
+    "optimize:performance": "npx tsx scripts/production/performance-optimizer.ts optimize",
+    "optimize:report": "npx tsx scripts/production/performance-optimizer.ts report",
+    "security:audit": "npx tsx scripts/production/security-auditor.ts audit",
+    "backup:create": "npx tsx scripts/production/disaster-recovery.ts backup",
+    "backup:restore": "npx tsx scripts/production/disaster-recovery.ts restore",
+    "release:create": "npx tsx scripts/production/release-manager.ts deploy",
+    "release:history": "npx tsx scripts/production/release-manager.ts history",
+    "test:smoke": "vitest run --config tests/smoke/vitest.config.ts",
+    "test:ci": "vitest run --coverage"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",

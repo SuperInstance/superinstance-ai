@@ -1,0 +1,55 @@
+# Performance Monitor - Wrangler Configuration
+# Handles real-time performance tracking, SLA monitoring, and regression detection
+
+name = "performance-monitor"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# KV Namespaces
+[[kv_namespaces]]
+binding = "KV_METRICS"
+id = "your-metrics-kv-id"
+preview_id = "your-preview-metrics-kv-id"
+
+[[kv_namespaces]]
+binding = "KV_BASELINES"
+id = "your-baselines-kv-id"
+preview_id = "your-preview-baselines-kv-id"
+
+[[kv_namespaces]]
+binding = "KV_ALERTS"
+id = "your-alerts-kv-id"
+preview_id = "your-preview-alerts-kv-id"
+
+# D1 Database
+[[d1_databases]]
+binding = "DB"
+database_name = "performance-monitor-db"
+database_id = "your-database-id"
+
+# Durable Objects
+[[durable_objects.bindings]]
+name = "MONITOR_DO"
+namespace_id = "your-monitor-namespace-id"
+
+# Environment Variables
+[vars]
+ENVIRONMENT = "production"
+UPTIME_TARGET = "99.9"
+RESPONSE_TIME_TARGET = "200"
+ERROR_RATE_TARGET = "0.01"
+DATA_FRESHNESS_TARGET = "1000"
+
+# Triggers
+[triggers]
+crons = ["*/1 * * * *"] # Analyze every minute
+
+# Routes
+[[routes]]
+pattern = "https://monitor.superinstance.ai/*"
+zone_name = "superinstance.ai"
+
+# Limits
+[limits]
+cpu_ms = 10000

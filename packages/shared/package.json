@@ -1,0 +1,32 @@
+{
+  "name": "@superinstance/shared",
+  "version": "1.0.0",
+  "description": "Shared utilities for SuperInstance.AI backend workers",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest",
+    "test:coverage": "vitest --coverage",
+    "lint": "eslint src --ext .ts",
+    "lint:fix": "eslint src --ext .ts --fix",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": ["superinstance", "shared", "utilities", "typescript"],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.3.3",
+    "vitest": "^1.3.1",
+    "eslint": "^8.56.0",
+    "@typescript-eslint/eslint-plugin": "^6.21.0",
+    "@typescript-eslint/parser": "^6.21.0",
+    "@eslint/js": "^9.0.0"
+  },
+  "dependencies": {
+    "zod": "^3.22.4",
+    "clsx": "^2.1.0"
+  }
+}

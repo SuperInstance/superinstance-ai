@@ -1,0 +1,55 @@
+# Auto-Scaler - Wrangler Configuration
+# Handles predictive auto-scaling based on historical patterns and cost optimization
+
+name = "auto-scaler"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# KV Namespaces
+[[kv_namespaces]]
+binding = "KV_SCALING"
+id = "your-scaling-kv-id"
+preview_id = "your-preview-scaling-kv-id"
+
+[[kv_namespaces]]
+binding = "KV_METRICS"
+id = "your-metrics-kv-id"
+preview_id = "your-preview-metrics-kv-id"
+
+[[kv_namespaces]]
+binding = "KV_CONFIG"
+id = "your-config-kv-id"
+preview_id = "your-preview-config-kv-id"
+
+# D1 Database
+[[d1_databases]]
+binding = "DB"
+database_name = "auto-scaler-db"
+database_id = "your-database-id"
+
+# Durable Objects
+[[durable_objects.bindings]]
+name = "SCALER_DO"
+namespace_id = "your-scaler-namespace-id"
+
+# Environment Variables
+[vars]
+ENVIRONMENT = "production"
+SCALE_UP_THRESHOLD = "0.7"
+SCALE_DOWN_THRESHOLD = "0.3"
+MIN_INSTANCES = "2"
+MAX_INSTANCES = "50"
+
+# Triggers
+[triggers]
+crons = ["*/10 * * * *"] # Evaluate scaling every 10 minutes
+
+# Routes
+[[routes]]
+pattern = "https://scaler.superinstance.ai/*"
+zone_name = "superinstance.ai"
+
+# Limits
+[limits]
+cpu_ms = 10000

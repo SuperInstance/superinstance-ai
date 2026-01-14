@@ -1,0 +1,33 @@
+{
+  "name": "@superinstance/multi-region-deployer",
+  "version": "1.0.0",
+  "description": "Multi-region deployment system with global CDN distribution and intelligent traffic routing",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage",
+    "lint": "eslint src --ext .ts",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.0",
+    "vitest": "^1.0.0",
+    "wrangler": "^3.0.0"
+  },
+  "keywords": [
+    "multi-region",
+    "cdn",
+    "traffic-routing",
+    "load-balancing",
+    "cloudflare"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT"
+}

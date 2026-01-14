@@ -111,7 +111,8 @@
       "Bash(yarn install:*)",
       "Bash(npm view:*)",
       "Bash(npm search:*)",
-      "Bash(git config:*)"
+      "Bash(git config:*)",
+      "Bash(/tmp/replace-console-logging.sh:*)"
     ]
   }
 }

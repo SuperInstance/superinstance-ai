@@ -1,4 +1,6 @@
 import { SecurityUtils } from './index';
+import * as jwt from 'jsonwebtoken';
+import * as crypto from 'crypto';
 
 /**
  * JWT Payload interface
@@ -28,7 +30,6 @@ export class JWTUtils {
    * Generate secure JWT token with additional security features
    */
   static generateToken(payload: Omit<JWTPayload, 'iat' | 'exp' | 'iss' | 'jti' | 'nonce'>): string {
-    const jwt = require('jsonwebtoken');
 
     if (!process.env.JWT_SECRET) {
       throw new Error('JWT_SECRET environment variable is required');
@@ -61,7 +62,6 @@ export class JWTUtils {
    * Verify JWT token with enhanced security checks
    */
   static verifyToken(token: string): JWTPayload | null {
-    const jwt = require('jsonwebtoken');
     try {
       // Basic JWT verification
       const decoded = jwt.verify(token, process.env.JWT_SECRET, {
@@ -89,8 +89,9 @@ export class JWTUtils {
       }
 
       return decoded;
-    } catch (error: any) {
-      console.error('JWT verification error:', error.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('JWT verification error:', errorMessage);
       return null;
     }
   }
@@ -98,18 +99,20 @@ export class JWTUtils {
   /**
    * Validate token structure
    */
-  private static validateTokenStructure(payload: any): payload is JWTPayload {
+  private static validateTokenStructure(payload: unknown): payload is JWTPayload {
     if (!payload || typeof payload !== 'object') return false;
-    if (!payload.userId || !payload.sessionId) return false;
-    if (!Array.isArray(payload.roles) || !Array.isArray(payload.permissions)) return false;
+    const typedPayload = payload as Partial<JWTPayload>;
+
+    if (!typedPayload.userId || !typedPayload.sessionId) return false;
+    if (!Array.isArray(typedPayload.roles) || !Array.isArray(typedPayload.permissions)) return false;
 
     // Validate required fields
-    if (payload.iss !== this.JWT_ISSUER) return false;
-    if (payload.exp && typeof payload.exp !== 'number') return false;
-    if (payload.iat && typeof payload.iat !== 'number') return false;
+    if (typedPayload.iss !== this.JWT_ISSUER) return false;
+    if (typedPayload.exp && typeof typedPayload.exp !== 'number') return false;
+    if (typedPayload.iat && typeof typedPayload.iat !== 'number') return false;
 
     // Validate token ID and nonce
-    if (!payload.jti || !payload.nonce) return false;
+    if (!typedPayload.jti || !typedPayload.nonce) return false;
 
     return true;
   }
@@ -117,18 +120,23 @@ export class JWTUtils {
   /**
    * Generate token fingerprint for tamper detection
    */
-  private static generateTokenFingerprint(payload: any): string {
+  private static generateTokenFingerprint(payload: unknown): string {
+    if (!payload || typeof payload !== 'object') {
+      throw new Error('Invalid payload for fingerprint generation');
+    }
+    const typedPayload = payload as Partial<JWTPayload>;
+
     const fingerprintData = {
-      userId: payload.userId,
-      sessionId: payload.sessionId,
-      roles: payload.roles.sort(),
-      permissions: payload.permissions.sort(),
-      jti: payload.jti,
-      nonce: payload.nonce,
-      iat: payload.iat
+      userId: typedPayload.userId,
+      sessionId: typedPayload.sessionId,
+      roles: typedPayload.roles?.sort() || [],
+      permissions: typedPayload.permissions?.sort() || [],
+      jti: typedPayload.jti,
+      nonce: typedPayload.nonce,
+      iat: typedPayload.iat
     };
 
-    return require('crypto')
+    return crypto
       .createHash('sha256')
       .update(JSON.stringify(fingerprintData))
       .digest('hex')
@@ -138,17 +146,20 @@ export class JWTUtils {
   /**
    * Validate token fingerprint
    */
-  private static validateTokenFingerprint(payload: any): boolean {
-    if (!payload.__fp) return false;
+  private static validateTokenFingerprint(payload: unknown): boolean {
+    if (!payload || typeof payload !== 'object') return false;
+    const typedPayload = payload as Partial<JWTPayload>;
+
+    if (!typedPayload.__fp) return false;
 
     const expectedFp = this.generateTokenFingerprint(payload);
-    return payload.__fp === expectedFp;
+    return typedPayload.__fp === expectedFp;
   }
 
   /**
    * Check replay protection
    */
-  private static checkReplayProtection(payload: any): boolean {
+  private static checkReplayProtection(payload: unknown): boolean {
     // Simple implementation: reject tokens older than 5 minutes
     const maxAge = 5 * 60; // 5 minutes in seconds
     const tokenAge = Math.floor(Date.now() / 1000) - payload.iat;
@@ -193,7 +204,6 @@ export class JWTUtils {
    */
   static isTokenTampered(token: string): boolean {
     try {
-      const jwt = require('jsonwebtoken');
       const decoded = jwt.decode(token, { complete: true });
       if (!decoded || !decoded.payload) return true;
 
@@ -214,9 +224,14 @@ export class JWTUtils {
  */
 export function withAuth(requiredPermissions: string[] = []) {
   return async (request: Request, handler: (request: Request, user?: JWTPayload) => Promise<Response>): Promise<Response> => {
-    const authHeader = (request as any).headers.get('Authorization');
+    // Type guard for Request with headers
+    const isHeadersRequest = (req: Request): req is Request & { headers: { get: (name: string) => string | null } } => {
+      return req.headers !== undefined;
+    };
 
-    if ((request as any).method === 'OPTIONS') {
+    const authHeader = isHeadersRequest(request) ? request.headers.get('Authorization') : null;
+
+    if (request.method === 'OPTIONS') {
       return handler(request);
     }
 

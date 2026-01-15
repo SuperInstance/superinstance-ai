@@ -30,7 +30,7 @@ export interface CacheConfig {
   enableCacheWarmer: boolean;
 }
 
-export interface CacheEntry<T = any> {
+export interface CacheEntry<T = unknown> {
   key: string;
   value: T;
   timestamp: number;
@@ -68,6 +68,7 @@ export interface CacheStats {
 export class CacheManager {
   private config: Required<CacheConfig>;
   private l1Cache = new Map<string, CacheEntry>();
+  private l1Keys = new Set<string>(); // Track LRU order separately
   private l2Cache: KVNamespace;
   private l3Cache: D1Database;
   private metrics = new Map<string, CacheMetrics>();
@@ -165,7 +166,7 @@ export class CacheManager {
    */
   async set(
     key: string,
-    value: any,
+    value: unknown,
     ttl?: number
   ): Promise<void> {
     const effectiveTTL = ttl || this.config.defaultTTL;
@@ -325,17 +326,21 @@ export class CacheManager {
     entry.accessCount++;
     entry.timestamp = Date.now();
 
+    // Update LRU tracking
+    this.l1Keys.delete(key);
+    this.l1Keys.add(key);
+
     return entry.value;
   }
 
-  private async setL1(key: string, value: any, ttl: number): Promise<void> {
-    // Check L1 size limit
-    if (this.l1Cache.size >= 10000) {
+  private async setL1(key: string, value: unknown, ttl: number): Promise<void> {
+    // Estimate size first
+    const size = this.estimateSize(value);
+
+    // Check L1 size limit before adding
+    if (this.l1Cache.size >= 10000 || size > this.config.l1MaxSize) {
       this.evictL1();
     }
-
-    // Estimate size
-    const size = this.estimateSize(value);
 
     // Store entry
     this.l1Cache.set(key, {
@@ -346,6 +351,10 @@ export class CacheManager {
       accessCount: 0,
       size
     });
+
+    // Update LRU tracking
+    this.l1Keys.delete(key);
+    this.l1Keys.add(key);
 
     // Check total size
     this.evictL1IfOversized();
@@ -362,7 +371,7 @@ export class CacheManager {
     }
   }
 
-  private async setL2(key: string, value: any, ttl: number): Promise<void> {
+  private async setL2(key: string, value: unknown, ttl: number): Promise<void> {
     if (!this.l2Cache) return;
 
     try {
@@ -387,7 +396,7 @@ export class CacheManager {
     }
   }
 
-  private async setL3(key: string, value: any, ttl: number): Promise<void> {
+  private async setL3(key: string, value: unknown, ttl: number): Promise<void> {
     if (!this.l3Cache) return;
 
     try {
@@ -400,13 +409,16 @@ export class CacheManager {
   }
 
   private evictL1(): void {
-    // Simple LRU eviction: remove oldest entries
-    const entries = Array.from(this.l1Cache.entries());
-    entries.sort((a, b) => a[1].timestamp - b[1].timestamp);
+    // Optimized LRU eviction: remove least recently used entries
+    const toEvict = Math.ceil(this.l1Cache.size * 0.2); // Evict 20%
 
-    const toEvict = Math.ceil(entries.length * 0.2); // Evict 20%
-    for (let i = 0; i < toEvict; i++) {
-      this.l1Cache.delete(entries[i][0]);
+    // Get keys in LRU order (oldest first)
+    const lruKeys = Array.from(this.l1Keys);
+
+    for (let i = 0; i < toEvict && i < lruKeys.length; i++) {
+      const key = lruKeys[i];
+      this.l1Cache.delete(key);
+      this.l1Keys.delete(key);
     }
   }
 
@@ -416,18 +428,22 @@ export class CacheManager {
       totalSize += entry.size;
     }
 
-    while (totalSize > this.config.l1MaxSize && this.l1Cache.size > 0) {
-      const entries = Array.from(this.l1Cache.entries());
-      entries.sort((a, b) => a[1].timestamp - b[1].timestamp);
+    // Evict oldest entries until we're under size limit
+    const lruKeys = Array.from(this.l1Keys);
 
-      const [key] = entries[0];
+    for (let i = 0; i < lruKeys.length && totalSize > this.config.l1MaxSize; i++) {
+      const key = lruKeys[i];
       const entry = this.l1Cache.get(key);
-      totalSize -= entry?.size || 0;
-      this.l1Cache.delete(key);
+
+      if (entry) {
+        totalSize -= entry.size;
+        this.l1Cache.delete(key);
+        this.l1Keys.delete(key);
+      }
     }
   }
 
-  private estimateSize(value: any): number {
+  private estimateSize(value: unknown): number {
     if (typeof value === 'string') return value.length * 2; // UTF-16
     if (typeof value === 'number') return 8;
     if (typeof value === 'boolean') return 4;
@@ -505,18 +521,18 @@ export class CacheManager {
  * Cache decorator for automatic caching
  */
 export function cache(config: {
-  key?: (args: any[]) => string;
-  ttl?: number | ((args: any[]) => number);
+  key?: (args: unknown[]) => string;
+  ttl?: number | ((args: unknown[]) => number);
   level?: 1 | 2 | 3;
 }) {
   return function (
-    target: any,
+    target: object,
     propertyKey: string,
     descriptor: PropertyDescriptor
   ) {
     const originalMethod = descriptor.value;
 
-    descriptor.value = async function (...args: any[]) {
+    descriptor.value = async function (...args: unknown[]) {
       const cacheKey = config.key
         ? config.key(args)
         : `${target.constructor.name}.${propertyKey}.${JSON.stringify(args)}`;
@@ -525,7 +541,7 @@ export function cache(config: {
         ? config.ttl(args)
         : config.ttl || 300;
 
-      const cacheManager = (this as any).cacheManager || new CacheManager();
+      const cacheManager = (this as { cacheManager?: CacheManager }).cacheManager || new CacheManager();
 
       return cacheManager.get(cacheKey, () => originalMethod.apply(this, args), {
         ttl,

@@ -3,6 +3,34 @@ main = "src/index.ts"
 compatibility_date = "2024-01-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Worker configuration
 [vars]
+WORKER_NAME = "memory-worker"
+WORKER_VERSION = "1.0.0"
 ENVIRONMENT = "production"
 LOG_LEVEL = "info"
+
+# Memory tier configuration
+WORKING_MEMORY_MAX_SIZE = "100"
+WORKING_MEMORY_TTL = "300000"
+SHORT_TERM_MEMORY_MAX_SIZE = "1000"
+SHORT_TERM_MEMORY_TTL = "86400000"
+LONG_TERM_MEMORY_MAX_SIZE = "100000"
+LONG_TERM_COMPRESSION = "true"
+
+# Confucius patterns
+CONFUCIUS_DISTILLED_WORKSPACE = "true"
+CONFUCIUS_PERSISTENT_NOTES = "true"
+CONFUCIUS_EXECUTION_TRAJECTORY = "true"
+CONFUCIUS_CONTEXT_COMPRESSION = "true"
+CONFUCIUS_MAX_CONTEXT_TOKENS = "128000"
+
+# Spreader integration
+SPREADER_ENABLED = "true"
+SPREADER_VECTOR_DIMENSIONS = "1536"
+SPREADER_INDEXING_BATCH_SIZE = "100"
+
+# Semantic memory
+SEMANTIC_ENABLED = "true"
+SEMANTIC_SIMILARITY_THRESHOLD = "0.7"
+SEMANTIC_MAX_RESULTS = "10"

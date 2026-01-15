@@ -1,0 +1,18 @@
+{
+  "name": "inspiration-worker",
+  "version": "1.0.0",
+  "description": "Inspiration and Showcase Worker for SuperInstance.AI - Community showcase, discovery, and inspiration features",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler publish",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "wrangler": "^3.0.0"
+  }
+}

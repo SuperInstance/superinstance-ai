@@ -1,200 +1,150 @@
 # SuperInstance.AI API Gateway
 
-Single entry point for all SuperInstance.AI backend services.
+Production-ready API Gateway for the SuperInstance.AI platform, providing unified entry point, service discovery, load balancing, API versioning, and enterprise-grade features.
 
-## Overview
+## Features
 
-The API Gateway handles routing, authentication, rate limiting, CORS, logging, and metrics for all backend worker services.
+- **Unified Entry Point** - Single domain for all backend services
+- **Service Discovery** - Dynamic worker URL resolution with health checks
+- **Load Balancing** - Request distribution with priority queuing
+- **API Versioning** - Support for v1 and v2 APIs
+- **Circuit Breaker** - Automatic service isolation on failures
+- **Rate Limiting** - Per-user and per-endpoint throttling
+- **Caching** - HTTP caching with edge CDN support
+- **Authentication** - JWT-based auth with role-based access
+- **Monitoring** - Comprehensive metrics and logging
+- **Request Validation** - Size limits and content type checking
+
+## Quick Start
+
+```bash
+# Install dependencies
+npm install
+
+# Set up secrets
+./scripts/setup-secrets.sh development
+
+# Deploy to development
+npm run dev
+
+# Deploy to production
+./scripts/deploy.sh production
+```
+
+## Documentation
+
+- [API Gateway Guide](../../docs/infrastructure/API_GATEWAY_GUIDE.md) - Complete documentation
+- [Migration Guide](../../docs/infrastructure/GATEWAY_MIGRATION_GUIDE.md) - How to migrate services
 
 ## Architecture
 
 ```
-                    ┌─────────────────┐
-                    │  Client Request │
-                    └────────┬────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │   API Gateway   │
-                    │  (this worker)  │
-                    └────────┬────────┘
-                             │
-         ┌───────────────────┼───────────────────┐
-         │                   │                   │
-         ▼                   ▼                   ▼
-  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-  │   Session   │    │   Memory    │    │  Escalation │
-  │   Worker    │    │   Worker    │    │   Worker    │
-  └─────────────┘    └─────────────┘    └─────────────┘
+Client Request → API Gateway → [Auth] → [Rate Limit] → [Cache] → [Circuit Breaker] → Backend Service
 ```
 
-## Routes
+### Request Pipeline
 
-All requests are routed to appropriate worker services:
-
-| Route Pattern | Worker Service | Timeout |
-|---------------|---------------|---------|
-| `/api/session/*` | Session Worker | 30s |
-| `/api/memory/*` | Memory Worker | 30s |
-| `/api/route/*` | Escalation Worker | 15s |
-| `/api/training/*` | Training Collector | 60s |
-| `/api/godot/*` | Godot Integration | 30s |
-| `/api/assets/3d/*` | Asset 3D Worker | 120s |
-| `/api/assets/audio/*` | Asset Audio Worker | 120s |
-| `/api/assets/2d/*` | Asset 2D Worker | 120s |
-| `/api/bazaar/*` | Bazaar Worker | 30s |
-| `/api/gamification/*` | Gamification Worker | 20s |
-| `/api/godot-gen/*` | Godot Project Generator | 60s |
-| `/api/mcp/*` | MCP Server Worker | 30s |
-
-## Features
-
-### Authentication
-
-- JWT-based authentication (HS256)
-- Role-based access control (user, admin, service)
-- Service-to-service authentication via shared secrets
-- Public endpoints for health checks and metrics
-
-### Rate Limiting
-
-- Per-user rate limiting (100 req/min default)
-- Per-endpoint customization
-- Configurable time windows
-- KV-based distributed counting
-- Automatic rate limit headers
-
-### CORS
-
-- Configurable allowed origins
-- Preflight request handling
-- Credentials support
-- Per-endpoint CORS configuration
-
-### Logging
-
-- Request ID correlation
-- Structured JSON logging
-- Duration tracking
-- Error logging with stack traces
-
-### Metrics
-
-- Prometheus-compatible metrics
-- Request counters
-- Duration histograms
-- Error tracking
-- Worker health monitoring
-
-## Health Checks
-
-### `/health`
-Quick health check (gateway only).
-
-### `/health?full=true`
-Full health check of all worker services.
-
-### `/health/ready`
-Readiness check for orchestration.
-
-### `/health/live`
-Liveness check for Kubernetes.
-
-## Metrics
-
-### `/metrics`
-Prometheus-format metrics endpoint.
-
-Available metrics:
-- `http_requests_total` - Total HTTP requests
-- `http_request_duration_ms` - Request duration histogram
-- `http_requests_active` - Active request gauge
-- `rate_limit_hits_total` - Rate limit violations
-- `auth_failures_total` - Authentication failures
-- `worker_health` - Worker health status
-- `errors_total` - Error counter
-
-## Development
-
-### Installation
-
-```bash
-pnpm install
-```
-
-### Local Development
-
-```bash
-pnpm dev
-```
-
-### Deployment
-
-```bash
-# Staging
-pnpm deploy --env staging
-
-# Production
-pnpm deploy --env production
-```
-
-### Tail Logs
-
-```bash
-pnpm tail
-```
+1. Request Logging
+2. CORS Preflight
+3. Request Validation
+4. Authentication
+5. Rate Limiting
+6. Request Transformation
+7. Cache Check
+8. Route Matching
+9. Circuit Breaker
+10. Proxy to Service
+11. Response Transformation
+12. Compression
+13. CORS Headers
+14. Metrics Recording
+15. Response Logging
 
 ## Configuration
 
 ### Environment Variables
 
-Set in `wrangler.toml` or via secrets:
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `JWT_SECRET` | Yes | JWT signing secret (32+ chars) |
+| `CACHE_ADMIN_KEY` | No | Admin key for cache operations |
+| `WORKER_*_URL` | Yes | Backend worker URLs |
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `JWT_SECRET` | JWT signing secret | `your-secret-key` |
-| `DEFAULT_RATE_LIMIT` | Default rate limit | `100` |
-| `RATE_LIMIT_WINDOW` | Rate limit window (seconds) | `60` |
+### Route Configuration
 
-### Worker URLs
+Routes are defined in `src/router.ts`:
 
-Set via secrets (use `wrangler secret put <NAME>`):
-
-| Variable | Worker Service |
-|----------|---------------|
-| `WORKER_SESSION_URL` | Session Worker |
-| `WORKER_MEMORY_URL` | Memory Worker |
-| `WORKER_ESCALATION_URL` | Escalation Worker |
-| `WORKER_TRAINING_URL` | Training Collector |
-| `WORKER_GODOT_URL` | Godot Integration |
-| `WORKER_ASSET_3D_URL` | Asset 3D Worker |
-| `WORKER_ASSET_AUDIO_URL` | Asset Audio Worker |
-| `WORKER_ASSET_2D_URL` | Asset 2D Worker |
-| `WORKER_BAZAAR_URL` | Bazaar Worker |
-| `WORKER_GAMIFICATION_URL` | Gamification Worker |
-| `WORKER_GODOT_GEN_URL` | Godot Project Generator |
-| `WORKER_MCP_URL` | MCP Server Worker |
-
-### Setting Secrets
-
-```bash
-wrangler secret put JWT_SECRET
-wrangler secret put WORKER_SESSION_URL
+```typescript
+{
+  pattern: '/api/session',
+  workerUrl: 'WORKER_SESSION_URL',
+  timeout: 30000,
+  concurrency: 20,
+  priority: 'high',
+}
 ```
 
-## Usage Examples
+## API Endpoints
 
-### Authenticated Request
+### Health & Info
+
+- `GET /health` - Health check
+- `GET /ready` - Readiness check
+- `GET /live` - Liveness check
+- `GET /api/info` - Gateway information
+
+### Metrics
+
+- `GET /metrics` - Gateway metrics
+
+### Cache Management
+
+- `POST /admin/cache/purge` - Purge cache entries
+
+### API Routes
+
+- `GET /api/*` - v1 API (default)
+- `GET /api/v1/*` - v1 API
+- `GET /api/v2/*` - v2 API with enhanced features
+
+## Testing
 
 ```bash
-curl -X GET https://api.superinstance.ai/api/session/abc123 \
-  -H "Authorization: Bearer <your-jwt-token>"
+# Run tests
+npm test
+
+# Type check
+npm run typecheck
+
+# Lint
+npm run lint
 ```
+
+## Development
+
+```bash
+# Start development server
+npm run dev
+
+# Watch logs
+npm run tail
+
+# Deploy to development
+wrangler deploy
+
+# Deploy to staging
+wrangler deploy --env staging
+
+# Deploy to production
+wrangler deploy --env production
+```
+
+## Monitoring
 
 ### Health Check
 
 ```bash
-curl https://api.superinstance.ai/health
+curl https://api.superinstance.ai/health?full=true
 ```
 
 ### Metrics
@@ -203,109 +153,134 @@ curl https://api.superinstance.ai/health
 curl https://api.superinstance.ai/metrics
 ```
 
-### Rate Limit Response
+### Logs
 
-When rate limited, you'll receive:
+```bash
+# Live logs
+wrangler tail
 
-```json
-{
-  "error": "Rate Limit Exceeded",
-  "message": "Too many requests. Try again in 30 seconds.",
-  "retryAfter": 30
-}
+# Environment-specific
+wrangler tail --env production
 ```
 
-With headers:
+## Circuit Breaker
+
+The gateway implements a circuit breaker pattern for service resilience:
+
+- **CLOSED** - Normal operation
+- **OPEN** - Service isolated after failures
+- **HALF_OPEN** - Testing service recovery
+
+Configuration:
+- Threshold: 5 failures
+- Timeout: 60 seconds
+- Recovery: 3 successful requests
+
+## Rate Limiting
+
+Per-endpoint rate limits:
+
+- `/api/session`: 60 requests/minute
+- `/api/memory`: 200 requests/minute
+- `/api/training`: 30 requests/minute
+- Default: 100 requests/minute
+
+Response headers:
 ```
 X-RateLimit-Limit: 100
-X-RateLimit-Remaining: 0
-X-RateLimit-Reset: 1704067200
-Retry-After: 30
+X-RateLimit-Remaining: 95
+X-RateLimit-Reset: 1234567890
 ```
 
-## Testing
+## Caching
 
+### Cache Policies
+
+- **Health**: No cache
+- **Metrics**: 15 seconds
+- **API Default**: 5 minutes with stale-while-revalidate
+- **Static Assets**: 1 year immutable
+
+### Conditional Requests
+
+Supports ETag and Last-Modified for conditional requests.
+
+## Deployment
+
+### Prerequisites
+
+- Node.js 18+
+- Wrangler CLI
+- Cloudflare account
+
+### Setup
+
+1. Create KV namespaces:
 ```bash
-pnpm test
+wrangler kv:namespace create "RATE_LIMIT_KV"
+wrangler kv:namespace create "EDGE_CACHE_KV"
 ```
 
-## Monitoring
+2. Update `wrangler.toml` with namespace IDs
 
-### Cloudflare Analytics
-
-View request metrics in Cloudflare dashboard:
-- Request count
-- Error rate
-- Response time
-- Data transfer
-
-### Prometheus Metrics
-
-Scrape `/metrics` endpoint for Prometheus monitoring.
-
-### Logging
-
-Logs are available via:
+3. Set secrets:
 ```bash
-pnpm tail
+./scripts/setup-secrets.sh production
 ```
 
-## Architecture Decisions
+4. Deploy:
+```bash
+./scripts/deploy.sh production
+```
 
-1. **Single Entry Point** - Simplifies client configuration and enables centralized auth/rate limiting
-2. **JWT Authentication** - Stateless auth compatible with serverless architecture
-3. **KV Rate Limiting** - Distributed rate limiting across edge locations
-4. **Prometheus Metrics** - Industry-standard observability format
-5. **CORS by Default** - Web-first architecture with proper CORS handling
+## Scripts
 
-## Security
-
-- JWT tokens expire after 24 hours
-- Rate limiting prevents abuse
-- CORS restricts allowed origins
-- Service-to-service auth with shared secrets
-- Request logging for audit trails
-
-## Performance
-
-- Edge deployment via Cloudflare Workers
-- Sub-millisecond cold starts
-- Automatic caching via CDN
-- Timeout protection (15-120s per service)
-- Request/response compression
+- `npm run dev` - Start development server
+- `npm run deploy` - Deploy to production
+- `npm run tail` - View logs
+- `npm test` - Run tests
+- `./scripts/deploy.sh [env]` - Deploy to environment
+- `./scripts/setup-secrets.sh [env]` - Set up secrets
 
 ## Troubleshooting
 
-### 502 Bad Gateway
+### Common Issues
 
-Worker service is down or misconfigured. Check worker URLs and service health.
+**503 Service Unavailable**
+- Check service health: `/health?full=true`
+- Circuit breaker may be open (wait 60s)
+- Verify worker URLs are configured
 
-### 504 Gateway Timeout
+**429 Rate Limit Exceeded**
+- Check rate limit headers
+- Implement backoff in client
+- Request limit increase if needed
 
-Worker service took too long to respond. Check timeout configuration.
+**401 Unauthorized**
+- Verify JWT token is present
+- Check token hasn't expired
+- Ensure JWT_SECRET is configured
 
-### 429 Rate Limit
+**504 Gateway Timeout**
+- Check service health
+- Increase timeout for route
+- Check service logs
 
-Too many requests. Wait and retry, or increase rate limit for your account.
+### Debug Mode
 
-### 401 Unauthorized
+Add `X-Debug: true` header for debug information.
 
-Missing or invalid JWT token. Ensure Authorization header is present and valid.
+## Support
 
-## Contributing
-
-1. Create feature branch
-2. Make changes
-3. Test locally
-4. Deploy to staging
-5. Create PR
+- Documentation: https://docs.superinstance.ai
+- GitHub: https://github.com/SuperInstance/SuperInstance-ai
+- Status: https://status.superinstance.ai
 
 ## License
 
 MIT
 
-## Support
+---
 
-For issues or questions:
-- GitHub Issues: https://github.com/SuperInstance/superinstance-backend
-- Discord: https://discord.gg/superinstance
+**Version:** 2.0.0
+**Last Updated:** 2026-01-15

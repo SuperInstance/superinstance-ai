@@ -1,0 +1,202 @@
+{
+  "environment": "production",
+  "logLevel": "warn",
+
+  "worker": {
+    "name": "superinstance-worker",
+    "version": "1.0.0",
+    "environment": "production",
+    "logLevel": "warn",
+    "timeout": 30000
+  },
+
+  "ai": {
+    "providers": {
+      "anthropic": {
+        "enabled": true,
+        "baseUrl": "https://api.anthropic.com/v1",
+        "models": ["claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022"],
+        "timeout": 30000,
+        "maxRetries": 3
+      },
+      "openai": {
+        "enabled": true,
+        "baseUrl": "https://api.openai.com/v1",
+        "models": ["gpt-4o", "gpt-4o-mini"],
+        "timeout": 30000,
+        "maxRetries": 3
+      },
+      "zhipu": {
+        "enabled": true,
+        "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+        "models": ["glm-4-plus", "glm-4-flash"],
+        "timeout": 30000,
+        "maxRetries": 3
+      }
+    },
+    "routing": {
+      "defaultProvider": "zhipu",
+      "fallbackChain": ["openai", "anthropic"],
+      "cheapFirst": true,
+      "cacheTTL": 600
+    }
+  },
+
+  "databases": {
+    "session": {
+      "id": "${D1_SESSION_DB_ID}",
+      "name": "session-db",
+      "maxConnections": 50,
+      "timeout": 3000
+    },
+    "escalation": {
+      "id": "${D1_ESCALATION_DB_ID}",
+      "name": "escalation-db",
+      "maxConnections": 50,
+      "timeout": 3000
+    },
+    "memory": {
+      "id": "${D1_MEMORY_DB_ID}",
+      "name": "memory-db",
+      "maxConnections": 100,
+      "timeout": 3000
+    },
+    "training": {
+      "id": "${D1_TRAINING_DB_ID}",
+      "name": "training-db",
+      "maxConnections": 20,
+      "timeout": 5000
+    },
+    "scheduler": {
+      "id": "${D1_SCHEDULER_DB_ID}",
+      "name": "scheduler-db",
+      "maxConnections": 30,
+      "timeout": 3000
+    },
+    "gpu": {
+      "id": "${D1_GPU_DB_ID}",
+      "name": "gpu-db",
+      "maxConnections": 20,
+      "timeout": 3000
+    },
+    "batch": {
+      "id": "${D1_BATCH_DB_ID}",
+      "name": "batch-db",
+      "maxConnections": 30,
+      "timeout": 3000
+    }
+  },
+
+  "kvNamespaces": {
+    "sessionCache": {
+      "id": "${KV_SESSION_CACHE_ID}",
+      "name": "session-cache",
+      "ttl": 7200
+    },
+    "thresholds": {
+      "id": "${KV_THRESHOLDS_CACHE_ID}",
+      "name": "thresholds-cache",
+      "ttl": 7200
+    },
+    "gpu": {
+      "id": "${KV_GPU_CACHE_ID}",
+      "name": "gpu-cache",
+      "ttl": 3600
+    },
+    "batchQueue": {
+      "id": "${KV_BATCH_QUEUE_ID}",
+      "name": "batch-queue",
+      "ttl": 172800
+    }
+  },
+
+  "r2Buckets": {
+    "assets": {
+      "bucketId": "${R2_ASSETS_BUCKET_ID}",
+      "bucketName": "superinstance-assets",
+      "maxFileSize": 104857600,
+      "allowedMimeTypes": ["image/*", "audio/*", "video/*", "model/*"]
+    },
+    "models": {
+      "bucketId": "${R2_MODELS_BUCKET_ID}",
+      "bucketName": "superinstance-models",
+      "maxFileSize": 524288000
+    },
+    "exports": {
+      "bucketId": "${R2_EXPORTS_BUCKET_ID}",
+      "bucketName": "superinstance-exports",
+      "maxFileSize": 209715200
+    }
+  },
+
+  "vectorizeIndexes": {
+    "memory": {
+      "indexId": "${VECTORIZE_MEMORY_INDEX_ID}",
+      "dimensions": 1536,
+      "metric": "cosine"
+    }
+  },
+
+  "security": {
+    "cors": {
+      "enabled": true,
+      "allowedOrigins": [
+        "https://superinstance.ai",
+        "https://www.superinstance.ai",
+        "https://app.superinstance.ai"
+      ],
+      "allowedMethods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+      "allowedHeaders": ["Content-Type", "Authorization"],
+      "credentials": true,
+      "maxAge": 86400
+    },
+    "securityHeaders": {
+      "enabled": true,
+      "cspEnabled": true,
+      "cspDirectives": {
+        "default-src": "'self'",
+        "script-src": "'self' 'unsafe-inline' 'unsafe-eval'",
+        "style-src": "'self' 'unsafe-inline' https:",
+        "img-src": "'self' data: https:",
+        "connect-src": "'self' wss: ws: https: http:",
+        "frame-ancestors": "'self'",
+        "sandbox": "allow-forms allow-scripts allow-same-origin"
+      },
+      "hstsEnabled": true,
+      "hstsMaxAge": 31536000,
+      "frameProtection": "deny",
+      "xssProtection": true,
+      "permissionsPolicy": true
+    },
+    "rateLimit": {
+      "enabled": true,
+      "requestsPerSecond": 10,
+      "burstSize": 20,
+      "windowMs": 60000
+    },
+    "session": {
+      "timeoutMs": 3600000,
+      "secret": "${SESSION_SECRET}",
+      "cookieName": "si_session",
+      "cookieSecure": true,
+      "cookieSameSite": "strict"
+    }
+  },
+
+  "monitoring": {
+    "enabled": true,
+    "metricsEnabled": true,
+    "tracingEnabled": true,
+    "profilingEnabled": false,
+    "sampleRate": 0.1
+  },
+
+  "features": {
+    "experimentalFeatures": false,
+    "smartBatching": true,
+    "gpuOrchestration": true,
+    "selfModification": true,
+    "multiAgentOrchestration": true,
+    "communityMarketplace": true
+  }
+}

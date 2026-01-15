@@ -136,7 +136,9 @@
       "Bash(openssl:*)",
       "Bash(npx:*)",
       "Bash(xargs:*)",
-      "Bash(/tmp/scripts/ops/health/final-verification.sh:*)"
+      "Bash(/tmp/scripts/ops/health/final-verification.sh:*)",
+      "Bash(npm run scripts:performance:validate:*)",
+      "Bash(git pull:*)"
     ]
   }
 }

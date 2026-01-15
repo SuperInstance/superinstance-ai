@@ -48,6 +48,8 @@
     "release:create": "npx tsx scripts/production/release-manager.ts deploy",
     "release:history": "npx tsx scripts/production/release-manager.ts history",
     "test:smoke": "vitest run --config tests/smoke/vitest.config.ts",
+    "config:validate": "tsx scripts/config/validate-config.ts",
+    "config:check-env": "tsx scripts/config/check-env.ts",
     "test:ci": "tsx scripts/test-all.ts --coverage"
   },
   "devDependencies": {

@@ -1,6 +1,29 @@
 name = "slm-swarm-worker"
 main = "src/index.ts"
 compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Worker configuration
+[vars]
+WORKER_NAME = "slm-swarm-worker"
+WORKER_VERSION = "1.0.0"
+ENVIRONMENT = "production"
+LOG_LEVEL = "info"
+
+# Swarm configuration
+MAX_PARALLEL_AGENTS = "10"
+DEFAULT_TIMEOUT_MS = "30000"
+HEALTH_CHECK_INTERVAL = "600000"
+
+# Consensus configuration
+CONSENSUS_ALGORITHM = "weighted"
+CONSENSUS_MIN_AGREEMENT = "0.6"
+CONSENSUS_TIMEOUT = "5000"
+
+# Ollama configuration
+OLLAMA_ENDPOINT = "http://localhost:11434/api/generate"
+OLLAMA_TIMEOUT = "30000"
+OLLAMA_MAX_RETRIES = "3"
 
 # Bindings
 [[d1_databases]]
@@ -11,15 +34,6 @@ database_id = "local" # Replace with actual database_id after creation
 [[kv_namespaces]]
 binding = "SWARM_CACHE"
 id = "local" # Replace with actual namespace_id after creation
-
-[vars]
-ENVIRONMENT = "development"
-LOG_LEVEL = "info"
-DEFAULT_TIMEOUT_MS = "30000"
-MAX_PARALLEL_AGENTS = "10"
-
-# Default Ollama endpoint (for local development)
-OLLAMA_ENDPOINT = "http://localhost:11434/api/generate"
 
 # Triggers for scheduled tasks
 [triggers]

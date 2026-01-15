@@ -9,3 +9,37 @@ ENVIRONMENT = "production"
 LOG_LEVEL = "info"
 LEARNING_ENABLED = "true"
 THRESHOLDS_CACHE_TTL = "3600"
+
+# Worker-specific configuration
+WORKER_NAME = "escalation-worker"
+WORKER_VERSION = "1.0.0"
+
+# Escalation tier configuration
+ESCALATION_BOT_ENABLED = "true"
+ESCALATION_BOT_MAX_LATENCY = "10"
+ESCALATION_BRAIN_ENABLED = "true"
+ESCALATION_BRAIN_MAX_LATENCY = "2000"
+ESCALATION_BRAIN_MIN_CONFIDENCE = "0.7"
+ESCALATION_HUMAN_ENABLED = "true"
+ESCALATION_HUMAN_MAX_LATENCY = "5000"
+ESCALATION_HUMAN_MIN_CONFIDENCE = "0.3"
+
+# Learning configuration
+LEARNING_CACHE_TTL = "3600"
+LEARNING_MIN_SAMPLES = "10"
+
+# Thresholds configuration
+THRESHOLD_CONFIDENCE_LOW = "0.3"
+THRESHOLD_CONFIDENCE_MEDIUM = "0.7"
+THRESHOLD_COMPLEXITY_LOW = "3"
+THRESHOLD_COMPLEXITY_MEDIUM = "7"
+
+# Bindings (to be configured during deployment)
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "escalation-db"
+# database_id = "your-database-id"
+
+# [[kv_namespaces]]
+# binding = "THRESHOLDS_CACHE"
+# id = "your-kv-id"

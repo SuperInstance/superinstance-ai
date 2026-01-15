@@ -1,7 +1,45 @@
 name = "superinstance-asset-generation"
 main = "dist/index.js"
 compatibility_date = "2024-01-01"
-node_compat = true
+compatibility_flags = ["nodejs_compat"]
+
+# Worker configuration
+[vars]
+WORKER_NAME = "superinstance-asset-generation"
+WORKER_VERSION = "1.0.0"
+ENVIRONMENT = "production"
+LOG_LEVEL = "info"
+
+# Job management
+MAX_JOBS_PER_USER = "10"
+DEFAULT_TIMEOUT = "300000"
+MAX_QUEUE_SIZE = "1000"
+RETRY_ATTEMPTS = "3"
+
+# Caching
+CACHE_TTL = "86400000"
+CACHE_MAX_SIZE = "10000"
+CACHE_ENABLED = "true"
+
+# Rate limiting
+RATE_LIMIT_REQUESTS_PER_MINUTE = "60"
+RATE_LIMIT_BURST_SIZE = "10"
+RATE_LIMIT_WINDOW_MS = "60000"
+
+# Storage
+R2_BUCKET_NAME = "superinstance-generated-assets"
+MAX_FILE_SIZE = "104857600"
+
+# Provider timeouts
+ROSEBUD_TIMEOUT = "120000"
+LEONARDO_TIMEOUT = "120000"
+MIDJOURNEY_TIMEOUT = "180000"
+HUNYUAN_TIMEOUT = "300000"
+TRIPO_TIMEOUT = "300000"
+MESHY_TIMEOUT = "240000"
+ELEVENLABS_TIMEOUT = "60000"
+COQUI_TIMEOUT = "60000"
+NVIDIA_TIMEOUT = "90000"
 
 [env.staging]
 name = "superinstance-asset-generation-staging"
@@ -40,14 +78,6 @@ database_id = "your_d1_database_id"
 [[r2_buckets]]
 binding = "ASSETS"
 bucket_name = "superinstance-generated-assets"
-
-# Environment variables
-[vars]
-ENVIRONMENT = "development"
-MAX_JOBS_PER_USER = "10"
-DEFAULT_TIMEOUT = "300000"
-CACHE_TTL = "86400000"
-R2_BUCKET_NAME = "superinstance-generated-assets"
 
 # Secrets (use wrangler secret put to set)
 # ROSEBUD_API_KEY

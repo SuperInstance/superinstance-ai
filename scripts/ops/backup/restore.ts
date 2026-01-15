@@ -19,11 +19,11 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
-import { execSync } from 'child_process';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 import { cwd } from 'process';
 import * as readline from 'readline';
+import { SecureFileOperations } from '../../../packages/security/src/file-security';
 
 // Configuration
 const CONFIG = {
@@ -39,13 +39,29 @@ const rl = readline.createInterface({
 });
 
 /**
- * Execute shell command
+ * Execute shell command (SECURE VERSION - only for whitelisted commands)
  */
-function exec(command: string, cwd?: string): string {
+function exec(command: string, args: string[], cwd?: string): string {
+  // Whitelist of allowed commands
+  const ALLOWED_COMMANDS = ['docker'];
+
+  if (!ALLOWED_COMMANDS.includes(command)) {
+    throw new Error(`Command not allowed: ${command}`);
+  }
+
+  // Validate all arguments
+  const { execSync } = require('child_process');
+  const { InputValidator } = require('../../../packages/security/src/input-validator');
+
+  const validation = InputValidator.validateCommandArgs(args);
+  if (!validation.valid) {
+    throw new Error(`Invalid command arguments: ${validation.errors.join(', ')}`);
+  }
+
   try {
-    return execSync(command, { cwd, encoding: 'utf-8' });
+    return execSync(`${command} ${validation.sanitizedArgs!.join(' ')}`, { cwd, encoding: 'utf-8' });
   } catch (error) {
-    console.error(`Command failed: ${command}`);
+    console.error(`Command failed: ${command} ${args.join(' ')}`);
     throw error;
   }
 }
@@ -62,13 +78,47 @@ function prompt(question: string): Promise<boolean> {
 }
 
 /**
- * Find available backups
+ * Find available backups (SECURE VERSION - uses filesystem operations instead of shell commands)
  */
 function findBackups(): string[] {
-  const backupPath = join(CONFIG.backupDir, CONFIG.environment);
-  const command = `ls -1 ${backupPath} | grep -E 'postgres-backup-.*.sql.gz$' | sed 's/postgres-backup-//' | sed 's/.sql.gz//'`;
-  const output = exec(command);
-  return output.trim().split('\n').filter(Boolean);
+  try {
+    const backupPath = join(CONFIG.backupDir, CONFIG.environment);
+
+    // Validate path to prevent directory traversal
+    const validation = SecureFileOperations.validatePath(backupPath, CONFIG.backupDir);
+    if (!validation.valid) {
+      throw new Error(validation.error);
+    }
+
+    // Check if directory exists
+    if (!existsSync(validation.sanitizedPath!)) {
+      console.warn(`Backup directory not found: ${validation.sanitizedPath}`);
+      return [];
+    }
+
+    // Read directory contents securely
+    const files = readdirSync(validation.sanitizedPath!);
+
+    // Filter for backup files using regex (not shell commands)
+    const backupRegex = /^postgres-backup-(.+)\.sql\.gz$/;
+    const backups: string[] = [];
+
+    for (const file of files) {
+      const match = file.match(backupRegex);
+      if (match) {
+        // Validate the timestamp format
+        const timestamp = match[1];
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}$/.test(timestamp)) {
+          backups.push(timestamp);
+        }
+      }
+    }
+
+    return backups.sort().reverse(); // Most recent first
+  } catch (error) {
+    console.error(`Failed to find backups: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    return [];
+  }
 }
 
 /**
@@ -91,8 +141,13 @@ function readManifest(timestamp: string): any {
 function stopServices(): void {
   console.log('🛑 Stopping services...');
 
-  const command = `docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} down`;
-  exec(command);
+  exec('docker', [
+    'compose',
+    '-f', 'docker-compose.yml',
+    '-f', 'docker-compose.prod.yml',
+    `--env-file`, `.env.${CONFIG.environment}`,
+    'down'
+  ]);
 
   console.log('   ✅ Services stopped');
 }
@@ -103,8 +158,13 @@ function stopServices(): void {
 function startServices(): void {
   console.log('🚀 Starting services...');
 
-  const command = `docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} up -d`;
-  exec(command);
+  exec('docker', [
+    'compose',
+    '-f', 'docker-compose.yml',
+    '-f', 'docker-compose.prod.yml',
+    `--env-file`, `.env.${CONFIG.environment}`,
+    'up', '-d'
+  ]);
 
   console.log('   ✅ Services started');
 }
@@ -118,22 +178,35 @@ function restorePostgres(timestamp: string): void {
   const filename = `postgres-backup-${timestamp}.sql.gz`;
   const backupPath = join(CONFIG.backupDir, CONFIG.environment, filename);
 
-  if (!existsSync(backupPath)) {
+  // Validate backup path
+  const validation = SecureFileOperations.validatePath(backupPath, CONFIG.backupDir);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  if (!existsSync(validation.sanitizedPath!)) {
     throw new Error(`PostgreSQL backup not found: ${filename}`);
   }
 
   // Start PostgreSQL container
   console.log('   Starting PostgreSQL container...');
-  exec(`docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} up -d postgres`);
+  exec('docker', [
+    'compose',
+    '-f', 'docker-compose.yml',
+    '-f', 'docker-compose.prod.yml',
+    `--env-file`, `.env.${CONFIG.environment}`,
+    'up', '-d', 'postgres'
+  ]);
 
   // Wait for PostgreSQL to be ready
   console.log('   Waiting for PostgreSQL to be ready...');
-  exec('sleep 10');
+  exec('sleep', ['10']);
 
-  // Restore database
+  // Restore database using secure file operations
   console.log('   Restoring database from backup...');
-  const command = `gunzip < ${backupPath} | docker exec -i si-postgres psql -U postgres -d superinstance`;
-  exec(command);
+  const { execSync } = require('child_process');
+  const gunzip = execSync(`gunzip < "${validation.sanitizedPath}"`, { encoding: 'utf-8' });
+  execSync('docker exec -i si-postgres psql -U postgres -d superinstance', { input: gunzip });
 
   console.log('   ✅ PostgreSQL restored');
 }
@@ -147,30 +220,57 @@ function restoreRedis(timestamp: string): void {
   const filename = `redis-backup-${timestamp}.rdb`;
   const backupPath = join(CONFIG.backupDir, CONFIG.environment, filename);
 
-  if (!existsSync(backupPath)) {
+  // Validate backup path
+  const validation = SecureFileOperations.validatePath(backupPath, CONFIG.backupDir);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  if (!existsSync(validation.sanitizedPath!)) {
     throw new Error(`Redis backup not found: ${filename}`);
   }
 
   // Start Redis container
   console.log('   Starting Redis container...');
-  exec(`docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} up -d redis`);
+  exec('docker', [
+    'compose',
+    '-f', 'docker-compose.yml',
+    '-f', 'docker-compose.prod.yml',
+    `--env-file`, `.env.${CONFIG.environment}`,
+    'up', '-d', 'redis'
+  ]);
 
   // Wait for Redis to be ready
   console.log('   Waiting for Redis to be ready...');
-  exec('sleep 5');
+  exec('sleep', ['5']);
 
   // Stop Redis to copy the RDB file
   console.log('   Stopping Redis to copy backup...');
-  exec(`docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} stop redis`);
+  exec('docker', [
+    'compose',
+    '-f', 'docker-compose.yml',
+    '-f', 'docker-compose.prod.yml',
+    `--env-file`, `.env.${CONFIG.environment}`,
+    'stop', 'redis'
+  ]);
 
-  // Copy backup file
+  // Copy backup file (validated path)
   console.log('   Copying backup file...');
-  const copyCommand = `docker cp ${backupPath} si-redis:/data/dump.rdb`;
-  exec(copyCommand);
+  exec('docker', [
+    'cp',
+    validation.sanitizedPath!,
+    'si-redis:/data/dump.rdb'
+  ]);
 
   // Start Redis
   console.log('   Starting Redis...');
-  exec(`docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.${CONFIG.environment} start redis`);
+  exec('docker', [
+    'compose',
+    '-f', 'docker-compose.yml',
+    '-f', 'docker-compose.prod.yml',
+    `--env-file`, `.env.${CONFIG.environment}`,
+    'start', 'redis'
+  ]);
 
   console.log('   ✅ Redis restored');
 }
@@ -188,14 +288,27 @@ function restoreCloudflareD1(timestamp: string): void {
     const filename = `d1-${db}-${timestamp}.sql`;
     const backupPath = join(CONFIG.backupDir, CONFIG.environment, filename);
 
-    if (!existsSync(backupPath)) {
+    // Validate backup path
+    const validation = SecureFileOperations.validatePath(backupPath, CONFIG.backupDir);
+    if (!validation.valid) {
+      console.error(`   ⚠️  Invalid backup path: ${validation.error}`);
+      return;
+    }
+
+    if (!existsSync(validation.sanitizedPath!)) {
       console.error(`   ⚠️  D1 backup not found: ${filename}`);
       return;
     }
 
     try {
-      const command = `npx wrangler d1 execute ${db} --file=${backupPath} --config wrangler.${CONFIG.environment}.toml`;
-      exec(command);
+      exec('npx', [
+        'wrangler',
+        'd1',
+        'execute',
+        db,
+        `--file=${validation.sanitizedPath}`,
+        `--config=wrangler.${CONFIG.environment}.toml`
+      ]);
       console.log(`   ✅ Restored D1 database: ${db}`);
     } catch (error) {
       console.error(`   ❌ Failed to restore D1 database: ${db}`);

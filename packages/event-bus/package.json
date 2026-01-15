@@ -1,0 +1,39 @@
+{
+  "name": "@superinstance/event-bus",
+  "version": "1.0.0",
+  "description": "Event-driven architecture using Cloudflare Durable Objects for real-time async communication",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage",
+    "lint": "eslint src --ext .ts",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [
+    "event-bus",
+    "durable-objects",
+    "cloudflare",
+    "events",
+    "pub-sub",
+    "async",
+    "real-time"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "dependencies": {
+    "@cloudflare/workers-types": "^4.20241127.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.3",
+    "vitest": "^1.1.0",
+    "@vitest/ui": "^1.1.0"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ]
+}

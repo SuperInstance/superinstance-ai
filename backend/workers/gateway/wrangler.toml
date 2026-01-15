@@ -7,3 +7,60 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 ENVIRONMENT = "production"
 LOG_LEVEL = "info"
+GATEWAY_VERSION = "2.0.0"
+
+# KV Namespaces - Rate Limiting
+[[kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "your_kv_namespace_id_here"
+preview_id = "your_preview_kv_namespace_id_here"
+
+# KV Namespaces - Edge Cache
+[[kv_namespaces]]
+binding = "EDGE_CACHE_KV"
+id = "your_edge_cache_kv_id_here"
+preview_id = "your_edge_cache_preview_id_here"
+
+# Durable Objects - Session Store
+[[durable_objects.bindings]]
+name = "SESSION_STORE"
+class_name = "SessionStore"
+
+# Worker Environment Variables (Secrets - use wrangler secret)
+# JWT_SECRET, CACHE_ADMIN_KEY, CACHE_PURGE_KEY
+# Cloudflare API Token and Zone ID for cache purging
+# Service URLs for backend workers
+
+# Production environment
+[env.production]
+name = "superinstance-gateway-prod"
+vars = { ENVIRONMENT = "production", LOG_LEVEL = "warn" }
+
+# Staging environment
+[env.staging]
+name = "superinstance-gateway-staging"
+vars = { ENVIRONMENT = "staging", LOG_LEVEL = "info" }
+
+# Development environment
+[env.development]
+name = "superinstance-gateway-dev"
+vars = { ENVIRONMENT = "development", LOG_LEVEL = "debug" }
+
+# Routes - Production
+[env.production.routes]
+pattern = "api.superinstance.ai/*"
+zone_name = "superinstance.ai"
+
+# Routes - Staging
+[env.staging.routes]
+pattern = "api-staging.superinstance.ai/*"
+zone_name = "superinstance.ai"
+
+# Routes - Development
+[env.development.routes]
+pattern = "api-dev.superinstance.ai/*"
+zone_name = "superinstance.ai"
+
+# Limits
+[limits]
+cpu_ms = 10000

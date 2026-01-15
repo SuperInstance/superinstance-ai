@@ -1,15 +1,16 @@
 /**
- * Escalation Worker - Simplified Version
+ * Escalation Worker - Configuration Management Version
  *
  * Cloudflare Worker for intelligent decision routing and escalation.
- * Basic health check endpoint for production deployment.
+ * Uses centralized configuration management system.
  */
 
 import { Router } from 'itty-router';
 import SecurityUtils from '@superinstance/security';
+import { getWorkerEnvConfig, type EscalationWorkerConfig } from './config';
 
-// Initialize security configuration
-SecurityUtils.initialize(process.env);
+// Worker configuration (will be initialized in fetch handler)
+let workerConfig: EscalationWorkerConfig | null = null;
 
 // Create router
 const router = Router();
@@ -101,10 +102,46 @@ router.all('*', () => {
   });
 });
 
+// Initialize configuration from Worker environment
+function initializeConfig(env: Record<string, string>): EscalationWorkerConfig {
+  if (!workerConfig) {
+    workerConfig = getWorkerEnvConfig(env);
+
+    // Initialize security with config
+    SecurityUtils.initialize({
+      SESSION_SECRET: workerConfig.security.session.secret,
+      ENCRYPTION_KEY: env.ENCRYPTION_KEY || '',
+      ALLOWED_ORIGINS: workerConfig.security.cors.allowedOrigins.join(','),
+      ENABLE_RATE_LIMITING: workerConfig.security.rateLimit.enabled.toString(),
+      RATE_LIMIT_API_REQUESTS_PER_SECOND: workerConfig.security.rateLimit.requestsPerSecond.toString(),
+    });
+  }
+  return workerConfig;
+}
+
 export default {
   async fetch(request: Request, env: any, ctx: ExecutionContext) {
     try {
-      return await router.handle(request);
+      // Initialize configuration on first request
+      const config = initializeConfig(env);
+
+      // Get origin for CORS
+      const origin = request.headers.get('origin') || 'https://superinstance.ai';
+
+      return await router.handle(request).then(response => {
+        // Add security headers to all responses
+        const headers = new Headers(response.headers);
+        if (config.security.securityHeaders.enabled) {
+          Object.entries(SecurityUtils.createSecurityHeaders()).forEach(([key, value]) => {
+            headers.set(key, value);
+          });
+        }
+        return new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers,
+        });
+      });
     } catch (error) {
       console.error('Escalation Worker Error:', error);
       return new Response(JSON.stringify({
@@ -115,7 +152,7 @@ export default {
         status: 500,
         headers: {
           'Content-Type': 'application/json',
-          ...SecurityUtils.createCorsHeaders(origin),
+          ...SecurityUtils.createCorsHeaders(request.headers.get('origin') || 'https://superinstance.ai'),
         },
       });
     }

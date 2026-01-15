@@ -1,0 +1,43 @@
+name = "agent-learning-coordinator"
+main = "dist/index.js"
+compatibility_date = "2024-01-01"
+
+[vars]
+ENVIRONMENT = "production"
+
+[[kv_namespaces]]
+binding = "LEARNING_DATA"
+id = "learning_data_kv_id"
+preview_id = "learning_data_preview_kv_id"
+
+[[kv_namespaces]]
+binding = "PATTERNS"
+id = "patterns_kv_id"
+preview_id = "patterns_preview_kv_id"
+
+[[kv_namespaces]]
+binding = "USER_PROFILES"
+id = "user_profiles_kv_id"
+preview_id = "user_profiles_preview_kv_id"
+
+[[kv_namespaces]]
+binding = "COMMUNITY_KNOWLEDGE"
+id = "community_knowledge_kv_id"
+preview_id = "community_knowledge_preview_kv_id"
+
+[[kv_namespaces]]
+binding = "METRICS"
+id = "metrics_kv_id"
+preview_id = "metrics_preview_kv_id"
+
+[[d1_databases]]
+binding = "D1"
+database_name = "agent_learning_db"
+database_id = "agent_learning_db_id"
+
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "learning_patterns_index"
+
+[route]
+pattern = "learning.cognitivemill.ai"

@@ -1,7 +1,27 @@
+// ============================================================================
+// SuperInstance.AI - Enhanced UI/UX Component Library
+// ============================================================================
+// Family-friendly, accessible components for game creation experiences
+// ============================================================================
+
 // Core UI Components with Accessibility Excellence
-export { default as Button } from './components/ui/button';
-export { default as Card } from './components/ui/card';
-export { default as Input } from './components/ui/input';
+export { Button } from './components/ui/button';
+export {
+  Card,
+  InteractiveCard,
+  StatsCard,
+  FeatureCard,
+  type CardProps,
+} from './components/ui/card';
+export {
+  Input,
+  TextArea,
+  SearchInput,
+  type InputProps,
+  type TextAreaProps,
+} from './components/ui/input';
+
+// Legacy exports (compatibility)
 export { default as Label } from './components/ui/label';
 export { default as Select } from './components/ui/select';
 export { default as Checkbox } from './components/ui/checkbox';
@@ -15,6 +35,98 @@ export { default as Badge } from './components/ui/badge';
 export { default as Avatar } from './components/ui/avatar';
 export { default as Separator } from './components/ui/separator';
 export { default as ScrollArea } from './components/ui/scroll-area';
+
+// Design Tokens
+export {
+  lightColors,
+  darkColors,
+  lightTheme,
+  darkTheme,
+  highContrastTheme,
+  typography,
+  spacing,
+  borderRadius,
+  shadows,
+  animation,
+  zIndex,
+  breakpoints,
+  generateCSSVariables,
+  generateColorBlindPalette,
+  type ColorTokens,
+  type Theme,
+} from './tokens';
+
+// Animation Library
+export {
+  animations,
+  keyframes,
+  easings,
+  spring,
+  stagger,
+  createAnimation,
+  prefersReducedMotion,
+  getAnimationDuration,
+  createMotionStyle,
+  useAnimation,
+  useSpring,
+  useStagger,
+  type SpringConfig,
+  type AnimationTokens,
+} from './animations';
+
+// Particle Effects & Juice
+export {
+  ParticleSystem,
+  ConfettiExplosion,
+  SuccessCelebration,
+  AchievementUnlock,
+  MagicSparkles,
+  FireworkDisplay,
+  useParticles,
+  type Particle,
+  type ParticleSystemProps,
+} from './components/juice/particles';
+
+// Collaboration Components
+export {
+  CollaborationWorkspace,
+  SharedCursor,
+  ActivityFeed,
+  type User,
+  type UserRole,
+  type AssistanceLevel,
+  type Hint,
+  type CollaborationWorkspaceProps,
+} from './components/collaboration/parent-child-workspace';
+
+// Visual Feedback Components
+export {
+  DiffViewer,
+  Progress as ProgressBar,
+  CircularProgress,
+  Skeleton,
+  Toast,
+  useToast,
+  type DiffChange,
+  type DiffViewerProps,
+  type ProgressProps,
+  type CircularProgressProps,
+  type SkeletonProps,
+  type ToastProps,
+} from './components/visual/diff-viewer';
+
+// Gamification Components
+export {
+  AchievementBadge,
+  AchievementGrid,
+  UserLevelCard,
+  Leaderboard,
+  DailyChallenges,
+  type Achievement,
+  type UserProfile,
+  type LeaderboardEntry,
+  type DailyChallenge,
+} from './components/gamification/achievements';
 
 // Accessibility-specific components
 export { default as AriaLiveRegion } from './components/aria/aria-live-region';

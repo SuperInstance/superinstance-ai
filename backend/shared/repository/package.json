@@ -1,0 +1,66 @@
+{
+  "name": "@superinstance/repository",
+  "version": "1.0.0",
+  "description": "Repository Pattern implementation for Cloudflare Workers with D1, Vectorize, and KV support",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts"
+    },
+    "./types": {
+      "import": "./src/types.ts",
+      "types": "./src/types.ts"
+    },
+    "./base": {
+      "import": "./src/base/index.ts",
+      "types": "./src/base/index.ts"
+    }
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "keywords": [
+    "repository",
+    "pattern",
+    "cloudflare",
+    "workers",
+    "d1",
+    "vectorize",
+    "kv",
+    "database",
+    "orm",
+    "typescript"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/SuperInstance-ai",
+    "directory": "backend/shared/repository"
+  },
+  "bugs": {
+    "url": "https://github.com/SuperInstance/SuperInstance-ai/issues"
+  },
+  "homepage": "https://github.com/SuperInstance/SuperInstance-ai#readme",
+  "peerDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.3.3"
+  },
+  "scripts": {
+    "test": "bun test",
+    "test:watch": "bun test --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

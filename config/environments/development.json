@@ -1,0 +1,201 @@
+{
+  "environment": "development",
+  "logLevel": "debug",
+
+  "worker": {
+    "name": "superinstance-worker",
+    "version": "1.0.0",
+    "environment": "development",
+    "logLevel": "debug",
+    "port": 8787,
+    "timeout": 60000
+  },
+
+  "ai": {
+    "providers": {
+      "anthropic": {
+        "enabled": true,
+        "baseUrl": "https://api.anthropic.com/v1",
+        "models": ["claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022"],
+        "timeout": 30000,
+        "maxRetries": 3
+      },
+      "openai": {
+        "enabled": true,
+        "baseUrl": "https://api.openai.com/v1",
+        "models": ["gpt-4o", "gpt-4o-mini"],
+        "timeout": 30000,
+        "maxRetries": 3
+      },
+      "zhipu": {
+        "enabled": true,
+        "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+        "models": ["glm-4-plus", "glm-4-flash"],
+        "timeout": 30000,
+        "maxRetries": 3
+      },
+      "ollama": {
+        "enabled": true,
+        "baseUrl": "http://localhost:11434",
+        "models": ["llama3.1:8b", "nemotron-mini:4b"],
+        "timeout": 60000,
+        "maxRetries": 1
+      }
+    },
+    "routing": {
+      "defaultProvider": "ollama",
+      "fallbackChain": ["zhipu", "openai", "anthropic"],
+      "cheapFirst": true,
+      "cacheTTL": 300
+    }
+  },
+
+  "databases": {
+    "session": {
+      "id": "${D1_SESSION_DB_ID}",
+      "name": "session-db",
+      "maxConnections": 5,
+      "timeout": 5000
+    },
+    "escalation": {
+      "id": "${D1_ESCALATION_DB_ID}",
+      "name": "escalation-db",
+      "maxConnections": 5,
+      "timeout": 5000
+    },
+    "memory": {
+      "id": "${D1_MEMORY_DB_ID}",
+      "name": "memory-db",
+      "maxConnections": 10,
+      "timeout": 5000
+    },
+    "training": {
+      "id": "${D1_TRAINING_DB_ID}",
+      "name": "training-db",
+      "maxConnections": 5,
+      "timeout": 5000
+    },
+    "scheduler": {
+      "id": "${D1_SCHEDULER_DB_ID}",
+      "name": "scheduler-db",
+      "maxConnections": 5,
+      "timeout": 5000
+    },
+    "gpu": {
+      "id": "${D1_GPU_DB_ID}",
+      "name": "gpu-db",
+      "maxConnections": 5,
+      "timeout": 5000
+    },
+    "batch": {
+      "id": "${D1_BATCH_DB_ID}",
+      "name": "batch-db",
+      "maxConnections": 5,
+      "timeout": 5000
+    }
+  },
+
+  "kvNamespaces": {
+    "sessionCache": {
+      "id": "${KV_SESSION_CACHE_ID}",
+      "name": "session-cache",
+      "ttl": 3600
+    },
+    "thresholds": {
+      "id": "${KV_THRESHOLDS_CACHE_ID}",
+      "name": "thresholds-cache",
+      "ttl": 3600
+    },
+    "gpu": {
+      "id": "${KV_GPU_CACHE_ID}",
+      "name": "gpu-cache",
+      "ttl": 1800
+    },
+    "batchQueue": {
+      "id": "${KV_BATCH_QUEUE_ID}",
+      "name": "batch-queue",
+      "ttl": 86400
+    }
+  },
+
+  "r2Buckets": {
+    "assets": {
+      "bucketId": "${R2_ASSETS_BUCKET_ID}",
+      "bucketName": "superinstance-assets",
+      "maxFileSize": 104857600,
+      "allowedMimeTypes": ["image/*", "audio/*", "video/*", "model/*"]
+    },
+    "models": {
+      "bucketId": "${R2_MODELS_BUCKET_ID}",
+      "bucketName": "superinstance-models",
+      "maxFileSize": 524288000
+    },
+    "exports": {
+      "bucketId": "${R2_EXPORTS_BUCKET_ID}",
+      "bucketName": "superinstance-exports",
+      "maxFileSize": 209715200
+    }
+  },
+
+  "vectorizeIndexes": {
+    "memory": {
+      "indexId": "${VECTORIZE_MEMORY_INDEX_ID}",
+      "dimensions": 1536,
+      "metric": "cosine"
+    }
+  },
+
+  "security": {
+    "cors": {
+      "enabled": true,
+      "allowedOrigins": [
+        "http://localhost:3000",
+        "https://localhost:3000",
+        "http://127.0.0.1:3000",
+        "https://127.0.0.1:3000"
+      ],
+      "allowedMethods": ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
+      "allowedHeaders": ["Content-Type", "Authorization", "X-Request-ID"],
+      "credentials": true,
+      "maxAge": 86400
+    },
+    "securityHeaders": {
+      "enabled": true,
+      "cspEnabled": false,
+      "hstsEnabled": false,
+      "frameProtection": "sameorigin",
+      "xssProtection": true,
+      "permissionsPolicy": false
+    },
+    "rateLimit": {
+      "enabled": false,
+      "requestsPerSecond": 100,
+      "burstSize": 200,
+      "windowMs": 60000
+    },
+    "session": {
+      "timeoutMs": 86400000,
+      "secret": "${SESSION_SECRET:-dev-secret-change-in-production-32chars}",
+      "cookieName": "si_session",
+      "cookieSecure": false,
+      "cookieSameSite": "lax"
+    }
+  },
+
+  "monitoring": {
+    "enabled": true,
+    "metricsEnabled": true,
+    "tracingEnabled": true,
+    "profilingEnabled": true,
+    "sampleRate": 1.0
+  },
+
+  "features": {
+    "experimentalFeatures": true,
+    "smartBatching": true,
+    "gpuOrchestration": true,
+    "selfModification": true,
+    "multiAgentOrchestration": true,
+    "communityMarketplace": true
+  }
+}

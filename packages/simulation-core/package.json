@@ -1,0 +1,36 @@
+{
+  "name": "@superinstance/simulation-core",
+  "version": "1.0.0",
+  "description": "Core simulation engine for in-game device simulation - enabling function-first development",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "test": "vitest",
+    "lint": "eslint src --ext .ts"
+  },
+  "keywords": [
+    "simulation",
+    "arduino",
+    "esp32",
+    "jetson",
+    "electronics",
+    "education",
+    "stem"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "dependencies": {
+    "@superinstance/event-bus": "workspace:*",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.3",
+    "vitest": "^1.0.4"
+  },
+  "peerDependencies": {
+    "godot": "*"
+  }
+}

@@ -1,9 +1,37 @@
-# StudyLoG.AI - Agent Director Worker Configuration
+# SuperInstance.AI - Agent Director Worker Configuration
 # Cloudflare Worker configuration
 
 name = "studylog-agent-director"
 main = "src/index.ts"
 compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Worker configuration
+[vars]
+WORKER_NAME = "studylog-agent-director"
+WORKER_VERSION = "1.0.0"
+ENVIRONMENT = "production"
+LOG_LEVEL = "info"
+
+# Agent management
+MAX_CONCURRENT_AGENTS = "50"
+DEFAULT_TIMEOUT_MS = "30000"
+HEARTBEAT_INTERVAL = "30000"
+HEARTBEAT_TIMEOUT = "120000"
+
+# Task orchestration
+MAX_QUEUE_SIZE = "1000"
+TASK_TIMEOUT = "300000"
+RETRY_ATTEMPTS = "3"
+RETRY_DELAY = "1000"
+
+# Biological patterns
+NEUROCHEMICAL_DOPAMINE_ENABLED = "true"
+NEUROCHEMICAL_SEROTONIN_ENABLED = "true"
+NEUROCHEMICAL_NORADRENALINE_ENABLED = "true"
+PLASTICITY_LEARNING_RATE = "0.1"
+PLASTICITY_DECAY_RATE = "0.05"
+PLASTICITY_CONSOLIDATION_THRESHOLD = "0.8"
 
 # KV Namespaces for data persistence
 [[kv_namespaces]]
@@ -25,11 +53,6 @@ preview_id = "log_kv_preview_id"
 binding = "METRICS"
 id = "metrics_kv_namespace_id"
 preview_id = "metrics_kv_preview_id"
-
-# Environment variables
-[vars]
-ENVIRONMENT = "production"
-API_VERSION = "v1"
 
 # Development configuration
 [env.development]

@@ -1,0 +1,425 @@
+# =============================================================================
+# SuperInstance.AI - Enhanced Security Stack Integration
+# Phase 2: Security Enhancement Deployment
+#
+# This docker-compose file integrates advanced security capabilities
+# with Agent Alpha's architectural patterns:
+# - Advanced penetration testing framework
+# - Vulnerability disclosure program
+# - Real-time threat intelligence
+# - Adaptive authentication systems
+# - Security compliance dashboard
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-security-compose.yml up -d
+#
+# Features:
+#   - Security worker orchestration
+#   - Enhanced monitoring integration
+#   - Automated compliance tracking
+#   - Zero-trust architecture implementation
+#   - Security metrics collection
+# =============================================================================
+
+version: '3.9'
+
+services:
+  # =============================================================================
+  # Security Worker - Advanced security orchestration
+  # =============================================================================
+  security-worker:
+    image: superinstance/security-worker:latest
+    build:
+      context: ./backend/workers/security
+      dockerfile: Dockerfile
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+      - SECURITY_ENABLE_PEN_TESTING=true
+      - SECURITY_ENABLE_VDP=true
+      - SECURITY_ENABLE_THREAT_INTEL=true
+      - SECURITY_ENABLE_COMPLIANCE=true
+      - SECURITY_METRICS_ENABLED=true
+      - PROMETHEUS_ENDPOINT=http://prometheus:9090
+    volumes:
+      - ./.claude/pen-test-reports:/app/reports/pen-test
+      - ./.claude/vdp-submissions:/app/reports/vdp
+      - ./.claude/threat-intelligence:/app/data/threat-intel
+      - ./.claude/compliance:/app/data/compliance
+      - ./docker/config/prometheus.yml:/etc/prometheus/prometheus-security.yml:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+      mode: replicated
+      replicas: ${SECURITY_WORKER_REPLICAS:-2}
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: stop-first
+      rollback_config:
+        parallelism: 0
+        order: stop-first
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8795/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+      - apparmor:security-worker-profile
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=200m
+      - /var/log:rw,size=100m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+        labels: "service,environment,security"
+        tag: "security-worker/{{.ID}}"
+    networks:
+      - superinstance
+      - monitoring
+    depends_on:
+      - prometheus
+      - redis
+      - postgres
+
+  # =============================================================================
+  # Penetration Testing Worker - Automated security testing
+  # =============================================================================
+  pen-test-worker:
+    image: superinstance/pen-test-worker:latest
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+      - PEN_TEST_SCHEDULE=${PEN_TEST_SCHEDULE:-weekly}
+      - PEN_TEST_SCOPE=${PEN_TEST_SCOPE:-all}
+      - SECURITY_TOOLS_ENABLED=zap,nmap,nikto,sqlmap
+      - VDP_INTEGRATION_ENABLED=true
+    volumes:
+      - ./.claude/pen-test-reports:/app/reports
+      - ./docker/config/security-tools:/etc/security-tools:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 128M
+      mode: replicated
+      replicas: ${PEN_TEST_WORKER_REPLICAS:-1}
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+        window: 300s
+      placement:
+        constraints:
+          - node.labels.security == high
+    security_opt:
+      - no-new-privileges:true
+      - apparmor:pen-test-profile
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=500m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "10"
+        labels: "service,environment,penetration-testing"
+        tag: "pen-test-worker/{{.ID}}"
+    networks:
+      - superinstance
+      - monitoring
+    depends_on:
+      - security-worker
+      - redis
+      - postgres
+
+  # =============================================================================
+  # Threat Intelligence Worker - Real-time threat monitoring
+  # =============================================================================
+  threat-intel-worker:
+    image: superinstance/threat-intel-worker:latest
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+      - THREAT_INTEL_FEEDS=abuseipdb,virustotal,threatfox,tor
+      - THREAT_INTEL_UPDATE_INTERVAL=60
+      - BEHAVIORAL_ANALYSIS_ENABLED=true
+      - ADAPTIVE_AUTH_ENABLED=true
+      - ZEROTRUST_IMPLEMENTATION=true
+    volumes:
+      - ./.claude/threat-intelligence:/app/data/feeds
+      - ./docker/config/threat-intel:/etc/threat-intel:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 64M
+      mode: replicated
+      replicas: ${THREAT_INTEL_WORKER_REPLICAS:-2}
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+    security_opt:
+      - no-new-privileges:true
+      - apparmor:threat-intel-profile
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=100m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+        labels: "service,environment,threat-intel"
+        tag: "threat-intel-worker/{{.ID}}"
+    networks:
+      - superinstance
+      - monitoring
+    depends_on:
+      - security-worker
+      - redis
+      - postgres
+
+  # =============================================================================
+  # Compliance Worker - Automated compliance management
+  # =============================================================================
+  compliance-worker:
+    image: superinstance/compliance-worker:latest
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+      - COMPLIANCE_FRAMEWORKS=gdpr,soc2,hipaa,iso27001
+      - COMPLIANCE_REPORTING=monthly,quarterly,annually
+      - COMPLIANCE_AUTO_APPROVE=true
+      - AUDIT_TRAIL_ENABLED=true
+    volumes:
+      - ./.claude/compliance:/app/data/compliance
+      - ./docker/config/compliance:/etc/compliance:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 64M
+      mode: replicated
+      replicas: ${COMPLIANCE_WORKER_REPLICAS:-1}
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      placement:
+        constraints:
+          - node.labels.compliance == true
+    security_opt:
+      - no-new-privileges:true
+      - apparmor:compliance-profile
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=100m
+      - /var/log:rw,size=50m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+        labels: "service,environment,compliance"
+        tag: "compliance-worker/{{.ID}}"
+    networks:
+      - superinstance
+      - monitoring
+    depends_on:
+      - security-worker
+      - postgres
+
+  # =============================================================================
+  # Security Metrics Exporter - Enhanced security metrics collection
+  # =============================================================================
+  security-metrics-exporter:
+    image: superinstance/security-metrics-exporter:latest
+    command:
+      - '--config.file=/etc/security-metrics/config.yml'
+      - '--storage.tsdb.path=/metrics'
+      - '--web.enable-lifecycle'
+    environment:
+      - SECURITY_METRICS_RETENTION=90d
+      - SECURITY_METRICS_RESOLUTION=1m
+    volumes:
+      - ./docker/config/security-metrics:/etc/security-metrics:ro
+      - security-metrics-data:/metrics
+    ports:
+      - "9091:9090"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+      mode: replicated
+      replicas: ${SECURITY_METRICS_REPLICAS:-1}
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus
+
+  # =============================================================================
+  # Security Dashboard - Security visualization and management
+  # =============================================================================
+  security-dashboard:
+    image: superinstance/security-dashboard:latest
+    environment:
+      - GRAFANA_URL=http://grafana:3000
+      - PROMETHEUS_URL=http://prometheus:9090
+      - SECURITY_DASHBOARD_PORT=3002
+      - ENABLE_REAL_TIME_UPDATES=true
+    ports:
+      - "3002:3002"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      placement:
+        constraints:
+          - node.labels.public == true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=50m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - public
+      - monitoring
+    depends_on:
+      - grafana
+      - security-metrics-exporter
+      - security-worker
+
+# =============================================================================
+# Enhanced security volumes configuration
+# =============================================================================
+volumes:
+  security-metrics-data:
+    name: si-security-metrics-prod
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/lib/superinstance/security-metrics
+
+# =============================================================================
+# Enhanced security networks configuration
+# =============================================================================
+
+# Security-specific network segment for sensitive communication
+networks:
+  security-internal:
+    name: si-security-internal-prod
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.23.0.0/24
+    driver_opts:
+      com.docker.network.bridge.name: si-security-internal
+      com.docker.network.bridge.enable_icc: "true"
+
+  # Extend existing monitoring network
+  monitoring:
+    external: true
+    name: si-monitoring-prod
+
+  # Extend existing superinstance network
+  superinstance:
+    external: true
+    name: si-superinstance-prod
+
+  # Extend existing public network
+  public:
+    external: true
+    name: si-public-prod
+
+# =============================================================================
+# Security-specific secrets configuration
+# =============================================================================
+secrets:
+  # Security worker secrets
+  security_worker_api_key:
+    external: true
+  threat_intel_api_key:
+    external: true
+  compliance_audit_token:
+    external: true
+
+# =============================================================================
+# Security AppArmor profiles (requires AppArmor support)
+# =============================================================================

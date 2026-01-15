@@ -1,0 +1,57 @@
+{
+  "name": "@superinstance/godot-bridge",
+  "version": "1.0.0",
+  "description": "SuperInstance.AI - Optimized Theia-Godot bridge for in-game vibe-coding",
+  "keywords": [
+    "theia",
+    "godot",
+    "bridge",
+    "vibe-coding",
+    "game-development",
+    "performance",
+    "integration"
+  ],
+  "license": "MIT",
+  "author": "SuperInstance.AI",
+  "engines": {
+    "node": ">=18.0.0",
+    "yarn": ">=1.22.0"
+  },
+  "dependencies": {
+    "@theia/core": "^1.67.0",
+    "@theia/plugin": "^1.67.0",
+    "@superinstance/tool-stdlib": "workspace:*",
+    "@superinstance/design-tokens": "workspace:*",
+    "ws": "^8.14.0",
+    "eventemitter3": "^5.0.1",
+    "fastify": "^4.24.0",
+    "ioredis": "^5.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/ws": "^8.5.10",
+    "typescript": "^5.3.0",
+    "rimraf": "^5.0.0"
+  },
+  "scripts": {
+    "build": "tsc --project ./tsconfig.json",
+    "watch": "tsc --project ./tsconfig.json --watch",
+    "clean": "rimraf lib",
+    "test": "echo 'Tests not yet implemented'",
+    "lint": "eslint 'src/**/*.ts' --fix"
+  },
+  "theia": {
+    "backend": {
+      "requires": ["theia/plugin"],
+      "contributions": [
+        "si-godot-bridge:backend"
+      ]
+    },
+    "frontend": {
+      "requires": ["theia/plugin"],
+      "contributions": [
+        "si-godot-bridge:frontend"
+      ]
+    }
+  }
+}

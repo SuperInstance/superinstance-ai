@@ -1,14 +1,19 @@
 {
   "name": "si-setup-wizard",
   "version": "1.0.0",
-  "description": "SuperInstance.AI Setup Wizard - Configure free AI services and optimize costs",
+  "description": "SuperInstance.AI Setup Wizard - One-click simplified onboarding with AI-powered configuration, accessibility-first setup, and personalized experience",
   "keywords": [
     "theia-extension",
     "superinstance",
     "setup-wizard",
     "ai-services",
     "cloudflare",
-    "optimization"
+    "optimization",
+    "accessibility",
+    "simplified-onboarding",
+    "one-click-setup",
+    "ai-configuration",
+    "personalized-setup"
   ],
   "license": "MIT",
   "author": "SuperInstance.AI",
@@ -41,9 +46,14 @@
     "@theia/monaco": "^1.54.0",
     "@theia/preferences": "^1.54.0",
     "@theia/workspace": "^1.54.0",
+    "@superinstance/ui-components": "^1.0.0",
+    "@superinstance/ease-of-use-toolkit": "^1.0.0",
     "inversify": "^6.0.1",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "react-speech-kit": "^3.0.1",
+    "framer-motion": "^10.16.16",
+    "lucide-react": "^0.292.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

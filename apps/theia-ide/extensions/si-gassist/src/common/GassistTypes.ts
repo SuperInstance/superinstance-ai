@@ -91,6 +91,29 @@ export type VoiceIntent =
   | 'create_godot_script'
   | 'add_godot_node'
   | 'create_shader'
+  // Spatial computing operations
+  | 'create_spatial_component'
+  | 'position_spatial_object'
+  | 'rotate_spatial_object'
+  | 'scale_spatial_object'
+  | 'connect_spatial_components'
+  | 'arrange_spatial_layout'
+  | 'enter_xr_mode'
+  | 'exit_xr_mode'
+  | 'change_spatial_environment'
+  | 'add_3d_lighting'
+  | 'adjust_camera_position'
+  | 'zoom_spatial_view'
+  | 'pan_spatial_view'
+  | 'reset_spatial_scene'
+  | 'create_code_block_3d'
+  | 'link_code_to_spatial'
+  | 'visualize_code_structure'
+  | 'gesture_recognition'
+  | 'start_spatial_session'
+  | 'invite_collaborator'
+  | 'share_annotation_3d'
+  | 'create_virtual_avatar'
   // Testing
   | 'run_tests'
   | 'run_specific_test'
@@ -131,6 +154,51 @@ export type SupportedLanguage =
   | 'zh-CN'
   | 'ja-JP'
   | 'ko-KR';
+
+// ============================================================================
+// Spatial Computing Types
+// ============================================================================
+
+export interface SpatialComponent {
+  id: string;
+  name: string;
+  type: 'code' | 'asset' | 'ui' | 'light' | 'camera' | 'collaborator' | 'primitive';
+  position: { x: number; y: number; z: number };
+  rotation: { x: number; y: number; z: number; w: number };
+  scale: { x: number; y: number; z: number };
+  visible: boolean;
+  interactive: boolean;
+  properties: Record<string, any>;
+}
+
+export interface SpatialSession {
+  id: string;
+  name: string;
+  type: 'development' | 'collaboration' | 'presentation' | 'debug';
+  users: string[];
+  components: SpatialComponent[];
+  environment: {
+    type: string;
+    lighting: any;
+    fog: any;
+    bounds: any;
+  };
+}
+
+export interface SpatialCommandContext {
+  sessionId?: string;
+  componentId?: string;
+  position?: { x: number; y: number; z: number };
+  rotation?: { x: number; y: number; z: number };
+  scale?: { x: number; y: number; z: number };
+  environment?: any;
+}
+
+export interface VoiceSpatialCommand extends VoiceCommand {
+  spatialContext?: SpatialCommandContext;
+  spatialAction?: 'create' | 'position' | 'rotate' | 'scale' | 'connect' | 'delete' | 'modify';
+  xrMode?: 'desktop' | 'vr' | 'ar';
+}
 
 export interface LanguageInfo {
   code: SupportedLanguage;

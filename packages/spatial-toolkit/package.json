@@ -1,0 +1,68 @@
+{
+  "name": "@superinstance/spatial-toolkit",
+  "version": "1.0.0",
+  "description": "Comprehensive spatial computing toolkit for immersive XR development with SuperInstance.AI",
+  "main": "dist/index.js",
+  "module": "dist/index.esm.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc && tsc --module ES2015 --outDir dist/esm",
+    "dev": "tsc --watch",
+    "test": "vitest",
+    "test:watch": "vitest --watch",
+    "test:coverage": "vitest --coverage",
+    "test:ui": "vitest --ui",
+    "lint": "eslint src --ext .ts,.tsx",
+    "lint:fix": "eslint src --ext .ts,.tsx --fix",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "xr",
+    "spatial-computing",
+    "immersive-development",
+    "webxr",
+    "three.js",
+    "godot",
+    "game-development",
+    "virtual-reality",
+    "augmented-reality",
+    "spatial-programming",
+    "gesture-control",
+    "collaboration"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "peerDependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "three": "^0.165.0"
+  },
+  "dependencies": {
+    "@superinstance/design-tokens": "workspace:*",
+    "@superinstance/ui-components": "workspace:*",
+    "@superinstance/animation": "workspace:*",
+    "@superinstance/juice": "workspace:*",
+    "@superinstance/holos-toolkit": "workspace:*",
+    "zod": "^3.22.4",
+    "zustand": "^4.5.2",
+    "framer-motion": "^10.16.4",
+    "react-use": "^17.4.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "@types/three": "^0.165.0",
+    "@typescript-eslint/eslint-plugin": "^6.21.0",
+    "@typescript-eslint/parser": "^6.21.0",
+    "eslint": "^8.56.0",
+    "typescript": "^5.3.0",
+    "vitest": "^1.0.0",
+    "@vitest/ui": "^1.0.0",
+    "@vitest/coverage-v8": "^1.0.0",
+    "jsdom": "^23.0.0",
+    "@vitest/coverage-v8": "^1.0.0"
+  }
+}

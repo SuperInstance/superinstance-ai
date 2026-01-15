@@ -1,0 +1,192 @@
+# SuperInstance.AI Cloudflare Deployment Configuration
+# Optimized for in-game vibe-coding platform with 15-agent integration
+
+name = "superinstance-ai"
+main = "dist/index.js"
+compatibility_date = "2024-01-01"
+
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[env.staging]
+vars = { ENVIRONMENT = "staging" }
+
+# KV Namespaces for caching and storage
+[[env.production.kv_namespaces]]
+binding = "CACHE"
+id = "your-kv-namespace-id"
+
+[[env.production.kv_namespaces]]
+binding = "SESSION_CACHE"
+id = "your-session-cache-id"
+
+[[env.production.kv_namespaces]]
+binding = "AI_CACHE"
+id = "your-ai-cache-id"
+
+# R2 Storage buckets
+[[env.production.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "superinstance-ide-files"
+
+[[env.production.r2_buckets]]
+binding = "ASSETS"
+bucket_name = "superinstance-generated-assets"
+
+[[env.production.r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "superinstance-backups"
+
+[[env.production.r2_buckets]]
+binding = "LOGS"
+bucket_name = "superinstance-logs"
+
+# AI Endpoints
+[[env.production.ai_endpoints]]
+binding = "AI_CODING"
+model = "cf/meta/llama-3.1-8b-instruct"
+max_tokens = 32768
+
+[[env.production.ai_endpoints]]
+binding = "AI_ANALYSIS"
+model = "cf/meta/llama-3.1-70b-instruct"
+max_tokens = 32768
+
+# Durable Objects for state management
+[[env.production.durable_objects]]
+binding = "SESSION_MANAGER"
+class_name = "SessionManagerDO"
+name = "session-manager"
+
+[[env.production.durable_objects]]
+binding = "GAME_STATE"
+class_name = "GameStateDO"
+name = "game-state"
+
+[[env.production.durable_objects]]
+binding = "COLLABORATION"
+class_name = "CollaborationDO"
+name = "collaboration"
+
+[[env.production.durable_objects]]
+binding = "CACHE_MANAGER"
+class_name = "CacheManagerDO"
+name = "cache-manager"
+
+# Custom domains
+[env.production.routes]
+zone_id = "your-zone-id"
+pattern = "superinstance.ai/*"
+custom_domain = true
+
+# Variables for different environments
+[env.production.vars]
+AI_CODING_MODEL = "cf/meta/llama-3.1-8b-instruct"
+AI_ANALYSIS_MODEL = "cf/meta/llama-3.1-70b-instruct"
+CACHE_TTL = "3600"
+SESSION_TTL = "86400"
+MAX_FILE_SIZE = "10485760"
+MAX_CONNECTIONS = "32768"
+WEBSOCKET_TIMEOUT = "300"
+HEARTBEAT_INTERVAL = "30"
+
+[env.staging.vars]
+AI_CODING_MODEL = "cf/meta/llama-3.1-8b-instruct"
+AI_ANALYSIS_MODEL = "cf/meta/llama-3.1-70b-instruct"
+CACHE_TTL = "1800"
+SESSION_TTL = "43200"
+MAX_FILE_SIZE = "5242880"
+MAX_CONNECTIONS = "100"
+WEBSOCKET_TIMEOUT = "120"
+HEARTBEAT_INTERVAL = "15"
+
+# Build configuration
+[build]
+command = "npm run build"
+watch_dir = "src"
+
+[build.upload]
+format = "modules"
+dir = "dist"
+
+# Development configuration
+[dev]
+port = 8787
+local_protocol = "https"
+upstream_protocol = "https"
+
+# Analytics and monitoring
+[observability]
+enabled = true
+
+# Cron jobs for maintenance
+[[env.production.cron_triggers]]
+cron = "0 0 * * *"  # Daily at midnight
+script = "pruneOldData"
+
+[[env.production.cron_triggers]]
+cron = "0 */6 * * *"  # Every 6 hours
+script = "refreshCache"
+
+# Rate limiting
+[env.production.rate_limit]
+limit = 1000
+period = "3600"
+
+# Security headers
+[env.production.headers]
+content-type-options = "nosniff"
+x-frame-options = "DENY"
+x-content-type-options = "nosniff"
+referrer-policy = "strict-origin-when-cross-origin"
+permissions-policy = "camera=(), microphone=()"
+strict-transport-security = "max-age=31536000; includeSubDomains; preload"
+
+# Build optimizations
+[miniflare]
+caching_policies = [
+  { pattern = "*.js", ttl = 86400 },
+  { pattern = "*.css", ttl = 86400 },
+  { pattern = "/*", ttl = 3600 }
+]
+
+# Logging configuration
+[env.production.logs]
+enabled = true
+level = "info"
+
+# AI-specific configuration
+[env.production.ai]
+max_retries = 3
+timeout = 30000
+fallback_model = "openai/gpt-4-turbo"
+
+# WebSocket configuration
+[env.production.websocket]
+max_connections = 32768
+heartbeat_interval = 30
+compression = true
+
+# Performance optimizations
+[env.performance]
+cache_hit_target = 0.95
+response_time_target = 50
+error_rate_target = 0.01
+
+# Security configuration
+[env.security]
+enable_token_fingerprinting = true
+max_login_attempts = 5
+session_timeout = 3600
+enable_mfa = false
+
+# Monitoring and metrics
+[env.monitoring]
+enable_metrics = true
+metrics_interval = 60
+enable_alerts = true
+alert_thresholds = {
+  response_time = 1000,
+  error_rate = 0.05,
+  memory_usage = 0.8
+}

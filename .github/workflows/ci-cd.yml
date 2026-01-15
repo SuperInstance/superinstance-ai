@@ -1,0 +1,457 @@
+name: SuperInstance.AI CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, staging, develop ]
+  pull_request:
+    branches: [ main, staging ]
+  schedule:
+    - cron: '0 2 * * *'  # Daily at 2 AM UTC for auto-deploys
+
+env:
+  NODE_VERSION: '18'
+  REGISTRY: ghcr.io
+  IMAGE_NAME: superinstance-ai
+  CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+jobs:
+  # Quality Gate - All checks must pass
+  quality-gate:
+    name: Quality Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      is-ready: ${{ steps.check.outputs.is-ready }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+          cache-dependency-path: '**/pnpm-lock.yaml'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8.15.4
+          run_install: true
+
+      - name: Run code quality checks
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm typecheck
+
+      - name: Security vulnerability scan
+        run: |
+          pnpm audit --audit-level moderate
+
+      - name: Check deployment readiness
+        id: check
+        run: |
+          # Check if we're on the right branch and have proper secrets
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_name }}" = "main" ]; then
+            echo "is-ready=true" >> $GITHUB_OUTPUT
+            echo "🎉 Ready for production deployment"
+          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_name }}" = "staging" ]; then
+            echo "is-ready=true" >> $GITHUB_OUTPUT
+            echo "🚀 Ready for staging deployment"
+          else
+            echo "is-ready=false" >> $GITHUB_OUTPUT
+            echo "📋 PR or other branch - continuing with build only"
+          fi
+
+  # Build and Test
+  build-and-test:
+    name: Build & Test
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      package-version: ${{ steps.version.outputs.version }}
+      build-status: ${{ steps.build.outputs.status }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+          cache-dependency-path: '**/pnpm-lock.yaml'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8.15.4
+          run_install: true
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+
+      - name: Generate version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Build packages
+        id: build
+        run: |
+          pnpm build
+          echo "status=success" >> $GITHUB_OUTPUT
+
+      - name: Run unit tests
+        run: |
+          pnpm test:unit
+          pnpm test:integration
+
+      - name: Run e2e tests
+        if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'staging')
+        run: |
+          pnpm test:e2e
+
+      - name: Build Docker images
+        if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'staging')
+        run: |
+          docker build -t ${{ env.REGISTRY }}/${{ github.repository }}:${{ steps.version.outputs.version }} .
+
+      - name: Test Docker image
+        if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'staging')
+        run: |
+          docker run --rm ${{ env.REGISTRY }}/${{ github.repository }}:${{ steps.version.outputs.version }} --version
+
+  # Security Scanning
+  security-scan:
+    name: Security Scanning
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+
+      - name: Upload Trivy scan results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+  # Deploy to Staging
+  deploy-staging:
+    name: Deploy to Staging
+    needs: [quality-gate, build-and-test, security-scan]
+    if: github.event_name == 'push' && github.ref_name == 'staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: staging
+    outputs:
+      deployment-url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+          cache-dependency-path: '**/pnpm-lock.yaml'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8.15.4
+          run_install: true
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+
+      - name: Configure Cloudflare
+        run: |
+          npm install -g wrangler@latest
+          wrangler login --api-token ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Deploy resources
+        run: |
+          npx tsx deploy/cloudflare/resources.ts deploy
+
+      - name: Deploy workers
+        id: deploy
+        run: |
+          # Deploy all workers to staging
+          pnpm run deploy:staging
+          echo "url=https://staging.superinstance.ai" >> $GITHUB_OUTPUT
+
+      - name: Run staging tests
+        run: |
+          # Wait for deployment to stabilize
+          sleep 30
+          curl -f https://staging.superinstance.ai/health
+          pnpm test:smoke
+
+      - name: Notify on deployment
+        if: always()
+        uses: 8398a7/action-slack@v3
+        with:
+          status: ${{ job.status }}
+          channel: '#deployments'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          text: 'Staging deployment complete'
+
+  # Staging Validation
+  validate-staging:
+    name: Validate Staging
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - name: Run performance tests
+        run: |
+          # Performance validation
+          curl -w "@curl-format.txt" -o /dev/null -s https://staging.superinstance.ai/health
+
+      - name: Run load tests
+        run: |
+          # Simulate user load
+          k6 run --vus 100 --duration 30s scripts/load-test.js
+
+      - name: Validate monitoring
+        run: |
+          # Check if monitoring is working
+          curl -f https://staging.superinstance.ai/api/health/metrics
+
+      - name: Security validation
+        run: |
+          # Run security checks
+          npx tsx scripts/security/validate-staging.ts
+
+  # Deploy to Production
+  deploy-production:
+    name: Deploy to Production
+    needs: [quality-gate, build-and-test, security-scan, validate-staging]
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    outputs:
+      deployment-url: ${{ steps.deploy.outputs.url }}
+      deployment-id: ${{ steps.deploy.outputs.deployment-id }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+          cache-dependency-path: '**/pnpm-lock.yaml'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8.15.4
+          run_install: true
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+
+      - name: Configure Cloudflare
+        run: |
+          npm install -g wrangler@latest
+          wrangler login --api-token ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Create deployment artifact
+        run: |
+          # Create deployment package
+          mkdir -p deploy-artifact
+          cp -r . deploy-artifact/
+          cd deploy-artifact
+          pnpm install --frozen-lockfile --production
+          cd ..
+
+      - name: Deploy with canary
+        id: deploy
+        run: |
+          # Deploy to production with 10% canary
+          pnpm run deploy:production --canary
+          echo "url=https://superinstance.ai" >> $GITHUB_OUTPUT
+          echo "deployment-id=${{ github.sha }}" >> $GITHUB_OUTPUT
+
+      - name: Health check
+        run: |
+          # Wait for deployment to stabilize
+          sleep 60
+          curl -f https://superinstance.ai/health
+          curl -f https://superinstance.ai/ide/health
+
+      - name: Run production smoke tests
+        run: |
+          pnpm test:smoke
+
+      - name: Update deployment status
+        if: always()
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const status = '${{ job.status }}' === 'success' ? 'success' : 'failure';
+            const deployment = await github.rest.repos.createDeploymentStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              deployment_id: process.env.DEPLOYMENT_ID,
+              state: status,
+              description: 'Production deployment completed'
+            });
+
+      - name: Notify on deployment
+        if: always()
+        uses: 8398a7/action-slack@v3
+        with:
+          status: ${{ job.status }}
+          channel: '#deployments'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          text: 'Production deployment complete'
+
+  # Monitor Production Deployment
+  monitor-production:
+    name: Monitor Production
+    needs: deploy-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    environment: production
+    steps:
+      - name: Wait for deployment stabilization
+        run: |
+          echo "Waiting for deployment to stabilize..."
+          sleep 300  # 5 minutes
+
+      - name: Run post-deployment tests
+        run: |
+          # Run comprehensive tests after deployment
+          pnpm test:smoke
+          pnpm test:integration
+
+      - name: Monitor health metrics
+        run: |
+          # Check health metrics
+          curl -s https://superinstance.ai/api/health/metrics | jq '.'
+
+      - name: Check error rates
+        run: |
+          # Verify error rates are acceptable
+          curl -s https://superinstance.ai/api/health/errors | jq '.errorRate < 0.01'
+
+      - name: Performance validation
+        run: |
+          # Check performance targets
+          curl -s https://superinstance.ai/api/health/performance | jq '.latency < 100'
+
+      - name: Trigger rollback if needed
+        if: failure()
+        uses: actions/github-script@v6
+        with:
+          script: |
+            await github.rest.repos.createDeploymentStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              deployment_id: process.env.DEPLOYMENT_ID,
+              state: 'failure',
+              description: 'Deployment failed - rollback triggered',
+              environment_url: 'https://superinstance.ai'
+            });
+
+  # Auto-Rollback
+  auto-rollback:
+    name: Auto-Rollback
+    needs: [deploy-production, monitor-production]
+    runs-on: ubuntu-latest
+    if: always() && needs.monitor-production.result == 'failure'
+    steps:
+      - name: Configure Cloudflare
+        run: |
+          npm install -g wrangler@latest
+          wrangler login --api-token ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Perform rollback
+        run: |
+          echo "🔄 Rolling back deployment..."
+          pnpm run rollback:production
+          echo "✅ Rollback completed"
+
+      - name: Notify rollback
+        uses: 8398a7/action-slack@v3
+        with:
+          status: ${{ job.status }}
+          channel: '#deployments'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          text: '🚨 Production deployment failed - rollback triggered'
+
+  # Documentation Generation
+  generate-docs:
+    name: Generate Documentation
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          npm install -g pnpm
+          pnpm install --frozen-lockfile
+
+      - name: Generate API documentation
+        run: |
+          pnpm run docs:generate
+
+      - name: Deploy documentation
+        if: github.event_name == 'push' && github.ref_name == 'main'
+        run: |
+          # Deploy docs to Pages
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add docs/
+          git commit -m "docs: update API documentation"
+          git push
+
+  # Cleanup
+  cleanup:
+    name: Cleanup
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cleanup build artifacts
+        run: |
+          # Clean up temporary files
+          rm -rf node_modules
+          rm -rf dist
+          rm -rf deploy-artifact

@@ -1,14 +1,19 @@
 {
   "name": "si-creator-mode",
   "version": "0.1.0",
-  "description": "SuperInstance.AI Creator Mode - 3-column layout for agentic coding, asset creation, and Godot visualization in Theia IDE",
+  "description": "SuperInstance.AI Creator Mode - 3-column layout for agentic coding, asset creation, Godot visualization, and immersive XR development in Theia IDE",
   "keywords": [
     "theia-extension",
     "creator-mode",
     "agentic-coding",
     "godot-integration",
     "asset-creation",
-    "progressive-disclosure"
+    "progressive-disclosure",
+    "xr-development",
+    "immersive-coding",
+    "spatial-computing",
+    "virtual-reality",
+    "augmented-reality"
   ],
   "license": "MIT",
   "author": "SuperInstance.AI",

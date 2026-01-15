@@ -27,6 +27,7 @@ import {
 import { OpenHandsPanel } from './components/OpenHandsPanel';
 import { EditorPanel } from './components/EditorPanel';
 import { GodotPanel } from './components/GodotPanel';
+import { XRPanel } from './components/XRPanel';
 import { LayoutToolbar } from './components/LayoutToolbar';
 import './style/creator-mode.css';
 
@@ -102,6 +103,7 @@ export class CreatorModeWidget extends ReactWidget {
     const leftPanelStyle: React.CSSProperties = this.getPanelStyle(state.panelSizes.left.width, state.panelVisibility.left);
     const centerPanelStyle: React.CSSProperties = this.getPanelStyle(state.panelSizes.center.width, state.panelVisibility.center);
     const rightPanelStyle: React.CSSProperties = this.getPanelStyle(state.panelSizes.right.width, state.panelVisibility.right);
+    const xrPanelStyle: React.CSSProperties = this.getPanelStyle(state.panelSizes.right.width, state.panelVisibility.xr);
 
     return (
       <div className="si-creator-mode-container">
@@ -163,6 +165,23 @@ export class CreatorModeWidget extends ReactWidget {
               onToggleSceneTree={() => this.layoutService.toggleSceneTree()}
               onToggleInspector={() => this.layoutService.toggleInspector()}
               onExpandViewport={() => this.layoutService.toggleGodotViewport()}
+            />
+          </div>
+
+          {/* XR Panel - Spatial Computing */}
+          {this.renderResizeHandle('xr', state.panelVisibility.xr)}
+          <div
+            className="si-panel si-panel-xr"
+            style={xrPanelStyle}
+            data-panel="xr"
+          >
+            <XRPanel
+              visible={state.panelVisibility.xr}
+              userId="current_user" // This would be passed from authentication
+              onComponentSelected={(componentId) => this.handleXRComponentSelected(componentId)}
+              onComponentModified={(componentId, changes) => this.handleXRComponentModified(componentId, changes)}
+              onSceneManipulated={(manipulation) => this.handleXRSceneManipulated(manipulation)}
+              onCollaborationAction={(action) => this.handleXRCollaborationAction(action)}
             />
           </div>
         </div>
@@ -293,6 +312,27 @@ export class CreatorModeWidget extends ReactWidget {
   private handleTogglePanel(panel: PanelArea): void {
     this.layoutService.togglePanel(panel);
     this.update();
+  }
+
+  // XR Event Handlers
+  private handleXRComponentSelected(componentId: string): void {
+    console.log('XR component selected:', componentId);
+    this.messageService.info(`Selected spatial component: ${componentId}`);
+  }
+
+  private handleXRComponentModified(componentId: string, changes: any): void {
+    console.log('XR component modified:', componentId, changes);
+    this.messageService.info(`Modified spatial component: ${componentId}`);
+  }
+
+  private handleXRSceneManipulated(manipulation: any): void {
+    console.log('XR scene manipulated:', manipulation);
+    this.messageService.info('Spatial scene manipulated');
+  }
+
+  private handleXRCollaborationAction(action: any): void {
+    console.log('XR collaboration action:', action);
+    this.messageService.info(`Collaboration action: ${action.type}`);
   }
 
   // ============================================================================

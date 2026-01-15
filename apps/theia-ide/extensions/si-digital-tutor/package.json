@@ -1,11 +1,14 @@
 {
   "name": "si-digital-tutor",
   "version": "0.1.0",
-  "description": "Digital Tutor Widget for SuperInstance.AI - AI-powered contextual help, explanations, and interactive learning in the IDE",
+  "description": "Digital Tutor Widget for SuperInstance.AI - Conversational AI tutoring with natural language processing, contextual help, explanations, and interactive learning in the IDE",
   "keywords": [
     "theia-extension",
     "digital-tutor",
     "ai-tutor",
+    "conversational-ai",
+    "natural-language",
+    "voice-tutoring",
     "code-explanation",
     "interactive-learning",
     "quiz",
@@ -39,9 +42,15 @@
     "@theia/monaco": "^1.54.0",
     "@theia/output": "^1.54.0",
     "@theia/variable-resolver": "^1.54.0",
+    "@superinstance/ui-components": "^1.0.0",
+    "@superinstance/ease-of-use-toolkit": "^1.0.0",
     "inversify": "^6.0.1",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "react-speech-kit": "^3.0.1",
+    "react-hook-form": "^7.48.2",
+    "framer-motion": "^10.16.16",
+    "lucide-react": "^0.292.0"
   },
   "devDependencies": {
     "@theia/cli": "^1.54.0",

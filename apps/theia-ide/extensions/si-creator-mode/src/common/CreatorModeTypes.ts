@@ -31,6 +31,8 @@ export enum PanelArea {
   CENTER = 'center',
   /** Right panel - Godot (Viewport, Scene Tree, Inspector) */
   RIGHT = 'right',
+  /** XR panel - Spatial computing and immersive development */
+  XR = 'xr',
 }
 
 // ============================================================================
@@ -234,6 +236,7 @@ export interface CreatorLayoutState {
     left: PanelSize;
     center: PanelSize;
     right: PanelSize;
+    xr: PanelSize;
   };
   /** Current editor mode */
   editorMode: EditorMode;
@@ -242,6 +245,7 @@ export interface CreatorLayoutState {
     left: boolean;
     center: boolean;
     right: boolean;
+    xr: boolean;
   };
   /** Godot panel state */
   godotPanel: {

@@ -1,0 +1,41 @@
+{
+  "name": "@superinstance/spatial-computing",
+  "version": "1.0.0",
+  "description": "Spatial computing framework for immersive development environments",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "files": [
+    "lib",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "keywords": [
+    "spatial",
+    "xr",
+    "vr",
+    "ar",
+    "3d",
+    "immersive",
+    "development",
+    "theia"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "devDependencies": {
+    "@theia/core": "^1.0.0",
+    "@theia/core/lib/common": "^1.0.0",
+    "@theia/core/lib/browser": "^1.0.0",
+    "@theia/filesystem": "^1.0.0",
+    "@theia/monaco": "^1.0.0",
+    "@types/three": "^0.162.0",
+    "three": "^0.162.0"
+  },
+  "dependencies": {
+    "@superinstance/character-sdk": "^1.0.0",
+    "@superinstance/design-tokens": "^1.0.0",
+    "@superinstance/ui-components": "^1.0.0"
+  }
+}

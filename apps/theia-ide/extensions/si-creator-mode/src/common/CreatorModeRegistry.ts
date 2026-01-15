@@ -30,11 +30,13 @@ export const DEFAULT_LAYOUTS: Record<CreatorLayoutMode, Partial<CreatorLayoutSta
       left: { width: '0%', minWidth: 0 },
       center: { width: '60%', minWidth: 400 },
       right: { width: '40%', minWidth: 300 },
+      xr: { width: '0%', minWidth: 0 },
     },
     panelVisibility: {
       left: false,
       center: true,
       right: true,
+      xr: false,
     },
     godotPanel: {
       sceneTreeVisible: false,
@@ -52,11 +54,13 @@ export const DEFAULT_LAYOUTS: Record<CreatorLayoutMode, Partial<CreatorLayoutSta
       left: { width: '25%', minWidth: 250 },
       center: { width: '0%', minWidth: 0 },
       right: { width: '75%', minWidth: 400 },
+      xr: { width: '0%', minWidth: 0 },
     },
     panelVisibility: {
       left: true,
       center: false,
       right: true,
+      xr: false,
     },
     godotPanel: {
       sceneTreeVisible: true,
@@ -73,12 +77,14 @@ export const DEFAULT_LAYOUTS: Record<CreatorLayoutMode, Partial<CreatorLayoutSta
     panelSizes: {
       left: { width: '25%', minWidth: 250 },
       center: { width: '35%', minWidth: 350 },
-      right: { width: '40%', minWidth: 350 },
+      right: { width: '30%', minWidth: 300 },
+      xr: { width: '10%', minWidth: 200 },
     },
     panelVisibility: {
       left: true,
       center: true,
       right: true,
+      xr: true,
     },
     godotPanel: {
       sceneTreeVisible: true,
@@ -99,15 +105,16 @@ export const DEFAULT_PREFERENCES: CreatorModePreferences = {
   defaultMode: CreatorLayoutMode.INTERMEDIATE,
   rememberLayout: true,
   panelPresets: {
-    beginner: { left: '0%', center: '60%', right: '40%' },
-    intermediate: { left: '25%', center: '0%', right: '75%' },
-    advanced: { left: '25%', center: '35%', right: '40%' },
+    beginner: { left: '0%', center: '60%', right: '40%', xr: '0%' },
+    intermediate: { left: '25%', center: '0%', right: '75%', xr: '0%' },
+    advanced: { left: '25%', center: '35%', right: '30%', xr: '10%' },
   },
   shortcuts: {
     toggleCreatorMode: 'Ctrl+Shift+C',
     cycleEditorMode: 'Ctrl+Shift+E',
     toggleLeftPanel: 'Ctrl+Shift+L',
     toggleRightPanel: 'Ctrl+Shift+R',
+    toggleXRPanel: 'Ctrl+Shift+X',
     expandGodotViewport: 'Ctrl+Shift+G',
   },
   ui: {

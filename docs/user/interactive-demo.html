@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SuperInstance.AI - Vibe-Coding Demo</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        .demo-container {
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            max-width: 1200px;
+            width: 90%;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .magic-header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 2rem;
+            text-align: center;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .magic-header::before {
+            content: "✨";
+            position: absolute;
+            font-size: 100px;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+        }
+
+        .demo-world {
+            height: 400px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 100%);
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 100px;
+            background: linear-gradient(to bottom, #90EE90 0%, #228B22 100%);
+        }
+
+        .chat-interface {
+            position: absolute;
+            right: 20px;
+            bottom: 120px;
+            width: 350px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            max-height: 300px;
+        }
+
+        .chat-header {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 20px 20px 0 0;
+            font-weight: 600;
+            color: #5a67d8;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .message {
+            margin-bottom: 10px;
+            padding: 10px 15px;
+            border-radius: 15px;
+            max-width: 80%;
+            animation: messageAppear 0.5s ease-out;
+        }
+
+        @keyframes messageAppear {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-message {
+            background: #e0e7ff;
+            color: #4c1d95;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+
+        .ai-message {
+            background: #f0fdf4;
+            color: #14532d;
+            border-bottom-left-radius: 5px;
+        }
+
+        .chat-input {
+            padding: 15px;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            border: 2px solid #e5e7eb;
+            border-radius: 25px;
+            padding: 10px 20px;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .chat-input input:focus {
+            border-color: #818cf8;
+            box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.1);
+        }
+
+        .send-button {
+            background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .send-button:hover {
+            transform: scale(1.1);
+        }
+
+        .preset-buttons {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .preset-btn {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 20px;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .preset-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(251, 191, 36, 0.4);
+        }
+
+        .preset-btn:active {
+            transform: translateY(0);
+        }
+
+        .object {
+            position: absolute;
+            transition: all 1s ease-out;
+        }
+
+        .house {
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 60px;
+            background: #dc2626;
+            border-radius: 5px 5px 0 0;
+        }
+
+        .house::before {
+            content: "🏠";
+            font-size: 60px;
+            position: absolute;
+            top: -10px;
+            left: 10px;
+        }
+
+        .tree {
+            bottom: 100px;
+            left: 30%;
+            font-size: 50px;
+        }
+
+        .cloud {
+            position: absolute;
+            top: 50px;
+            font-size: 40px;
+            animation: cloudMove 20s linear infinite;
+        }
+
+        @keyframes cloudMove {
+            from { left: -100px; }
+            to { left: 100%; }
+        }
+
+        .celebration {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 100px;
+            z-index: 1000;
+            animation: celebrationPop 2s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes celebrationPop {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+                opacity: 1;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.5) rotate(180deg);
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(0) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .tutorial-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            color: white;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .tutorial-content {
+            max-width: 600px;
+        }
+
+        .tutorial-title {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #fbbf24;
+        }
+
+        .tutorial-steps {
+            margin-bottom: 2rem;
+        }
+
+        .tutorial-step {
+            margin: 1rem 0;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 15px 40px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        .floating-text {
+            position: absolute;
+            color: #fbbf24;
+            font-weight: 600;
+            font-size: 1.2rem;
+            pointer-events: none;
+            animation: floatUp 3s ease-out forwards;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px);
+            }
+        }
+
+        .progress-indicator {
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 500;
+            color: #5a67d8;
+            display: none;
+        }
+
+        .progress-indicator.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .chat-interface {
+                width: 90%;
+                right: 5%;
+                bottom: 80px;
+            }
+
+            .preset-buttons {
+                padding: 10px;
+            }
+
+            .preset-btn {
+                padding: 8px 16px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-container">
+        <!-- Progress Indicator -->
+        <div id="progressIndicator" class="progress-indicator">
+            ✨ Magic in progress...
+        </div>
+
+        <!-- Tutorial Overlay -->
+        <div id="tutorialOverlay" class="tutorial-overlay">
+            <div class="tutorial-content">
+                <h1 class="tutorial-title">🎉 Welcome to SuperInstance.AI!</h1>
+                <div class="tutorial-steps">
+                    <div class="tutorial-step">
+                        <strong>Step 1:</strong> Choose a preset button to start creating!
+                    </div>
+                    <div class="tutorial-step">
+                        <strong>Step 2:</strong> Watch your ideas come to life instantly!
+                    </div>
+                    <div class="tutorial-step">
+                        <strong>Step 3:</strong> Experience the magic of vibe-coding!
+                    </div>
+                </div>
+                <button class="start-btn" onclick="startDemo()">Start Magic! ✨</button>
+            </div>
+        </div>
+
+        <!-- Magical World -->
+        <div class="magic-header">
+            <h1>🎮 SuperInstance.AI Vibe-Coding Demo</h1>
+            <p>Speak your vision. Watch it become reality.</p>
+        </div>
+
+        <div class="demo-world" id="gameWorld">
+            <div class="ground"></div>
+            <div class="cloud" style="top: 30px; left: -100px;">☁️</div>
+            <div class="cloud" style="top: 80px; left: -100px; animation-delay: 5s;">☁️</div>
+            <div class="cloud" style="top: 50px; left: -100px; animation-delay: 10s;">☁️</div>
+            <div id="house1" class="object house" style="display: none;"></div>
+            <div id="tree1" class="object tree" style="display: none;">🌳</div>
+            <div id="tree2" class="object tree" style="display: none; left: 70%;">🌲</div>
+            <div id="sun" class="object" style="top: 30px; right: 50px; font-size: 60px;">☀️</div>
+        </div>
+
+        <!-- Chat Interface -->
+        <div class="chat-interface">
+            <div class="chat-header">
+                <span>🎤 VibeCoder</span>
+                <span style="font-size: 12px; opacity: 0.8;">AI Assistant</span>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="message ai-message">
+                    Hello! I'm VibeCoder. Tell me what you want to create! 🌟
+                </div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="userInput" placeholder="Type your creation idea..." disabled>
+                <button class="send-button" onclick="sendMessage()" disabled>➤</button>
+            </div>
+        </div>
+
+        <!-- Preset Buttons -->
+        <div class="preset-buttons">
+            <button class="preset-btn" onclick="createMagic('house')">
+                🏠 Add a House
+            </button>
+            <button class="preset-btn" onclick="createMagic('trees')">
+                🌳 Plant Trees
+            </button>
+            <button class="preset-btn" onclick="createMagic('changeWeather')">
+                🌤️ Change Weather
+            </button>
+            <button class="preset-btn" onclick="createMagic('more')">
+                ✨ Add More Magic
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let tutorialShown = false;
+        let creations = 0;
+        let currentWeather = 'day';
+
+        const weatherStates = {
+            day: 'linear-gradient(to bottom, #87CEEB 0%, #98FB98 100%)',
+            sunset: 'linear-gradient(to bottom, #ff6b6b 0%, #feca57 50%, #ff9ff3 100%)',
+            night: 'linear-gradient(to bottom, #0f0c29 0%, #302b63 50%, #24243e 100%)',
+            storm: 'linear-gradient(to bottom, #434343 0%, #000000 100%)'
+        };
+
+        function startDemo() {
+            document.getElementById('tutorialOverlay').style.display = 'none';
+            document.getElementById('userInput').disabled = false;
+            document.querySelector('.send-button').disabled = false;
+            tutorialShown = true;
+            showCelebration('🚀');
+        }
+
+        function createMagic(type) {
+            if (!tutorialShown) {
+                startDemo();
+                return;
+            }
+
+            const chatMessages = document.getElementById('chatMessages');
+            const progressIndicator = document.getElementById('progressIndicator');
+
+            let userMessage, aiResponse;
+
+            // Show progress indicator
+            progressIndicator.classList.add('show');
+
+            switch(type) {
+                case 'house':
+                    userMessage = "Add a cozy house with a red roof";
+                    aiResponse = "Creating your dream house... 🏠✨";
+
+                    setTimeout(() => {
+                        document.getElementById('house1').style.display = 'block';
+                        document.getElementById('house1').style.left = Math.random() * 60 + 20 + '%';
+                        showFloatingText('House built! 🏠', 45, 60);
+                    }, 1000);
+                    break;
+
+                case 'trees':
+                    userMessage = "Plant some tall trees around";
+                    aiResponse = "Growing a forest for you... 🌳🌲✨";
+
+                    setTimeout(() => {
+                        document.getElementById('tree1').style.display = 'block';
+                        document.getElementById('tree2').style.display = 'block';
+                        document.getElementById('tree1').style.left = Math.random() * 40 + 10 + '%';
+                        document.getElementById('tree2').style.left = Math.random() * 30 + 60 + '%';
+                        showFloatingText('Trees planted! 🌳', 45, 60);
+                    }, 1000);
+                    break;
+
+                case 'changeWeather':
+                    userMessage = "Make it sunset";
+                    aiResponse = "Painting the sky in sunset colors... 🌅✨";
+
+                    setTimeout(() => {
+                        document.querySelector('.demo-world').style.background = weatherStates.sunset;
+                        document.getElementById('sun').textContent = '🌇';
+                        currentWeather = 'sunset';
+                        showFloatingText('Sunset magic! 🌅', 45, 60);
+                    }, 1000);
+                    break;
+
+                case 'more':
+                    userMessage = "Add some magic";
+                    aiResponse = " sprinkling stardust... ✨🌟✨";
+
+                    setTimeout(() => {
+                        for (let i = 0; i < 10; i++) {
+                            setTimeout(() => {
+                                const star = document.createElement('div');
+                                star.className = 'object';
+                                star.innerHTML = '⭐';
+                                star.style.fontSize = '30px';
+                                star.style.bottom = Math.random() * 200 + 100 + 'px';
+                                star.style.left = Math.random() * 100 + '%';
+                                star.style.animation = 'float 3s ease-in-out infinite';
+                                star.style.animationDelay = Math.random() * 3 + 's';
+                                document.getElementById('gameWorld').appendChild(star);
+                            }, i * 200);
+                        }
+                        showFloatingText('Magic everywhere! ✨', 45, 60);
+                    }, 1000);
+                    break;
+
+                case 'custom':
+                    userMessage = document.getElementById('userInput').value;
+                    aiResponse = "Creating something special... ✨";
+
+                    // Generic creation for custom input
+                    setTimeout(() => {
+                        const objects = ['🌸', '🦋', '🐰', '🦊', '🌺', '🍄'];
+                        const randomObject = objects[Math.floor(Math.random() * objects.length)];
+                        const newObj = document.createElement('div');
+                        newObj.className = 'object';
+                        newObj.innerHTML = randomObject;
+                        newObj.style.fontSize = '40px';
+                        newObj.style.bottom = 100 + 'px';
+                        newObj.style.left = Math.random() * 80 + 10 + '%';
+                        newObj.style.animation = 'float 3s ease-in-out infinite';
+                        document.getElementById('gameWorld').appendChild(newObj);
+                        showFloatingText('Created! ' + randomObject, 45, 60);
+                    }, 1500);
+                    break;
+            }
+
+            // Add user message
+            const userMsgDiv = document.createElement('div');
+            userMsgDiv.className = 'message user-message';
+            userMsgDiv.textContent = userMessage;
+            chatMessages.appendChild(userMsgDiv);
+
+            // Add AI response with delay
+            setTimeout(() => {
+                const aiMsgDiv = document.createElement('div');
+                aiMsgDiv.className = 'message ai-message';
+                aiMsgDiv.textContent = aiResponse;
+                chatMessages.appendChild(aiMsgDiv);
+
+                // Scroll to bottom
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                // Hide progress indicator
+                progressIndicator.classList.remove('show');
+
+                // Show celebration
+                setTimeout(() => {
+                    if (type !== 'more') {
+                        showCelebration('✨');
+                    } else {
+                        showCelebration('🌟');
+                    }
+                }, 500);
+
+                // Track creations
+                creations++;
+                if (creations === 1) {
+                    setTimeout(() => {
+                        showAchievement('First Creation! 🎉', 'You are now a SuperInstance Creator!');
+                    }, 1000);
+                }
+            }, 800);
+
+            // Clear input for custom messages
+            if (type === 'custom') {
+                document.getElementById('userInput').value = '';
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+
+            if (message) {
+                createMagic('custom');
+            }
+        }
+
+        function showCelebration(emoji) {
+            const celebration = document.createElement('div');
+            celebration.className = 'celebration';
+            celebration.textContent = emoji;
+            document.body.appendChild(celebration);
+
+            setTimeout(() => {
+                celebration.remove();
+            }, 2000);
+        }
+
+        function showFloatingText(text, x, y) {
+            const floatingText = document.createElement('div');
+            floatingText.className = 'floating-text';
+            floatingText.textContent = text;
+            floatingText.style.left = x + '%';
+            floatingText.style.bottom = y + 'px';
+            document.getElementById('gameWorld').appendChild(floatingText);
+
+            setTimeout(() => {
+                floatingText.remove();
+            }, 3000);
+        }
+
+        function showAchievement(title, message) {
+            const achievement = document.createElement('div');
+            achievement.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 20px;
+                box-shadow: 0 10px 25px rgba(251, 191, 36, 0.4);
+                z-index: 1000;
+                animation: slideIn 0.5s ease-out;
+                max-width: 300px;
+            `;
+
+            achievement.innerHTML = `
+                <div style="font-weight: 600; font-size: 1.1rem; margin-bottom: 5px;">${title}</div>
+                <div style="font-size: 0.9rem; opacity: 0.9;">${message}</div>
+            `;
+
+            // Add animation
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideIn {
+                    from {
+                        transform: translateX(100%);
+                        opacity: 0;
+                    }
+                    to {
+                        transform: translateX(0);
+                        opacity: 1;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+
+            document.body.appendChild(achievement);
+
+            setTimeout(() => {
+                achievement.remove();
+                style.remove();
+            }, 5000);
+        }
+
+        // Allow Enter key to send message
+        document.getElementById('userInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Add some initial sparkles
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => {
+                        showCelebration('✨');
+                    }, i * 300);
+                }
+            }, 500);
+        });
+    </script>
+</body>
+</html>

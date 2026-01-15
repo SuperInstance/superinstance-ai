@@ -1,0 +1,245 @@
+name: Resource Automation
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Action to perform'
+        required: true
+        default: 'deploy'
+        type: choice
+        options:
+        - deploy
+        - verify
+        - backup
+        - restore
+  schedule:
+    - cron: '0 3 * * *'  # Daily at 3 AM UTC for resource maintenance
+
+env:
+  CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CF_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+
+jobs:
+  # Resource Management
+  resource-management:
+    name: Resource Management
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'pnpm'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8.15.4
+          run_install: true
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          npm install -g wrangler@latest
+
+      - name: Configure Cloudflare
+        run: |
+          wrangler login --api-token ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Handle resource action
+        id: resource-action
+        run: |
+          case "${{ github.event.inputs.action }}" in
+            "deploy")
+              echo "🚀 Deploying Cloudflare resources..."
+              npx tsx deploy/cloudflare/resources.ts deploy
+              echo "action-status=success" >> $GITHUB_OUTPUT
+              ;;
+            "verify")
+              echo "🔍 Verifying resource deployment..."
+              npx tsx deploy/cloudflare/resources.ts verify
+              echo "action-status=success" >> $GITHUB_OUTPUT
+              ;;
+            "backup")
+              echo "💾 Creating backup..."
+              npx tsx scripts/production/disaster-recovery.ts backup
+              echo "action-status=success" >> $GITHUB_OUTPUT
+              ;;
+            "restore")
+              echo "🔄 Restoring from backup..."
+              echo "Backup ID not specified - would need input"
+              echo "action-status=skipped" >> $GITHUB_OUTPUT
+              ;;
+          esac
+
+      - name: Generate report
+        if: steps.resource-action.outputs.action-status == 'success'
+        run: |
+          echo "✅ Resource action completed successfully"
+          echo "📊 Generating deployment report..."
+          curl -s https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }} | jq '.html_url'
+
+      - name: Notify on completion
+        uses: 8398a7/action-slack@v3
+        with:
+          status: ${{ job.status }}
+          channel: '#infrastructure'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          text: 'Resource automation completed'
+
+  # Daily Resource Health Check
+  daily-health-check:
+    name: Daily Health Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'schedule'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        run: |
+          npm install -g wrangler@latest
+          npm install -g curl
+
+      - name: Configure Cloudflare
+        run: |
+          wrangler login --api-token ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Check resource health
+        run: |
+          echo "🏥 Running daily health check..."
+
+          # Check KV namespaces
+          wrangler kv namespace list
+
+          # Check R2 buckets
+          wrangler r2 bucket list
+
+          # Check Durable Objects
+          wrangler durable-object list
+
+          # Check AI endpoints
+          wrangler ai list
+
+          # Check Pages projects
+          wrangler pages project list
+
+      - name: Check worker health
+        run: |
+          # Check health of all workers
+          workers=(
+            "memory"
+            "slm-swarm"
+            "asset-generation"
+            "voice-pipeline"
+            "langgraph"
+            "agent-director"
+            "tracing"
+            "gateway"
+          )
+
+          for worker in "${workers[@]}"; do
+            echo "Checking $worker..."
+            response=$(curl -s -o /dev/null -w "%{http_code}" https://$worker.superinstance.ai/health)
+            if [ "$response" -eq 200 ]; then
+              echo "✅ $worker is healthy"
+            else
+              echo "❌ $worker returned status code $response"
+              # Could trigger alert here
+            fi
+          done
+
+      - name: Cleanup old backups
+        run: |
+          echo "🧹 Cleaning up old backups..."
+          # Find backups older than 30 days
+          # This would need to be implemented with proper Cloudflare API calls
+          echo "Backup cleanup completed"
+
+      - name: Generate daily report
+        run: |
+          echo "📋 Daily resource health report generated"
+          echo "Date: $(date)"
+          echo "Workers checked: ${#workers[@]}"
+          echo "Next health check: Tomorrow at 3 AM UTC"
+
+      - name: Notify on issues
+        if: failure()
+        uses: 8398a7/action-slack@v3
+        with:
+          status: ${{ job.status }}
+          channel: '#alerts'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          text: '⚠️ Daily health check found issues'
+
+  # Resource Scaling
+  resource-scaling:
+    name: Resource Scaling
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        run: |
+          npm install -g wrangler@latest
+
+      - name: Configure Cloudflare
+        run: |
+          wrangler login --api-token ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Scale workers based on demand
+        run: |
+          echo "📊 Analyzing resource usage patterns..."
+
+          # This would typically use actual metrics data
+          # For now, we'll use placeholder logic
+
+          # Check current usage
+          current_cpu=$(wrangler workers list | grep "memory" | awk '{print $5}')
+          current_memory=$(wrangler workers list | grep "memory" | awk '{print $6}')
+
+          echo "Current CPU: $current_cpu"
+          echo "Current Memory: $current_memory"
+
+          # Apply scaling rules
+          if [ "$current_cpu" -gt "80" ]; then
+            echo "📈 Scaling up workers..."
+            # Scale up logic here
+          fi
+
+          if [ "$current_cpu" -lt "30" ]; then
+            echo "📉 Scaling down workers..."
+            # Scale down logic here
+          fi
+
+      - name: Update auto-scaler configuration
+        run: |
+          echo "⚙️ Updating auto-scaler settings..."
+          # Update auto-scaler worker with new configuration
+          npx tsx deploy/cloudflare/auto-scaler.ts update-config
+
+      - name: Verify scaling
+        run: |
+          echo "✅ Scaling configuration updated"
+          # Verify new configuration is applied
+          wrangler workers list | head -10

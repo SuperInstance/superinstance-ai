@@ -285,4 +285,29 @@ export * from './error-sanitizer';
 
 export * from './enhanced-headers';
 
-export default SecurityUtils;
+// Trust-Building Security Architecture
+export * from './trust-builder';
+export * from './permission-wizard';
+export * from './automatic-protector';
+export * from './trust-transparency';
+export * from './collaboration-security';
+export * from './trust-dashboard';
+
+// Default exports
+export { SecurityUtils } from './index';
+export { TrustBuilder } from './trust-builder';
+export { PermissionWizard } from './permission-wizard';
+export { AutomaticProtector } from './automatic-protector';
+export { TrustTransparency } from './trust-transparency';
+export { CollaborationSecurity } from './collaboration-security';
+export { SecurityTrustDashboard } from './trust-dashboard';
+
+export default {
+  SecurityUtils,
+  TrustBuilder,
+  PermissionWizard,
+  AutomaticProtector,
+  TrustTransparency,
+  CollaborationSecurity,
+  SecurityTrustDashboard,
+};

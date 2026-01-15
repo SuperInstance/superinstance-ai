@@ -44,6 +44,8 @@ interface VoiceAssistantContentProps {
   isProcessing: boolean;
   lastResponse: string;
   error: string | null;
+  spatialEnabled: boolean;
+  gestureMode: boolean;
 
   onToggleListening: () => void;
   onSettingsChange: (settings: Partial<VoiceSettings>) => void;
@@ -52,6 +54,8 @@ interface VoiceAssistantContentProps {
   onClearHistory: () => void;
   onSelectCommand: (command: VoiceCommand) => void;
   onDismissError: () => void;
+  onToggleSpatialMode: () => void;
+  onToggleGestureMode: () => void;
 }
 
 // ============================================================================
@@ -69,6 +73,8 @@ const VoiceAssistantContent: React.FC<VoiceAssistantContentProps> = ({
   isProcessing,
   lastResponse,
   error,
+  spatialEnabled,
+  gestureMode,
   onToggleListening,
   onSettingsChange,
   onReExecuteCommand,
@@ -76,6 +82,8 @@ const VoiceAssistantContent: React.FC<VoiceAssistantContentProps> = ({
   onClearHistory,
   onSelectCommand,
   onDismissError,
+  onToggleSpatialMode,
+  onToggleGestureMode,
 }) => {
   const [activeView, setActiveView] = React.useState<'main' | 'history' | 'settings'>('main');
   const [showSettings, setShowSettings] = React.useState(false);
@@ -205,6 +213,38 @@ const VoiceAssistantContent: React.FC<VoiceAssistantContentProps> = ({
             </div>
           </div>
 
+          {/* Spatial Controls */}
+          <div className="gassist-spatial-container">
+            <div className="spatial-control-buttons">
+              <button
+                className={`spatial-btn ${spatialEnabled ? 'active' : ''}`}
+                onClick={onToggleSpatialMode}
+                title={spatialEnabled ? 'Disable Spatial Mode' : 'Enable Spatial Mode'}
+              >
+                <i className="fa fa-cube" />
+                {spatialEnabled ? '3D ON' : '3D OFF'}
+              </button>
+
+              {spatialEnabled && (
+                <div className="spatial-mode-indicator">
+                  <span className="spatial-status">
+                    <i className="fa fa-circle" style={{ color: spatialEnabled ? '#10b981' : '#ef4444' }} />
+                    {spatialEnabled ? 'Spatial Active' : 'Spatial Inactive'}
+                  </span>
+                </div>
+              )}
+
+              <button
+                className={`spatial-btn ${gestureMode ? 'active' : ''}`}
+                onClick={onToggleGestureMode}
+                title={gestureMode ? 'Disable Gesture Mode' : 'Enable Gesture Mode'}
+              >
+                <i className="fa fa-hand-paper" />
+                {gestureMode ? 'GESTURE' : 'VOICE'}
+              </button>
+            </div>
+          </div>
+
           {/* Language Selector */}
           <div className="gassist-language-container">
             <LanguageSelector
@@ -308,6 +348,12 @@ export class VoiceAssistantPanel extends ReactWidget {
   private error: string | null = null;
   private currentTranscriptStartTime = 0;
 
+  // Spatial computing state
+  private spatialEnabled = false;
+  private gestureMode = false;
+  private spatialEngine: any = null;
+  private spatialSession: any = null;
+
   // Animation frame ID for visualizer updates
   private visualizerInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -355,6 +401,8 @@ export class VoiceAssistantPanel extends ReactWidget {
         isProcessing={this.isProcessing}
         lastResponse={this.lastResponse}
         error={this.error}
+        spatialEnabled={this.spatialEnabled}
+        gestureMode={this.gestureMode}
         onToggleListening={this.handleToggleListening}
         onSettingsChange={this.handleSettingsChange}
         onReExecuteCommand={this.handleReExecuteCommand}
@@ -362,6 +410,8 @@ export class VoiceAssistantPanel extends ReactWidget {
         onClearHistory={this.handleClearHistory}
         onSelectCommand={this.handleSelectCommand}
         onDismissError={this.handleDismissError}
+        onToggleSpatialMode={this.handleToggleSpatialMode}
+        onToggleGestureMode={this.handleToggleGestureMode}
       />
     );
   }
@@ -817,7 +867,195 @@ export class VoiceAssistantPanel extends ReactWidget {
       showMessage(message: string, type?: string): void {
         console.log('[G-Assist] Message:', type, message);
       },
+
+      // Spatial Computing Operations
+      async createSpatialComponent(componentType: string, name?: string): Promise<string> {
+        if (!this.spatialEnabled) return 'Spatial mode is disabled. Enable 3D mode first.';
+        if (this.spatialEngine) {
+          try {
+            return await this.spatialEngine.createComponent({
+              id: `voice_${Date.now()}`,
+              name: name || componentType,
+              type: componentType as any,
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              scale: { x: 1, y: 1, z: 1 },
+              visible: true,
+              interactive: true,
+              properties: { voiceCommand: true, timestamp: Date.now() },
+            });
+          } catch (error) {
+            return `Failed to create spatial component: ${error}`;
+          }
+        }
+        return 'Spatial engine not initialized';
+      },
+
+      async positionSpatialComponent(componentId: string, position: any): Promise<string> {
+        if (!this.spatialEnabled) return 'Spatial mode is disabled.';
+        if (this.spatialEngine) {
+          try {
+            this.spatialEngine.updateComponent(componentId, { position });
+            return `Positioned component ${componentId} to ${JSON.stringify(position)}`;
+          } catch (error) {
+            return `Failed to position component: ${error}`;
+          }
+        }
+        return 'Spatial engine not initialized';
+      },
+
+      async rotateSpatialComponent(componentId: string, rotation: any): Promise<string> {
+        if (!this.spatialEnabled) return 'Spatial mode is disabled.';
+        if (this.spatialEngine) {
+          try {
+            this.spatialEngine.updateComponent(componentId, { rotation });
+            return `Rotated component ${componentId} to ${JSON.stringify(rotation)}`;
+          } catch (error) {
+            return `Failed to rotate component: ${error}`;
+          }
+        }
+        return 'Spatial engine not initialized';
+      },
+
+      async scaleSpatialComponent(componentId: string, scale: any): Promise<string> {
+        if (!this.spatialEnabled) return 'Spatial mode is disabled.';
+        if (this.spatialEngine) {
+          try {
+            this.spatialEngine.updateComponent(componentId, { scale });
+            return `Scaled component ${componentId} to ${JSON.stringify(scale)}`;
+          } catch (error) {
+            return `Failed to scale component: ${error}`;
+          }
+        }
+        return 'Spatial engine not initialized';
+      },
+
+      async connectSpatialComponents(sourceId: string, targetId: string): Promise<string> {
+        if (!this.spatialEnabled) return 'Spatial mode is disabled.';
+        if (this.spatialEngine) {
+          try {
+            return await this.spatialEngine.connectComponents(sourceId, targetId);
+          } catch (error) {
+            return `Failed to connect components: ${error}`;
+          }
+        }
+        return 'Spatial engine not initialized';
+      },
+
+      async changeSpatialEnvironment(environmentType: string): Promise<string> {
+        if (!this.spatialEnabled) return 'Spatial mode is disabled.';
+        if (this.spatialEngine) {
+          try {
+            await this.spatialEngine.changeEnvironment(environmentType);
+            return `Changed to ${environmentType} environment`;
+          } catch (error) {
+            return `Failed to change environment: ${error}`;
+          }
+        }
+        return 'Spatial engine not initialized';
+      },
+
+      async enterXRMode(mode: 'vr' | 'ar' | 'desktop'): Promise<string> {
+        if (!this.spatialEnabled) return 'Spatial mode is disabled.';
+        if (this.spatialEngine) {
+          try {
+            return await this.spatialEngine.enterXRMode(mode);
+          } catch (error) {
+            return `Failed to enter XR mode: ${error}`;
+          }
+        }
+        return 'Spatial engine not initialized';
+      },
+
+      async startSpatialSession(sessionName: string): Promise<string> {
+        if (!this.spatialEnabled) return 'Spatial mode is disabled.';
+        if (this.spatialEngine) {
+          try {
+            this.spatialSession = await this.spatialEngine.createSession(sessionName);
+            return `Started spatial session: ${sessionName}`;
+          } catch (error) {
+            return `Failed to start session: ${error}`;
+          }
+        }
+        return 'Spatial engine not initialized';
+      },
+
+      async createCodeBlock3D(code: string, language: string): Promise<string> {
+        if (!this.spatialEnabled) return 'Spatial mode is disabled.';
+        if (this.spatialEngine && this.spatialSession) {
+          try {
+            const component = await this.spatialSession.addComponent({
+              id: `code_${Date.now()}`,
+              name: `${language} Code Block`,
+              type: 'code',
+              position: { x: Math.random() * 10 - 5, y: Math.random() * 10 - 5, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              scale: { x: 1, y: 1, z: 1 },
+              visible: true,
+              interactive: true,
+              properties: {
+                code,
+                language,
+                voiceCommand: true,
+                timestamp: Date.now()
+              },
+            });
+            return `Created 3D code block: ${component.id}`;
+          } catch (error) {
+            return `Failed to create 3D code block: ${error}`;
+          }
+        }
+        return 'Spatial engine or session not initialized';
+      },
+
+      async toggleGestureRecognition(): Promise<string> {
+        this.gestureMode = !this.gestureMode;
+        return `Gesture recognition ${this.gestureMode ? 'enabled' : 'disabled'}`;
+      },
     };
+  }
+
+  // ========================================================================
+  // Spatial Computing Methods
+  // ========================================================================
+
+  private async handleToggleSpatialMode(): Promise<void> {
+    this.spatialEnabled = !this.spatialEnabled;
+
+    if (this.spatialEnabled) {
+      try {
+        // Initialize spatial computing
+        const { SpatialEngine } = await import('@superinstance/spatial-toolkit');
+        this.spatialEngine = SpatialEngine.getInstance();
+        await this.spatialEngine.initialize();
+        this.messageService.info('Spatial computing mode enabled');
+      } catch (error) {
+        console.error('Failed to initialize spatial engine:', error);
+        this.messageService.error('Failed to initialize spatial computing');
+        this.spatialEnabled = false;
+      }
+    } else {
+      // Clean up spatial computing
+      if (this.spatialEngine) {
+        await this.spatialEngine.destroy();
+        this.spatialEngine = null;
+        this.spatialSession = null;
+        this.messageService.info('Spatial computing mode disabled');
+      }
+    }
+
+    this.update();
+  }
+
+  private async handleToggleGestureMode(): Promise<void> {
+    if (!this.spatialEnabled) {
+      this.messageService.warn('Enable spatial mode first to use gesture recognition');
+      return;
+    }
+
+    this.gestureMode = !this.gestureMode;
+    this.messageService.info(`Gesture recognition ${this.gestureMode ? 'enabled' : 'disabled'}`);
+    this.update();
   }
 
   // ========================================================================

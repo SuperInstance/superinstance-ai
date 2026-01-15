@@ -1,0 +1,638 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Comprehensive Test Suite Pipeline
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# This workflow provides a comprehensive testing pipeline for SuperInstance.AI
+# including unit tests, integration tests, e2e tests, security scanning,
+# performance testing, and code quality checks.
+#
+# Triggers: push, pull_request, workflow_dispatch
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+name: Comprehensive Test Suite
+
+on:
+  push:
+    branches: [ main, develop, feature/* ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+    inputs:
+      test_type:
+        description: 'Type of test to run'
+        required: true
+        type: choice
+        options:
+          - full
+          - unit
+          - integration
+          - e2e
+          - security
+          - performance
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+        default: 'dev'
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+  TEST_RESULTS_DIR: './test-results'
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+# Cache configuration
+cache:
+  paths:
+    - ~/.cache/pnpm
+    - ~/.npm
+    - node_modules
+    - '**/node_modules'
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Environment Setup - Prepare test environment
+  # ═══════════════════════════════════════════════════════════════════════════════
+  setup-environment:
+    name: Setup Test Environment
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    outputs:
+      test-results-url: ${{ steps.upload.outputs.results-url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Test Results Directory
+        run: |
+          mkdir -p ${{ env.TEST_RESULTS_DIR }}
+          mkdir -p ${{ env.TEST_RESULTS_DIR }}/unit
+          mkdir -p ${{ env.TEST_RESULTS_DIR }}/integration
+          mkdir -p ${{ env.TEST_RESULTS_DIR }}/e2e
+          mkdir -p ${{ env.TEST_RESULTS_DIR }}/security
+          mkdir -p ${{ env.TEST_RESULTS_DIR }}/performance
+
+      - name: Upload Test Results
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-setup
+          path: ${{ env.TEST_RESULTS_DIR }}
+          retention-days: 30
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Unit Testing - Run comprehensive unit tests
+  # ═══════════════════════════════════════════════════════════════════════════════
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: [setup-environment]
+    timeout-minutes: 30
+    if: github.event.inputs.test_type == null || github.event.inputs.test_type == 'full' || github.event.inputs.test_type == 'unit'
+
+    strategy:
+      matrix:
+        test-group:
+          - packages
+          - workers
+          - extensions
+          - cli-tools
+      fail-fast: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Type Checking
+        run: pnpm typecheck
+
+      - name: Run Linting
+        run: pnpm lint
+
+      - name: Run Unit Tests - ${{ matrix.test-group }}
+        run: |
+          case "${{ matrix.test-group }}" in
+            "packages")
+              pnpm test:packages
+              ;;
+            "workers")
+              pnpm test:workers
+              ;;
+            "extensions")
+              pnpm test:extensions
+              ;;
+            "cli-tools")
+              pnpm test:cli
+              ;;
+          esac
+        env:
+          JEST_JUNIT_OUTPUT_DIR: ${{ env.TEST_RESULTS_DIR }}/unit
+          JEST_JUNIT_OUTPUT_NAME: jest-${{ matrix.test-group }}.xml
+
+      - name: Upload Unit Test Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results-${{ matrix.test-group }}
+          path: |
+            ${{ env.TEST_RESULTS_DIR }}/unit/
+            ${{ env.TEST_RESULTS_DIR }}/coverage/
+          retention-days: 30
+
+      - name: Publish Unit Test Results
+        uses: dorny/test-reporter@v1
+        if: success() || failure()
+        with:
+          name: Unit Tests
+          path: ${{ env.TEST_RESULTS_DIR }}/unit/jest-*.xml
+          reporter: java-junit
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Integration Testing - Test service integration
+  # ═══════════════════════════════════════════════════════════════════════════════
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: [setup-environment]
+    timeout-minutes: 45
+    if: github.event.inputs.test_type == null || github.event.inputs.test_type == 'full' || github.event.inputs.test_type == 'integration'
+
+    strategy:
+      matrix:
+        service:
+          - gateway
+          - session
+          - memory
+          - escalation
+          - multi-model
+          - training
+          - mcp-server
+      fail-fast: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Start Test Services
+        run: |
+          # Start the specific service for testing
+          cd backend/workers/${{ matrix.service }}
+          pnpm dev &
+          SERVICE_PID=$!
+          echo "SERVICE_PID=$SERVICE_PID" >> $GITHUB_ENV
+          # Wait for service to start
+          sleep 10
+
+      - name: Run Integration Tests - ${{ matrix.service }}
+        run: |
+          cd backend/workers/${{ matrix.service }}
+          pnpm test:integration
+        env:
+          TEST_SERVICE_URL: "http://localhost:8787"
+          SERVICE_PID: ${{ env.SERVICE_PID }}
+          JEST_JUNIT_OUTPUT_DIR: ${{ env.TEST_RESULTS_DIR }}/integration
+          JEST_JUNIT_OUTPUT_NAME: jest-${{ matrix.service }}-integration.xml
+
+      - name: Cleanup Services
+        if: always()
+        run: |
+          if [ ! -z "${{ env.SERVICE_PID }}" ]; then
+            kill ${{ env.SERVICE_PID }}
+          fi
+
+      - name: Upload Integration Test Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-results-${{ matrix.service }}
+          path: ${{ env.TEST_RESULTS_DIR }}/integration/
+          retention-days: 30
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # End-to-End Testing - Test complete workflows
+  # ═══════════════════════════════════════════════════════════════════════════════
+  e2e-tests:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    needs: [setup-environment]
+    timeout-minutes: 60
+    if: github.event.inputs.test_type == null || github.event.inputs.test_type == 'full' || github.event.inputs.test_type == 'e2e'
+
+    strategy:
+      matrix:
+        test-suite:
+          - auth-flows
+          - user-workflows
+          - ai-integration
+          - asset-generation
+          - marketplace
+          - game-integration
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Start Test Infrastructure
+        run: |
+          # Start the full stack for E2E testing
+          docker-compose -f docker-compose.yml -f docker-compose.test.yml up -d
+          sleep 30
+
+      - name: Run E2E Tests - ${{ matrix.test-suite }}
+        run: |
+          pnpm test:e2e -- --testNamePattern="${{ matrix.test-suite }}"
+        env:
+          BASE_URL: "http://localhost:3000"
+          JEST_JUNIT_OUTPUT_DIR: ${{ env.TEST_RESULTS_DIR }}/e2e
+          JEST_JUNIT_OUTPUT_NAME: jest-${{ matrix.test-suite }}-e2e.xml
+
+      - name: Cleanup Test Infrastructure
+        if: always()
+        run: |
+          docker-compose down -v
+          docker-compose rm -f
+
+      - name: Upload E2E Test Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results-${{ matrix.test-suite }}
+          path: ${{ env.TEST_RESULTS_DIR }}/e2e/
+          retention-days: 30
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Security Testing - Comprehensive security scanning
+  # ═══════════════════════════════════════════════════════════════════════════════
+  security-tests:
+    name: Security Tests
+    runs-on: ubuntu-latest
+    needs: [setup-environment]
+    timeout-minutes: 45
+    if: github.event.inputs.test_type == null || github.event.inputs.test_type == 'full' || github.event.inputs.test_type == 'security'
+
+    strategy:
+      matrix:
+        security-tool:
+          - snyk
+          - semgrep
+          - trivy
+          - dependency-check
+          - codeql-analysis
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Security Scanning - ${{ matrix.security-tool }}
+        run: |
+          case "${{ matrix.security-tool }}" in
+            "snyk")
+              pnpm snyk test --json > ${{ env.TEST_RESULTS_DIR }}/security/snyk.json
+              pnpm snyk monitor
+              ;;
+            "semgrep")
+              npx semgrep --config=semgrep-rules --json --output ${{ env.TEST_RESULTS_DIR }}/security/semgrep.json
+              ;;
+            "trivy")
+              npx trivy fs --format json --output ${{ env.TEST_RESULTS_DIR }}/security/trivy.json
+              ;;
+            "dependency-check")
+              npx dependency-check --project "SuperInstance.AI" --scan "./" --format JSON --out ${{ env.TEST_RESULTS_DIR }}/security/dependency-check.json
+              ;;
+            "codeql-analysis")
+              # CodeQL analysis would be configured separately
+              echo "CodeQL analysis placeholder"
+              ;;
+          esac
+
+      - name: Upload Security Test Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-test-results-${{ matrix.security-tool }}
+          path: ${{ env.TEST_RESULTS_DIR }}/security/
+          retention-days: 90
+
+      - name: Create Security Issue on High Severity Findings
+        uses: actions/github-script@v7
+        if: matrix.security-tool == 'snyk'
+        with:
+          script: |
+            const fs = require('fs');
+            const results = JSON.parse(fs.readFileSync('${{ env.TEST_RESULTS_DIR }}/security/snyk.json', 'utf8'));
+
+            if (results && results.vulnerabilities) {
+              const highSeverity = results.vulnerabilities.filter(v => v.severity === 'high' || v.severity === 'critical');
+
+              if (highSeverity.length > 0) {
+                await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title: `High Severity Security Vulnerabilities Found`,
+                  body: `Found ${highSeverity.length} high severity vulnerabilities. Please review the security scan results.`,
+                  labels: ['security', 'vulnerability', 'needs-investigation'],
+                  milestone: 'Security'
+                });
+              }
+            }
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Performance Testing - Performance and load testing
+  # ═══════════════════════════════════════════════════════════════════════════════
+  performance-tests:
+    name: Performance Tests
+    runs-on: ubuntu-latest
+    needs: [setup-environment]
+    timeout-minutes: 30
+    if: github.event.inputs.test_type == null || github.event.inputs.test_type == 'full' || github.event.inputs.test_type == 'performance'
+
+    strategy:
+      matrix:
+        scenario:
+          - api-load-test
+          - worker-scaling
+          - database-performance
+          - asset-generation-performance
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Start Performance Test Infrastructure
+        run: |
+          # Start infrastructure for performance testing
+          docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+          sleep 30
+
+      - name: Run Performance Tests - ${{ matrix.scenario }}
+        run: |
+          node scripts/performance/performance-test-suite.js ${{ matrix.scenario }}
+        env:
+          BASE_URL: "http://localhost:3000"
+          RESULTS_DIR: ${{ env.TEST_RESULTS_DIR }}/performance
+          JEST_JUNIT_OUTPUT_DIR: ${{ env.TEST_RESULTS_DIR }}/performance
+          JEST_JUNIT_OUTPUT_NAME: jest-${{ matrix.scenario }}-performance.xml
+
+      - name: Generate Performance Report
+        run: |
+          node scripts/performance/generate-report.js
+
+      - name: Upload Performance Test Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-test-results-${{ matrix.scenario }}
+          path: |
+            ${{ env.TEST_RESULTS_DIR }}/performance/
+            ${{ env.TEST_RESULTS_DIR }}/performance-report.html
+          retention-days: 90
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Test Results Aggregation - Combine and summarize all test results
+  # ═══════════════════════════════════════════════════════════════════════════════
+  aggregate-results:
+    name: Aggregate Test Results
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests, e2e-tests, security-tests, performance-tests]
+    timeout-minutes: 15
+
+    steps:
+      - name: Download All Test Results
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ env.TEST_RESULTS_DIR }}
+
+      - name: Generate Combined Report
+        run: |
+          node scripts/test/generate-comprehensive-report.js
+
+      - name: Upload Combined Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: comprehensive-test-results
+          path: |
+            ${{ env.TEST_RESULTS_DIR }}/combined-report.html
+            ${{ env.TEST_RESULTS_DIR }}/combined-report.json
+          retention-days: 90
+
+      - name: Comment PR with Test Results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const results = JSON.parse(fs.readFileSync('${{ env.TEST_RESULTS_DIR }}/combined-report.json', 'utf8'));
+
+            const summary = `
+            🧪 **Comprehensive Test Results**
+
+            📊 **Overall Summary:**
+            - Status: ${results.overall.status}
+            - Total Tests: ${results.overall.total}
+            - Passed: ${results.overall.passed}
+            - Failed: ${results.overall.failed}
+            - Coverage: ${results.overall.coverage}%
+
+            🔍 **Detailed Results:**
+            - Unit Tests: ${results.unit.status} (${results.unit.passed}/${results.unit.total})
+            - Integration Tests: ${results.integration.status} (${results.integration.passed}/${results.integration.total})
+            - E2E Tests: ${results.e2e.status} (${results.e2e.passed}/${results.e2e.total})
+            - Security Tests: ${results.security.status} (${results.security.passed}/${results.security.total})
+            - Performance Tests: ${results.performance.status} (${results.performance.passed}/${results.performance.total})
+
+            📁 **Test Results:**
+            - [Combined Report](${{ steps.download.outputs.downloaded-files }}/combined-report.html)
+
+            🔗 **Full Artifacts:**
+            - [All Test Results](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            `;
+
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: summary
+            });
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Quality Gate - Final quality checks before deployment
+  # ═══════════════════════════════════════════════════════════════════════════════
+  quality-gate:
+    name: Quality Gate
+    runs-on: ubuntu-latest
+    needs: [aggregate-results]
+    timeout-minutes: 10
+    if: success()
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Test Results
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ env.TEST_RESULTS_DIR }}
+
+      - name: Check Quality Gates
+        run: |
+          node scripts/test/quality-gate-check.js
+
+      - name: Create Status Check
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: context.sha,
+              state: 'success',
+              target_url: 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}',
+              description: 'Quality gate passed - ready for deployment',
+              context: 'ci/quality-gate'
+            });
+
+  # ═══════════════════════════════════════════════════════════════════════════════
+  # Notify - Send notifications about test results
+  # ═══════════════════════════════════════════════════════════════════════════════
+  notify:
+    name: Send Notifications
+    runs-on: ubuntu-latest
+    needs: [aggregate-results]
+    if: always()
+
+    steps:
+      - name: Determine Test Status
+        id: status
+        run: |
+          if [[ "${{ needs.aggregate-results.result }}" == "success" ]]; then
+            echo "status=success" >> $GITHUB_OUTPUT
+            echo "emoji=🎉" >> $GITHUB_OUTPUT
+            echo "color=good" >> $GITHUB_OUTPUT
+          else
+            echo "status=failure" >> $GITHUB_OUTPUT
+            echo "emoji=❌" >> $GITHUB_OUTPUT
+            echo "color=danger" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Send Slack Notification
+        uses: slackapi/slack-github-action@v1
+        if: always()
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK }}
+          payload: |
+            {
+              "text": "Test Suite ${{ steps.status.outputs.status }}",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*Test Suite* ${{ steps.status.outputs.emoji }}\n*Branch:* `${{ github.ref }}`\n*Commit:* `${{ github.sha }}`\n*Status:* ${{ steps.status.outputs.status }}\n*Run:* <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Results>"
+                  }
+                }
+              ]
+            }
+        continue-on-error: true
+
+      - name: Update PR Status
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const status = '${{ steps.status.outputs.status }}' === 'success' ? 'success' : 'failure';
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: context.sha,
+              state: status,
+              target_url: 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}',
+              description: 'Test suite completed',
+              context: 'ci/test-suite'
+            });

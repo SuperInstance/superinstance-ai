@@ -1,0 +1,214 @@
+{
+  "dashboard": {
+    "title": "SuperInstance.AI Cloudflare Workers",
+    "description": "Real-time monitoring for Theia IDE, Godot Bridge, and Web Demo Workers",
+    "refresh": "5s",
+    "panels": [
+      {
+        "id": "overview",
+        "type": "stat",
+        "title": "System Overview",
+        "targets": [
+          {
+            "expr": "up{job=\"cloudflare-worker\"}",
+            "legend": "Healthy Workers"
+          },
+          {
+            "expr": "rate(http_requests_total[5m])",
+            "legend": "Requests/min"
+          }
+        ],
+        "gridPos": {
+          "h": 4,
+          "w": 12,
+          "x": 0,
+          "y": 0
+        }
+      },
+      {
+        "id": "theia-connections",
+        "type": "graph",
+        "title": "Theia IDE Connections",
+        "targets": [
+          {
+            "expr": "websocket_connections{worker=\"theia-ide\"}",
+            "legend": "Active Connections"
+          },
+          {
+            "expr": "rate(vibe_commands_processed_total[5m])",
+            "legend": "Commands/min"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 4
+        }
+      },
+      {
+        "id": "godot-performance",
+        "type": "graph",
+        "title": "Godot Bridge Performance",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(response_time_seconds_bucket[5m]))",
+            "legend": "95th Percentile Response Time"
+          },
+          {
+            "expr": "rate(scene_operations_processed_total[5m])",
+            "legend": "Scene Operations/min"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 4
+        }
+      },
+      {
+        "id": "demo-activity",
+        "type": "graph",
+        "title": "Web Demo Activity",
+        "targets": [
+          {
+            "expr": "demo_users_active",
+            "legend": "Active Users"
+          },
+          {
+            "expr": "rate(voice_commands_processed_total[5m])",
+            "legend": "Voice Commands/min"
+          },
+          {
+            "expr": "rate(assets_created_total[5m])",
+            "legend": "Assets Created/min"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 12
+        }
+      },
+      {
+        "id": "ai-usage",
+        "type": "graph",
+        "title": "AI Model Usage",
+        "targets": [
+          {
+            "expr": "rate(ai_requests_total[5m])",
+            "legend": "AI Requests/min"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(ai_response_time_seconds_bucket[5m]))",
+            "legend": "Median Response Time"
+          },
+          {
+            "expr": "rate(ai_tokens_used_total[5m])",
+            "legend": "Tokens/min"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 12
+        }
+      },
+      {
+        "id": "cache-performance",
+        "type": "graph",
+        "title": "Cache Performance",
+        "targets": [
+          {
+            "expr": "rate(cache_hits_total[5m])",
+            "legend": "Cache Hits/min"
+          },
+          {
+            "expr": "rate(cache_misses_total[5m])",
+            "legend": "Cache Misses/min"
+          },
+          {
+            "expr": "rate(cache_hits_total[5m]) / (rate(cache_hits_total[5m]) + rate(cache_misses_total[5m]))",
+            "legend": "Cache Hit Rate"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 20
+        }
+      },
+      {
+        "id": "error-rates",
+        "type=": "graph",
+        "title": "Error Rates",
+        "targets": [
+          {
+            "expr": "rate(http_errors_total[5m])",
+            "legend": "HTTP Errors/min"
+          },
+          {
+            "expr": "rate(websocket_errors_total[5m])",
+            "legend": "WebSocket Errors/min"
+          },
+          {
+            "expr": "rate(ai_errors_total[5m])",
+            "legend": "AI Errors/min"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 20
+        }
+      },
+      {
+        "id": "resource-usage",
+        "type": "graph",
+        "title": "Resource Usage",
+        "targets": [
+          {
+            "expr": "worker_memory_usage_bytes",
+            "legend": "Memory Usage"
+          },
+          {
+            "expr": "worker_cpu_usage_percent",
+            "legend": "CPU Usage"
+          },
+          {
+            "expr": "worker_concurrent_requests",
+            "legend": "Concurrent Requests"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 28
+        }
+      },
+      {
+        "id": "geographic-distribution",
+        "type": "piechart",
+        "title": "User Geographic Distribution",
+        "targets": [
+          {
+            "expr": "count by (country) (websocket_connections)",
+            "legend": "Users by Country"
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 28
+        }
+      }
+    ]
+  }
+}

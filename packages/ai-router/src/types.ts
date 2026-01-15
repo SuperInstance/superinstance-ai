@@ -4,7 +4,7 @@
  * Core type definitions for the unified AI nervous system
  */
 
-export type ModelProvider = 'openai' | 'anthropic' | 'google' | 'meta' | 'local' | 'cloudflare';
+export type ModelProvider = 'openai' | 'anthropic' | 'google' | 'meta' | 'local' | 'cloudflare' | 'codegeex' | 'minimax';
 
 export type ModelCapability = 'text' | 'image' | 'audio' | 'video' | 'multimodal' | 'code';
 

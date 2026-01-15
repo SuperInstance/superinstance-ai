@@ -8,6 +8,7 @@
  * "AI is not just a feature - it's the platform's nervous system that makes everything smart."
  */
 
+// Core exports
 export * from './core/ai-nervous-system';
 export * from './core/predictive-engine';
 export * from './core/multimodal-processor';
@@ -18,3 +19,7 @@ export * from './optimization/ux-enhancer';
 export * from './monitoring/enhancement-metrics';
 export * from './types';
 export * from 'config';
+
+// Provider exports
+export * from './providers/codegeex-provider';
+export * from './providers/minimax-provider';

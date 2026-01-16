@@ -36,6 +36,23 @@ export * from './types';
 // Rate limiting (NEW for playable version)
 export * from './rate-limit';
 
+// Error handling (NEW for playable version)
+export * from './error';
+
+// Integration facade (NEW for playable version)
+export {
+  MiniMaxIntegration,
+  createIntegration,
+  getIntegration,
+} from './integration';
+
+export type {
+  IntegrationConfig,
+  RequestResult,
+  IntegrationMetrics,
+  CostInfo,
+} from './integration';
+
 // Pricing and utilities
 export {
   MINIMAX_PRICING,

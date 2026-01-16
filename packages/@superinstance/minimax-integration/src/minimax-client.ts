@@ -8,67 +8,45 @@
  * - 85% quality parity with premium models
  *
  * Research: Round 6 MiniMax-AI Research (docs/research/minimax/)
- * Priority: P0 - Immediate implementation
+ * Priority: P0 - PLAYABLE VERSION
+ *
+ * @see packages/@superinstance/minimax-integration/src/types/ - Type definitions
+ * @see packages/@superinstance/minimax-integration/src/rate-limit/ - Rate limiting
  */
 
 import OpenAI from 'openai';
 
-export interface MiniMaxConfig {
-  apiKey: string;
-  baseURL?: string;
-  model?: 'MiniMax-M2.1' | 'MiniMax-VL-01' | 'MiniMax-Speech-2.6';
-  timeout?: number;
-}
+// Import types from new type modules
+import type {
+  MiniMaxConfig,
+  ChatMessage,
+  ChatCompletionOptions,
+  UsageMetrics,
+} from './types';
 
-export interface MiniMaxPricing {
-  inputCostPerMillion: number;
-  outputCostPerMillion: number;
-  cacheHitDiscount?: number;
-}
+import {
+  MODEL_CAPABILITIES,
+  validateConfig,
+  getDefaultConfig,
+} from './types';
 
-export interface ChatMessage {
-  role: 'system' | 'user' | 'assistant';
-  content: string;
-}
-
-export interface ChatCompletionOptions {
-  temperature?: number;
-  maxTokens?: number;
-  stream?: boolean;
-  stop?: string[];
-}
-
-export interface UsageMetrics {
-  promptTokens: number;
-  completionTokens: number;
-  totalTokens: number;
-  estimatedCost: number;
-}
+import {
+  RateLimitManager,
+  type RateLimitConfig,
+} from './rate-limit';
 
 /**
  * MiniMax pricing (as of 2026-01-15)
  * Source: /docs/research/minimax/MINIMAX_COST_OPTIMIZATION_RESEARCH.md
+ *
+ * @deprecated Use MODEL_CAPABILITIES from types/config-types.ts instead
  */
-export const MINIMAX_PRICING: Record<string, MiniMaxPricing> = {
-  'MiniMax-M2.1': {
-    inputCostPerMillion: 0.30,  // $0.30 per million input tokens
-    outputCostPerMillion: 1.20,  // $1.20 per million output tokens
-    cacheHitDiscount: 0.73,       // 73% discount on cache hits
-  },
-  'MiniMax-VL-01': {
-    inputCostPerMillion: 0.30,
-    outputCostPerMillion: 1.20,
-  },
-  'MiniMax-Speech-2.6': {
-    inputCostPerMillion: 0.10,  // $0.10 per 1K characters
-    outputCostPerMillion: 0.10,
-  },
-};
+export const MINIMAX_PRICING = MODEL_CAPABILITIES;
 
 /**
  * Comparison with premium models (for cost tracking)
  */
-export const PREMIUM_MODEL_PRICING: Record<string, MiniMaxPricing> = {
+export const PREMIUM_MODEL_PRICING = {
   'GPT-4o': {
     inputCostPerMillion: 3.00,
     outputCostPerMillion: 15.00,
@@ -87,19 +65,22 @@ export function calculateSavings(
   promptTokens: number,
   completionTokens: number
 ): { minimaxCost: number; premiumCost: number; savings: number; savingsPercent: number } {
-  const minimaxPricing = MINIMAX_PRICING[model];
-  const premiumPricing = PREMIUM_MODEL_PRICING['GPT-4o'];
+  const modelInfo = MODEL_CAPABILITIES[model as keyof typeof MODEL_CAPABILITIES];
+  if (!modelInfo) {
+    throw new Error(`Unknown model: ${model}`);
+  }
 
   const minimaxCost =
-    (promptTokens / 1_000_000) * minimaxPricing.inputCostPerMillion +
-    (completionTokens / 1_000_000) * minimaxPricing.outputCostPerMillion;
+    (promptTokens / 1_000_000) * modelInfo.pricing.inputCostPerMillion +
+    (completionTokens / 1_000_000) * modelInfo.pricing.outputCostPerMillion;
 
+  const premiumPricing = PREMIUM_MODEL_PRICING['GPT-4o'];
   const premiumCost =
     (promptTokens / 1_000_000) * premiumPricing.inputCostPerMillion +
     (completionTokens / 1_000_000) * premiumPricing.outputCostPerMillion;
 
   const savings = premiumCost - minimaxCost;
-  const savingsPercent = (savings / premiumCost) * 100;
+  const savingsPercent = premiumCost > 0 ? (savings / premiumCost) * 100 : 0;
 
   return { minimaxCost, premiumCost, savings, savingsPercent };
 }
@@ -108,22 +89,47 @@ export function calculateSavings(
  * MiniMax Client Class
  *
  * Provides OpenAI-compatible interface to MiniMax API
- * Supports streaming, chat completion, and cost tracking
+ * Supports streaming, chat completion, rate limiting, and cost tracking
+ *
+ * @example
+ * ```typescript
+ * const client = new MiniMaxClient({
+ *   apiKey: process.env.MINIMAX_API_KEY!,
+ *   model: 'MiniMax-M2.1',
+ *   enableRateLimit: true,
+ * });
+ *
+ * const response = await client.chatCompletion([
+ *   { role: 'user', content: 'Hello!' }
+ * ]);
+ * ```
  */
 export class MiniMaxClient {
   private client: OpenAI;
   private model: string;
   private config: MiniMaxConfig;
+  private rateLimitManager?: RateLimitManager;
+  private totalCost: number = 0;
+  private totalRequests: number = 0;
+  private totalTokens: number = 0;
 
   constructor(config: MiniMaxConfig) {
-    this.config = config;
-    this.model = config.model || 'MiniMax-M2.1';
+    // Validate and merge with defaults
+    const validatedConfig = validateConfig(config);
+    this.config = getDefaultConfig(validatedConfig);
+
+    this.model = this.config.model || 'MiniMax-M2.1';
+
+    // Initialize rate limiting if enabled
+    if (this.config.enableRateLimit && this.config.rateLimit) {
+      this.rateLimitManager = new RateLimitManager(this.config.rateLimit);
+    }
 
     // Initialize OpenAI client with MiniMax base URL
     this.client = new OpenAI({
-      apiKey: config.apiKey,
-      baseURL: config.baseURL || 'https://api.minimax.chat/v1',
-      timeout: config.timeout || 60000,
+      apiKey: this.config.apiKey,
+      baseURL: this.config.baseURL || 'https://api.minimax.chat/v1',
+      timeout: this.config.timeout || 60000,
     });
   }
 
@@ -141,10 +147,24 @@ export class MiniMaxClient {
     content: string;
     usage: UsageMetrics;
     finishReason: string;
+    savings?: ReturnType<typeof calculateSavings>;
   }> {
+    // Check rate limit before making request
+    if (this.rateLimitManager) {
+      const estimatedTokens = this.estimateTokens(messages);
+      const limitCheck = await this.rateLimitManager.checkLimit(estimatedTokens);
+
+      if (!limitCheck.allowed) {
+        throw new Error(
+          `Rate limit exceeded: ${limitCheck.reason || 'Too many requests'}. ` +
+          `Wait ${limitCheck.waitTimeMs ? Math.ceil(limitCheck.waitTimeMs / 1000) : 0}s before retrying.`
+        );
+      }
+    }
+
     const response = await this.client.chat.completions.create({
       model: this.model,
-      messages,
+      messages: messages as any, // Cast for OpenAI compatibility
       temperature: options.temperature ?? 0.7,
       max_tokens: options.maxTokens ?? 4096,
       stream: false,
@@ -155,10 +175,15 @@ export class MiniMaxClient {
     const completionTokens = response.usage?.completion_tokens || 0;
     const totalTokens = response.usage?.total_tokens || 0;
 
-    const pricing = MINIMAX_PRICING[this.model];
+    const modelInfo = MODEL_CAPABILITIES[this.model as keyof typeof MODEL_CAPABILITIES];
     const estimatedCost =
-      (promptTokens / 1_000_000) * pricing.inputCostPerMillion +
-      (completionTokens / 1_000_000) * pricing.outputCostPerMillion;
+      (promptTokens / 1_000_000) * modelInfo.pricing.inputCostPerMillion +
+      (completionTokens / 1_000_000) * modelInfo.pricing.outputCostPerMillion;
+
+    // Track totals
+    this.totalCost += estimatedCost;
+    this.totalRequests += 1;
+    this.totalTokens += totalTokens;
 
     const savings = calculateSavings(this.model, promptTokens, completionTokens);
 
@@ -171,6 +196,7 @@ export class MiniMaxClient {
         estimatedCost,
       },
       finishReason: response.choices[0]?.finish_reason || 'unknown',
+      savings,
     };
   }
 
@@ -190,10 +216,24 @@ export class MiniMaxClient {
     content: string;
     usage: UsageMetrics;
     finishReason: string;
+    savings?: ReturnType<typeof calculateSavings>;
   }> {
+    // Check rate limit before making request
+    if (this.rateLimitManager) {
+      const estimatedTokens = this.estimateTokens(messages);
+      const limitCheck = await this.rateLimitManager.checkLimit(estimatedTokens);
+
+      if (!limitCheck.allowed) {
+        throw new Error(
+          `Rate limit exceeded: ${limitCheck.reason || 'Too many requests'}. ` +
+          `Wait ${limitCheck.waitTimeMs ? Math.ceil(limitCheck.waitTimeMs / 1000) : 0}s before retrying.`
+        );
+      }
+    }
+
     const stream = await this.client.chat.completions.create({
       model: this.model,
-      messages,
+      messages: messages as any, // Cast for OpenAI compatibility
       temperature: options.temperature ?? 0.7,
       max_tokens: options.maxTokens ?? 4096,
       stream: true,
@@ -219,10 +259,17 @@ export class MiniMaxClient {
     }
 
     const totalTokens = promptTokens + completionTokens;
-    const pricing = MINIMAX_PRICING[this.model];
+    const modelInfo = MODEL_CAPABILITIES[this.model as keyof typeof MODEL_CAPABILITIES];
     const estimatedCost =
-      (promptTokens / 1_000_000) * pricing.inputCostPerMillion +
-      (completionTokens / 1_000_000) * pricing.outputCostPerMillion;
+      (promptTokens / 1_000_000) * modelInfo.pricing.inputCostPerMillion +
+      (completionTokens / 1_000_000) * modelInfo.pricing.outputCostPerMillion;
+
+    // Track totals
+    this.totalCost += estimatedCost;
+    this.totalRequests += 1;
+    this.totalTokens += totalTokens;
+
+    const savings = calculateSavings(this.model, promptTokens, completionTokens);
 
     return {
       content: fullContent,
@@ -233,6 +280,7 @@ export class MiniMaxClient {
         estimatedCost,
       },
       finishReason: 'stop',
+      savings,
     };
   }
 
@@ -249,17 +297,81 @@ export class MiniMaxClient {
    * Get model information
    */
   getModelInfo() {
+    const modelInfo = MODEL_CAPABILITIES[this.model as keyof typeof MODEL_CAPABILITIES];
     return {
       model: this.model,
-      contextWindow: this.model === 'MiniMax-M2.1' ? 245_000 : 32_000,
-      pricing: MINIMAX_PRICING[this.model],
+      contextWindow: modelInfo.contextWindow,
+      pricing: modelInfo.pricing,
       features: {
-        streaming: true,
+        streaming: modelInfo.supportsStreaming,
         functionCalling: true,
-        vision: this.model === 'MiniMax-VL-01',
-        speech: this.model === 'MiniMax-Speech-2.6',
+        vision: modelInfo.supportsVision,
+        speech: modelInfo.supportsSpeech,
       },
     };
+  }
+
+  /**
+   * Get total cost tracking for this client instance
+   */
+  getTotalCost() {
+    return {
+      totalCost: this.totalCost,
+      totalRequests: this.totalRequests,
+      totalTokens: this.totalTokens,
+      averageCostPerRequest: this.totalRequests > 0 ? this.totalCost / this.totalRequests : 0,
+      averageTokensPerRequest: this.totalRequests > 0 ? this.totalTokens / this.totalRequests : 0,
+    };
+  }
+
+  /**
+   * Get rate limit metrics (if rate limiting is enabled)
+   */
+  getRateLimitMetrics() {
+    if (!this.rateLimitManager) {
+      return null;
+    }
+    return this.rateLimitManager.getMetrics();
+  }
+
+  /**
+   * Reset client metrics and/or rate limiter
+   */
+  resetMetrics() {
+    this.totalCost = 0;
+    this.totalRequests = 0;
+    this.totalTokens = 0;
+  }
+
+  resetRateLimiter() {
+    this.rateLimitManager?.reset();
+  }
+
+  reset() {
+    this.resetMetrics();
+    this.resetRateLimiter();
+  }
+
+  /**
+   * Estimate token count for messages (rough approximation)
+   * Uses ~4 characters per token heuristic
+   */
+  private estimateTokens(messages: ChatMessage[]): number {
+    let totalChars = 0;
+    for (const msg of messages) {
+      if (typeof msg.content === 'string') {
+        totalChars += msg.content.length;
+      } else {
+        // Multimodal content
+        for (const part of msg.content) {
+          if (part.type === 'text') {
+            totalChars += part.text.length;
+          }
+        }
+      }
+      totalChars += msg.role.length + 10; // Add overhead for role and formatting
+    }
+    return Math.ceil(totalChars / 4);
   }
 }
 
@@ -291,5 +403,10 @@ export function getMiniMaxClient(): MiniMaxClient {
   return defaultClient;
 }
 
-// Export all types and utilities
-export type { MiniMaxConfig, ChatMessage, ChatCompletionOptions, UsageMetrics };
+// Re-export types from the types module for convenience
+export type {
+  MiniMaxConfig,
+  ChatMessage,
+  ChatCompletionOptions,
+  UsageMetrics,
+} from './types';

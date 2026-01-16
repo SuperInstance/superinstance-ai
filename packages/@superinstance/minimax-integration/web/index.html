@@ -94,7 +94,7 @@
 
     .main-grid {
       display: grid;
-      grid-template-columns: 350px 1fr 300px;
+      grid-template-columns: 280px 320px 1fr 280px;
       gap: 20px;
       min-height: calc(100vh - 200px);
     }
@@ -369,6 +369,141 @@
     ::-webkit-scrollbar-track { background: var(--bg-primary); }
     ::-webkit-scrollbar-thumb { background: var(--border); }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent-zai); }
+
+    /* Image Generation Panel Styles */
+    .image-panel { grid-row: span 2; }
+
+    .image-input-section { margin-bottom: 20px; }
+
+    .input-type-selector {
+      display: flex;
+      gap: 5px;
+    }
+
+    .input-type-btn {
+      flex: 1;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 10px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .input-type-btn:hover {
+      border-color: var(--accent-zai);
+      color: var(--text-primary);
+    }
+
+    .input-type-btn.active {
+      background: var(--accent-zai);
+      border-color: var(--accent-zai);
+      color: var(--bg-primary);
+    }
+
+    .image-textarea {
+      width: 100%;
+      min-height: 80px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 12px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    .image-textarea:focus {
+      outline: none;
+      border-color: var(--accent-zai);
+    }
+
+    .generate-btn {
+      width: 100%;
+      background: var(--bg-tertiary);
+      border: 2px solid var(--accent-zai);
+      color: var(--accent-zai);
+      padding: 15px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.3s ease;
+      margin-bottom: 20px;
+    }
+
+    .generate-btn:hover {
+      background: var(--accent-zai);
+      color: var(--bg-primary);
+      box-shadow: var(--glow-zai);
+    }
+
+    .generate-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-icon { font-size: 16px; }
+
+    .image-preview {
+      background: var(--bg-tertiary);
+      border: 1px dashed var(--border);
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .preview-placeholder {
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .placeholder-text {
+      font-size: 12px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .image-preview img {
+      max-width: 100%;
+      max-height: 300px;
+      object-fit: contain;
+    }
+
+    .image-loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .image-loading.active { display: block; }
+
+    .dots::after {
+      content: '';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+
+    @keyframes dots {
+      0%, 20% { content: ''; }
+      40% { content: '.'; }
+      60% { content: '..'; }
+      80%, 100% { content: '...'; }
+    }
   </style>
 </head>
 <body>
@@ -445,6 +580,51 @@ Try:
         <div class="input-area">
           <textarea class="message-input" id="messageInput" placeholder="Type your message..." rows="1"></textarea>
           <button class="send-btn" id="sendBtn">Send</button>
+        </div>
+      </div>
+
+      <div class="panel image-panel">
+        <div class="panel-header">Image Generation</div>
+
+        <div class="image-input-section">
+          <label class="input-label">Input Type</label>
+          <div class="input-type-selector">
+            <button class="input-type-btn active" data-type="text">Text to Image</button>
+            <button class="input-type-btn" data-type="url">Image URL</button>
+            <button class="input-type-btn" data-type="file">Upload Image</button>
+          </div>
+        </div>
+
+        <div class="image-text-input" id="imageTextInput">
+          <label class="input-label">Prompt</label>
+          <textarea class="image-textarea" id="imagePrompt" placeholder="Describe the image you want to create..."></textarea>
+        </div>
+
+        <div class="image-url-input" id="imageUrlInput" style="display: none;">
+          <label class="input-label">Image URL</label>
+          <input type="text" class="api-input" id="imageUrl" placeholder="https://example.com/image.jpg">
+        </div>
+
+        <div class="image-file-input" id="imageFileInput" style="display: none;">
+          <label class="input-label">Upload Image</label>
+          <input type="file" class="api-input" id="imageFile" accept="image/*">
+          <div class="file-info" style="font-size: 10px; color: var(--text-secondary); margin-top: 5px;">
+            Supported: JPG, PNG, GIF, WebP
+          </div>
+        </div>
+
+        <button class="generate-btn" id="generateBtn">
+          <span class="btn-icon">🎨</span> Generate Image
+        </button>
+
+        <div class="image-preview" id="imagePreview">
+          <div class="preview-placeholder">
+            <div class="placeholder-text">Generated image will appear here</div>
+          </div>
+        </div>
+
+        <div class="image-loading" id="imageLoading">
+          <span>Generating image</span><span class="dots">...</span>
         </div>
       </div>
 
@@ -610,6 +790,158 @@ Try:
     sendBtn.addEventListener('click', send);
     input.addEventListener('keypress', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+
+    // Image Generation Panel Functionality
+    let currentImageType = 'text';
+    const generateBtn = document.getElementById('generateBtn');
+    const imagePreview = document.getElementById('imagePreview');
+    const imageLoading = document.getElementById('imageLoading');
+    const imagePrompt = document.getElementById('imagePrompt');
+    const imageUrl = document.getElementById('imageUrl');
+    const imageFile = document.getElementById('imageFile');
+    const imageTextInput = document.getElementById('imageTextInput');
+    const imageUrlInput = document.getElementById('imageUrlInput');
+    const imageFileInput = document.getElementById('imageFileInput');
+
+    // Input type selector
+    document.querySelectorAll('.input-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.input-type-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentImageType = btn.dataset.type;
+
+        // Toggle input visibility
+        imageTextInput.style.display = currentImageType === 'text' ? 'block' : 'none';
+        imageUrlInput.style.display = currentImageType === 'url' ? 'block' : 'none';
+        imageFileInput.style.display = currentImageType === 'file' ? 'block' : 'none';
+
+        // Update button text
+        const btnText = currentImageType === 'text' ? 'Generate Image' :
+                       currentImageType === 'url' ? 'Analyze Image' : 'Process Image';
+        generateBtn.innerHTML = '<span class="btn-icon">🎨</span> ' + btnText;
+      });
+    });
+
+    // Generate/Process image
+    generateBtn.addEventListener('click', async () => {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        showError('Enter API key first');
+        return;
+      }
+
+      const requestData = {
+        provider: currentProvider,
+        model: modelSelect.value,
+        apiKey: key,
+        baseUrl: baseUrlInput.value.trim() || (currentProvider === 'zai' ? 'https://open.bigmodel.cn/api/paas/v4' : 'https://api.minimax.chat/v1'),
+      };
+
+      // Get input data based on type
+      if (currentImageType === 'text') {
+        const prompt = imagePrompt.value.trim();
+        if (!prompt) {
+          showError('Enter an image prompt');
+          return;
+        }
+        requestData.prompt = prompt;
+      } else if (currentImageType === 'url') {
+        const url = imageUrl.value.trim();
+        if (!url) {
+          showError('Enter an image URL');
+          return;
+        }
+        requestData.imageUrl = url;
+      } else if (currentImageType === 'file') {
+        if (!imageFile.files || imageFile.files.length === 0) {
+          showError('Select an image file');
+          return;
+        }
+      }
+
+      // Show loading state
+      generateBtn.disabled = true;
+      imageLoading.classList.add('active');
+      const placeholder = document.createElement('div');
+      placeholder.className = 'preview-placeholder';
+      const placeholderText = document.createElement('div');
+      placeholderText.className = 'placeholder-text';
+      placeholderText.textContent = 'Processing...';
+      placeholder.appendChild(placeholderText);
+      imagePreview.innerHTML = '';
+      imagePreview.appendChild(placeholder);
+      error.classList.remove('active');
+
+      try {
+        let response;
+        if (currentImageType === 'file') {
+          // Use FormData for file upload
+          const formData = new FormData();
+          formData.append('provider', requestData.provider);
+          formData.append('model', requestData.model);
+          formData.append('apiKey', requestData.apiKey);
+          formData.append('baseUrl', requestData.baseUrl);
+          formData.append('image', imageFile.files[0]);
+
+          response = await fetch('/api/image', {
+            method: 'POST',
+            body: formData,
+          });
+        } else {
+          response = await fetch('/api/image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestData),
+          });
+        }
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.error || 'Image processing failed');
+        }
+
+        const data = await response.json();
+
+        // Clear preview
+        imagePreview.innerHTML = '';
+
+        // Display result
+        if (data.imageUrl) {
+          const img = document.createElement('img');
+          img.src = data.imageUrl;
+          img.alt = 'Generated/Processed Image';
+          imagePreview.appendChild(img);
+        } else if (data.analysis) {
+          const placeholder = document.createElement('div');
+          placeholder.className = 'preview-placeholder';
+          const placeholderText = document.createElement('div');
+          placeholderText.className = 'placeholder-text';
+          placeholderText.textContent = data.analysis;
+          placeholder.appendChild(placeholderText);
+          imagePreview.appendChild(placeholder);
+        }
+
+        // Update metrics if available
+        if (data.metrics) {
+          updateMetrics(data.metrics);
+        }
+
+      } catch (err) {
+        const errorMsg = err instanceof Error ? err.message : 'Unknown error';
+        showError(errorMsg);
+        const placeholder = document.createElement('div');
+        placeholder.className = 'preview-placeholder';
+        const placeholderText = document.createElement('div');
+        placeholderText.className = 'placeholder-text';
+        placeholderText.textContent = 'Error: ' + errorMsg;
+        placeholder.appendChild(placeholderText);
+        imagePreview.innerHTML = '';
+        imagePreview.appendChild(placeholder);
+      } finally {
+        generateBtn.disabled = false;
+        imageLoading.classList.remove('active');
+      }
     });
   </script>
 </body>

@@ -23,6 +23,26 @@ interface ChatResponse {
   gpt4oCost: number;
 }
 
+interface ImageRequest {
+  provider: 'zai' | 'minimax';
+  model: string;
+  apiKey: string;
+  baseUrl: string;
+  prompt?: string;
+  imageUrl?: string;
+  imageBase64?: string;
+}
+
+interface ImageResponse {
+  imageUrl?: string;
+  analysis?: string;
+  metrics?: {
+    tokens: number;
+    cost: number;
+    gpt4oCost: number;
+  };
+}
+
 const PRICING = {
   'z.ai': {
     'glm-4': { input: 0.5, output: 0.5 },
@@ -647,7 +667,7 @@ export default {
     const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     };
 
     if (request.method === 'OPTIONS') {
@@ -668,6 +688,51 @@ export default {
       try {
         const body: ChatRequest = await request.json();
         const result = await handleChatRequest(body);
+        return new Response(JSON.stringify(result), {
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        });
+      } catch (error) {
+        return new Response(JSON.stringify({
+          error: error instanceof Error ? error.message : 'Unknown error'
+        }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        });
+      }
+    }
+
+    // Image generation/analysis endpoint
+    if (url.pathname === '/api/image' && request.method === 'POST') {
+      try {
+        const contentType = request.headers.get('content-type') || '';
+
+        let imageReq: ImageRequest;
+
+        if (contentType.includes('multipart/form-data')) {
+          // Handle file upload
+          const formData = await request.formData();
+
+          // Convert file to base64 (FormDataEntry can be string, File, or Blob)
+          let imageBase64: string | undefined;
+          const fileEntry = formData.get('image');
+          if (fileEntry && typeof fileEntry !== 'string') {
+            // It's a File or Blob-like object
+            imageBase64 = await blobToBase64(fileEntry as Blob);
+          }
+
+          imageReq = {
+            provider: formData.get('provider') as 'zai' | 'minimax',
+            model: formData.get('model') as string,
+            apiKey: formData.get('apiKey') as string,
+            baseUrl: formData.get('baseUrl') as string,
+            imageBase64,
+          };
+        } else {
+          // Handle JSON request (text-to-image or image URL)
+          imageReq = await request.json() as ImageRequest;
+        }
+
+        const result = await handleImageRequest(imageReq);
         return new Response(JSON.stringify(result), {
           headers: { 'Content-Type': 'application/json', ...corsHeaders },
         });
@@ -747,4 +812,296 @@ function calculateCosts(
     cost: Math.max(cost, 0),
     gpt4oCost: Math.max(gpt4oCost, 0),
   };
+}
+
+// ============================================================================
+// Image Generation and Analysis
+// ============================================================================
+
+async function handleImageRequest(req: ImageRequest): Promise<ImageResponse> {
+  const { provider, model, apiKey, baseUrl, prompt, imageUrl, imageBase64 } = req;
+
+  // Text to image generation
+  if (prompt && !imageUrl && !imageBase64) {
+    return await handleTextToImage(provider, model, apiKey, baseUrl, prompt);
+  }
+
+  // Image analysis (from URL or base64)
+  if (imageUrl || imageBase64) {
+    return await handleImageAnalysis(provider, model, apiKey, baseUrl, imageUrl, imageBase64, prompt);
+  }
+
+  throw new Error('Invalid image request: provide prompt for generation or imageUrl/imageBase64 for analysis');
+}
+
+async function handleTextToImage(
+  provider: string,
+  model: string,
+  apiKey: string,
+  baseUrl: string,
+  prompt: string
+): Promise<ImageResponse> {
+  // For z.ai (Zhipu), use their image generation API
+  if (provider === 'zai') {
+    return await generateImageZhipu(apiKey, prompt);
+  }
+
+  // For MiniMax, use their VL model for image understanding or text-to-image
+  if (provider === 'minimax') {
+    return await generateImageMiniMax(apiKey, baseUrl, prompt);
+  }
+
+  throw new Error('Unsupported provider for image generation: ' + provider);
+}
+
+async function generateImageZhipu(apiKey: string, prompt: string): Promise<ImageResponse> {
+  const url = 'https://open.bigmodel.cn/api/paas/v4/images/generations';
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + apiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'cogview-3', // Zhipu's image generation model
+      prompt: prompt,
+      size: '1024x1024',
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error('Zhipu image generation error: ' + response.status + ' ' + errorText);
+  }
+
+  const data = await response.json();
+
+  // Extract image URL from response
+  const imageUrl = data.data?.[0]?.url || data.image_url;
+
+  if (!imageUrl) {
+    throw new Error('No image URL in response');
+  }
+
+  return {
+    imageUrl,
+    metrics: {
+      tokens: 1000, // Estimated
+      cost: 0.05, // Estimated cost
+      gpt4oCost: 0.15,
+    },
+  };
+}
+
+async function generateImageMiniMax(apiKey: string, baseUrl: string, prompt: string): Promise<ImageResponse> {
+  // MiniMax uses text-to-image API
+  const url = baseUrl.replace('/v1', '') + '/text-to-image/v1';
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + apiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      prompt: prompt,
+      size: '1024x1024',
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error('MiniMax image generation error: ' + response.status + ' ' + errorText);
+  }
+
+  const data = await response.json();
+
+  // Extract image URL from response
+  const imageUrl = data.image_url || data.image?.url || data.url;
+
+  if (!imageUrl) {
+    throw new Error('No image URL in response');
+  }
+
+  return {
+    imageUrl,
+    metrics: {
+      tokens: 1000,
+      cost: 0.04,
+      gpt4oCost: 0.15,
+    },
+  };
+}
+
+async function handleImageAnalysis(
+  provider: string,
+  model: string,
+  apiKey: string,
+  baseUrl: string,
+  imageUrl?: string,
+  imageBase64?: string,
+  prompt?: string
+): Promise<ImageResponse> {
+  const analysisPrompt = prompt || 'Analyze this image in detail. Describe what you see.';
+
+  let base64Image: string | undefined;
+
+  // Use provided base64 or fetch from URL
+  if (imageBase64) {
+    base64Image = imageBase64;
+  } else if (imageUrl) {
+    base64Image = await imageUrlToBase64(imageUrl);
+  }
+
+  if (!base64Image) {
+    throw new Error('No image data available');
+  }
+
+  // Use vision model for analysis
+  if (provider === 'zai') {
+    return await analyzeImageZhipu(apiKey, base64Image, analysisPrompt);
+  }
+
+  if (provider === 'minimax') {
+    return await analyzeImageMiniMax(apiKey, baseUrl, base64Image, analysisPrompt);
+  }
+
+  throw new Error('Unsupported provider for image analysis: ' + provider);
+}
+
+async function analyzeImageZhipu(apiKey: string, base64Image: string, prompt: string): Promise<ImageResponse> {
+  const url = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + apiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'glm-4v', // GLM-4 Vision model
+      messages: [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'image_url',
+              image_url: {
+                url: base64Image,
+              },
+            },
+            {
+              type: 'text',
+              text: prompt,
+            },
+          ],
+        },
+      ],
+      max_tokens: 2000,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error('Zhipu image analysis error: ' + response.status + ' ' + errorText);
+  }
+
+  const data = await response.json();
+  const analysis = data.choices[0]?.message?.content || 'No analysis available';
+
+  const tokens = data.usage?.total_tokens || 500;
+  const cost = (tokens / 1_000_000) * 0.5; // GLM-4V pricing
+  const gpt4oCost = (tokens / 1_000_000) * 3.0;
+
+  return {
+    analysis,
+    metrics: { tokens, cost, gpt4oCost },
+  };
+}
+
+async function analyzeImageMiniMax(apiKey: string, baseUrl: string, base64Image: string, prompt: string): Promise<ImageResponse> {
+  const url = baseUrl + '/chat/completions';
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + apiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'MiniMax-VL-01', // MiniMax Vision-Language model
+      messages: [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'image_url',
+              image_url: {
+                url: base64Image,
+              },
+            },
+            {
+              type: 'text',
+              text: prompt,
+            },
+          ],
+        },
+      ],
+      max_tokens: 2000,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error('MiniMax image analysis error: ' + response.status + ' ' + errorText);
+  }
+
+  const data = await response.json();
+  const analysis = data.choices[0]?.message?.content || 'No analysis available';
+
+  const tokens = data.usage?.total_tokens || 500;
+  const cost = (tokens / 1_000_000) * 1.2; // MiniMax VL pricing
+  const gpt4oCost = (tokens / 1_000_000) * 15.0;
+
+  return {
+    analysis,
+    metrics: { tokens, cost, gpt4oCost },
+  };
+}
+
+// Helper functions
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  const arrayBuffer = await blob.arrayBuffer();
+  const bytes = new Uint8Array(arrayBuffer);
+
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+
+  // Detect content type from blob
+  const contentType = blob.type || 'image/jpeg';
+  return `data:${contentType};base64,` + btoa(binary);
+}
+
+async function imageUrlToBase64(imageUrl: string): Promise<string> {
+  const response = await fetch(imageUrl);
+  if (!response.ok) {
+    throw new Error('Failed to fetch image: ' + response.statusText);
+  }
+
+  const blob = await response.blob();
+  const arrayBuffer = await blob.arrayBuffer();
+  const bytes = new Uint8Array(arrayBuffer);
+
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+
+  // Detect content type
+  const contentType = blob.type || 'image/jpeg';
+  return `data:${contentType};base64,` + btoa(binary);
 }

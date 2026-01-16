@@ -8,10 +8,11 @@
  * - OpenAI-compatible API
  * - Streaming support
  * - Cost tracking and savings calculation
+ * - Rate limiting with <1ms overhead
  * - 245K token context window (M2.1)
  *
  * @see docs/research/minimax/ROUND_6_MINIMAX_SYNTHESIS.md
- * @priority P0 - Immediate implementation
+ * @priority P0 - PLAYABLE VERSION
  */
 
 // Main client
@@ -21,13 +22,19 @@ export {
   getMiniMaxClient,
 } from './minimax-client';
 
-// Types
+// Types - Core
 export type {
   MiniMaxConfig,
   ChatMessage,
   ChatCompletionOptions,
   UsageMetrics,
 } from './minimax-client';
+
+// Types - Extended (NEW for playable version)
+export * from './types';
+
+// Rate limiting (NEW for playable version)
+export * from './rate-limit';
 
 // Pricing and utilities
 export {

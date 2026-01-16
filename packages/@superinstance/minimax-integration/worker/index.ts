@@ -5,6 +5,7 @@
 interface Env {
   MINIMAX_API_KEY?: string;
   ZAI_API_KEY?: string;
+  ASI_BUCKET: R2Bucket;
 }
 
 interface ChatRequest {

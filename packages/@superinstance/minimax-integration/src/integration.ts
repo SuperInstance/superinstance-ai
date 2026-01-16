@@ -1,8 +1,8 @@
 /**
- * MiniMax Integration - Main Facade
+ * MiniMax/z.ai Integration - Main Facade
  *
  * High-level integration class that combines:
- * - MiniMaxClient (API communication)
+ * - MiniMaxClient/ZAIClient (API communication)
  * - RateLimitManager (rate limiting with token bucket)
  * - Error handling (normalization and retry logic)
  * - Cost tracking (92% savings vs GPT-4o)
@@ -11,8 +11,16 @@
  * @priority P0 - PLAYABLE VERSION
  * @example
  * ```typescript
+ * // Auto-detect provider from API key
  * const integration = new MiniMaxIntegration({
  *   apiKey: process.env.MINIMAX_API_KEY!,
+ *   model: 'MiniMax-M2.1',
+ * });
+ *
+ * // Or specify provider explicitly
+ * const integration = new MiniMaxIntegration({
+ *   apiKey: process.env.MINIMAX_API_KEY!,
+ *   provider: 'zai',
  *   model: 'MiniMax-M2.1',
  * });
  *
@@ -39,6 +47,10 @@ import {
 } from './minimax-client';
 
 import {
+  ZAIClient,
+} from './zai-client';
+
+import {
   RateLimitManager,
   type RateLimitConfig,
   type PriorityLevel,
@@ -54,6 +66,15 @@ import {
 } from './error';
 
 // ============================================================================
+// Provider Types
+// ============================================================================
+
+/**
+ * Supported AI providers
+ */
+export type AIProvider = 'minimax' | 'zai';
+
+// ============================================================================
 // Integration Configuration
 // ============================================================================
 
@@ -61,6 +82,9 @@ import {
  * Extended configuration for MiniMaxIntegration
  */
 export interface IntegrationConfig extends MiniMaxConfig {
+  /** AI provider (default: auto-detect from API key) */
+  provider?: AIProvider;
+
   /** Rate limit configuration */
   rateLimit?: RateLimitConfig;
 
@@ -171,9 +195,10 @@ export interface CostInfo {
 // ============================================================================
 
 /**
- * MiniMax Integration - Main Facade
+ * MiniMax/z.ai Integration - Main Facade
  *
- * Provides a simple, high-level API for MiniMax integration with:
+ * Provides a simple, high-level API for MiniMax/z.ai integration with:
+ * - Automatic provider detection (MiniMax or z.ai)
  * - Automatic rate limiting
  * - Retry logic with exponential backoff
  * - Cost tracking and savings calculation
@@ -181,9 +206,10 @@ export interface CostInfo {
  * - Error handling and normalization
  */
 export class MiniMaxIntegration {
-  private client: MiniMaxClient;
+  private client: MiniMaxClient | ZAIClient;
   private rateLimitManager?: RateLimitManager;
   private config: IntegrationConfig;
+  private provider: AIProvider;
 
   // Metrics tracking
   private metrics: {
@@ -205,8 +231,11 @@ export class MiniMaxIntegration {
   constructor(config: IntegrationConfig) {
     this.config = config;
 
-    // Initialize MiniMax client
-    this.client = new MiniMaxClient(config);
+    // Detect or use specified provider
+    this.provider = config.provider || this.detectProvider(config.apiKey);
+
+    // Initialize appropriate client based on provider
+    this.client = this.createClient(config, this.provider);
 
     // Initialize rate limiting if enabled
     if (config.enableRateLimit && config.rateLimit) {
@@ -225,10 +254,78 @@ export class MiniMaxIntegration {
       byModel: {},
     };
 
-    this.log('MiniMax Integration initialized', {
+    this.log('MiniMax/z.ai Integration initialized', {
+      provider: this.provider,
       model: config.model || 'MiniMax-M2.1',
       rateLimitEnabled: !!this.rateLimitManager,
     });
+  }
+
+  /**
+   * Detect provider from API key format
+   *
+   * Detection logic:
+   * - If API key starts with "sk-zai-" → z.ai
+   * - If environment variable PROVIDER=zai → z.ai
+   * - Otherwise → MiniMax (default)
+   */
+  private detectProvider(apiKey: string): AIProvider {
+    // Check API key format
+    if (apiKey.startsWith('sk-zai-')) {
+      return 'zai';
+    }
+
+    // Check environment variable
+    const envProvider = process.env.PROVIDER as AIProvider;
+    if (envProvider === 'zai' || envProvider === 'minimax') {
+      return envProvider;
+    }
+
+    // Default to minimax
+    return 'minimax';
+  }
+
+  /**
+   * Create appropriate client based on provider
+   */
+  private createClient(config: IntegrationConfig, provider: AIProvider): MiniMaxClient | ZAIClient {
+    // Validate provider-specific configuration
+    this.validateProviderConfig(config, provider);
+
+    switch (provider) {
+      case 'zai':
+        return new ZAIClient(config);
+      case 'minimax':
+      default:
+        return new MiniMaxClient(config);
+    }
+  }
+
+  /**
+   * Validate provider-specific configuration
+   */
+  private validateProviderConfig(config: IntegrationConfig, provider: AIProvider): void {
+    if (!config.apiKey) {
+      throw new Error(`API key is required for ${provider} provider`);
+    }
+
+    if (provider === 'zai' && !config.apiKey.startsWith('sk-zai-')) {
+      throw new Error(
+        `Invalid z.ai API key format. Expected 'sk-zai-*' but got '${config.apiKey.substring(0, 10)}...'`
+      );
+    }
+
+    // Validate model selection for provider
+    const supportedModels = provider === 'zai'
+      ? ['MiniMax-M2.1', 'MiniMax-VL-01'] // z.ai supports these models
+      : ['MiniMax-M2.1', 'MiniMax-VL-01', 'MiniMax-Speech-2.6']; // MiniMax supports all
+
+    if (config.model && !supportedModels.includes(config.model)) {
+      throw new Error(
+        `Model ${config.model} is not supported by ${provider} provider. ` +
+        `Supported models: ${supportedModels.join(', ')}`
+      );
+    }
   }
 
   /**
@@ -639,19 +736,35 @@ export class MiniMaxIntegration {
 // ============================================================================
 
 /**
- * Create MiniMax integration with sensible defaults
+ * Create MiniMax/z.ai integration with sensible defaults
  *
- * @param apiKey - MiniMax API key
+ * Provider is auto-detected from API key format:
+ * - API keys starting with "sk-zai-" → z.ai provider
+ * - Other API keys → MiniMax provider
+ *
+ * You can also specify provider explicitly via the PROVIDER environment variable
+ * or by passing it in the options.
+ *
+ * @param apiKey - MiniMax or z.ai API key
  * @param model - Model to use (default: 'MiniMax-M2.1')
+ * @param options - Optional configuration (provider, baseURL, etc.)
  * @returns Configured MiniMaxIntegration instance
  */
 export function createIntegration(
   apiKey: string,
-  model: MiniMaxModel = 'MiniMax-M2.1'
+  model: MiniMaxModel = 'MiniMax-M2.1',
+  options?: {
+    provider?: AIProvider;
+    baseURL?: string;
+    timeout?: number;
+  }
 ): MiniMaxIntegration {
   return new MiniMaxIntegration({
     apiKey,
     model,
+    provider: options?.provider,
+    baseURL: options?.baseURL,
+    timeout: options?.timeout,
     enableRateLimit: true,
     rateLimit: {
       requestsPerMinute: 60,
@@ -674,7 +787,13 @@ export function createIntegration(
 /**
  * Get singleton integration from environment variables
  *
- * Reads MINIMAX_API_KEY and optionally MINIMAX_MODEL from environment
+ * Reads MINIMAX_API_KEY and optionally MINIMAX_MODEL and PROVIDER from environment
+ *
+ * Provider auto-detection:
+ * - PROVIDER=zai → use z.ai
+ * - PROVIDER=minimax → use MiniMax
+ * - API key starts with "sk-zai-" → use z.ai
+ * - Otherwise → use MiniMax (default)
  *
  * @returns MiniMaxIntegration instance
  * @throws Error if MINIMAX_API_KEY is not set
@@ -686,8 +805,11 @@ export function getIntegration(): MiniMaxIntegration {
   }
 
   const model = (process.env.MINIMAX_MODEL as MiniMaxModel) || 'MiniMax-M2.1';
+  const provider = (process.env.PROVIDER as AIProvider) || undefined;
+  const baseURL = process.env.MINIMAX_BASE_URL;
+  const timeout = process.env.MINIMAX_TIMEOUT ? parseInt(process.env.MINIMAX_TIMEOUT) : undefined;
 
-  return createIntegration(apiKey, model);
+  return createIntegration(apiKey, model, { provider, baseURL, timeout });
 }
 
 // ============================================================================
@@ -699,4 +821,5 @@ export type {
   RequestResult,
   IntegrationMetrics,
   CostInfo,
+  AIProvider,
 };

@@ -62,3 +62,19 @@ export {
 
 // Re-export OpenAI for convenience
 export { OpenAI } from 'openai';
+
+// Z.AI Provider (alternative to MiniMax)
+export {
+  ZAIClient,
+  createZAIClient,
+  getZAIClient,
+  calculateZAISavings,
+  ZAI_MODEL_CAPABILITIES,
+  ZAI_CONFIG,
+} from './providers/zai-provider';
+
+export type {
+  ZAIConfig,
+  ZAIModel,
+  ZAIModelInfo,
+} from './providers/zai-provider';

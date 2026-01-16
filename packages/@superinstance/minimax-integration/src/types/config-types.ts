@@ -39,9 +39,19 @@ export interface MiniMaxConfig {
 }
 
 /**
- * Supported MiniMax models
+ * Supported MiniMax and z.ai GLM models
  */
-export type MiniMaxModel = 'MiniMax-M2.1' | 'MiniMax-VL-01' | 'MiniMax-Speech-2.6';
+export type MiniMaxModel =
+  // MiniMax models
+  | 'MiniMax-M2.1'
+  | 'MiniMax-VL-01'
+  | 'MiniMax-Speech-2.6'
+  // z.ai GLM models
+  | 'glm-4'
+  | 'glm-4-plus'
+  | 'glm-4v-plus'
+  | 'glm-4-flash'
+  | 'glm-4-air';
 
 /**
  * Model information
@@ -293,7 +303,8 @@ export function validateConfig(config: MiniMaxConfig): {
     errors.push('API key appears invalid (too short)');
   }
 
-  if (config.model && !['MiniMax-M2.1', 'MiniMax-VL-01', 'MiniMax-Speech-2.6'].includes(config.model)) {
+  if (config.model && !['MiniMax-M2.1', 'MiniMax-VL-01', 'MiniMax-Speech-2.6',
+                          'glm-4', 'glm-4-plus', 'glm-4v-plus', 'glm-4-flash', 'glm-4-air'].includes(config.model)) {
     errors.push(`Unknown model: ${config.model}`);
   }
 
@@ -385,6 +396,72 @@ export const MODEL_CAPABILITIES: Record<MiniMaxModel, ModelInfo> = {
     pricing: {
       inputCostPerMillion: 0.10,
       outputCostPerMillion: 0.10,
+      currency: 'USD',
+    },
+  },
+  // z.ai GLM models
+  'glm-4': {
+    name: 'GLM-4',
+    contextWindow: 128000,
+    maxTokens: 8192,
+    supportsStreaming: true,
+    supportsVision: false,
+    supportsSpeech: false,
+    pricing: {
+      inputCostPerMillion: 0.50,
+      outputCostPerMillion: 0.50,
+      currency: 'USD',
+    },
+  },
+  'glm-4-plus': {
+    name: 'GLM-4 Plus',
+    contextWindow: 128000,
+    maxTokens: 8192,
+    supportsStreaming: true,
+    supportsVision: false,
+    supportsSpeech: false,
+    pricing: {
+      inputCostPerMillion: 3.34,
+      outputCostPerMillion: 3.34,
+      currency: 'USD',
+    },
+  },
+  'glm-4v-plus': {
+    name: 'GLM-4V Plus',
+    contextWindow: 32000,
+    maxTokens: 4096,
+    supportsStreaming: true,
+    supportsVision: true,
+    supportsSpeech: false,
+    pricing: {
+      inputCostPerMillion: 1.20,
+      outputCostPerMillion: 1.20,
+      currency: 'USD',
+    },
+  },
+  'glm-4-flash': {
+    name: 'GLM-4 Flash',
+    contextWindow: 128000,
+    maxTokens: 8192,
+    supportsStreaming: true,
+    supportsVision: false,
+    supportsSpeech: false,
+    pricing: {
+      inputCostPerMillion: 0.00,
+      outputCostPerMillion: 0.00,
+      currency: 'USD',
+    },
+  },
+  'glm-4-air': {
+    name: 'GLM-4 Air',
+    contextWindow: 128000,
+    maxTokens: 8192,
+    supportsStreaming: true,
+    supportsVision: false,
+    supportsSpeech: false,
+    pricing: {
+      inputCostPerMillion: 0.28,
+      outputCostPerMillion: 0.28,
       currency: 'USD',
     },
   },

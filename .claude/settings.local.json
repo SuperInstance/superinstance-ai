@@ -156,7 +156,12 @@
       "Bash(/home/eileen/projects/cognitivemill/godot-microverse/modules/superinstance_visuals/scripts/validate-gdscript-critical.sh:*)",
       "mcp__plugin_context7_context7__resolve-library-id",
       "mcp__plugin_context7_context7__query-docs",
-      "Skill(superpowers:finishing-a-development-branch)"
+      "Skill(superpowers:finishing-a-development-branch)",
+      "Bash(source:*)",
+      "Bash(export:*)",
+      "Bash(MINIMAX_API_KEY=\"0158ad3d9b3842288bd57ec65a1ad87a.pHOhaoxRTTFRGylt\" MINIMAX_BASE_URL=\"https://api.z.ai/api/coding/paas/v4\" PROVIDER=zai npx tsx:*)",
+      "Bash(MINIMAX_API_KEY=\"0158ad3d9b3842288bd57ec65a1ad87a.pHOhaoxRTTFRGylt\" MINIMAX_BASE_URL=\"https://open.bigmodel.cn/api/paas/v4\" PROVIDER=zai npx tsx test-zai.ts)",
+      "Bash(DEBUG_ZAI=1 npx tsx debug-integration:*)"
     ]
   }
 }

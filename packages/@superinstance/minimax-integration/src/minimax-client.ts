@@ -27,6 +27,7 @@ import type {
 import {
   MODEL_CAPABILITIES,
   validateConfig,
+  mergeConfig,
   getDefaultConfig,
 } from './types';
 
@@ -114,9 +115,14 @@ export class MiniMaxClient {
   private totalTokens: number = 0;
 
   constructor(config: MiniMaxConfig) {
-    // Validate and merge with defaults
-    const validatedConfig = validateConfig(config);
-    this.config = getDefaultConfig(validatedConfig);
+    // Validate configuration
+    const validation = validateConfig(config);
+    if (!validation.valid) {
+      throw new Error(`Invalid MiniMax client configuration: ${validation.errors.join(', ')}`);
+    }
+
+    // Merge user config with defaults
+    this.config = mergeConfig(config, getDefaultConfig());
 
     this.model = this.config.model || 'MiniMax-M2.1';
 

@@ -78,3 +78,11 @@ export type {
   ZAIModel,
   ZAIModelInfo,
 } from './providers/zai-provider';
+
+// JWT token generation for Zhipu AI authentication
+export {
+  parseZhipuAPIKey,
+  generateZhipuToken,
+  isTokenExpired,
+  ZhipuTokenManager,
+} from './jwt';

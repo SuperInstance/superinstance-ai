@@ -27,6 +27,7 @@ import type {
 import {
   MODEL_CAPABILITIES,
   validateConfig,
+  mergeConfig,
   getDefaultConfig,
 } from './types';
 
@@ -100,11 +101,16 @@ export class ZAIClient {
   private totalTokens: number = 0;
 
   constructor(config: MiniMaxConfig) {
-    // Validate and merge with defaults
-    const validatedConfig = validateConfig(config);
-    this.config = getDefaultConfig(validatedConfig);
+    // Validate configuration
+    const validation = validateConfig(config);
+    if (!validation.valid) {
+      throw new Error(`Invalid z.ai client configuration: ${validation.errors.join(', ')}`);
+    }
 
-    this.model = this.config.model || 'MiniMax-M2.1';
+    // Merge user config with defaults
+    this.config = mergeConfig(config, getDefaultConfig());
+
+    this.model = this.config.model || 'glm-4';
 
     // Initialize rate limiting if enabled
     if (this.config.enableRateLimit && this.config.rateLimit) {
@@ -112,9 +118,12 @@ export class ZAIClient {
     }
 
     // Initialize OpenAI client with z.ai base URL
+    // z.ai API key works directly with OpenAI SDK (no JWT needed for OpenAI-compatible endpoint)
+    const baseURL = this.config.baseURL || 'https://open.bigmodel.cn/api/paas/v4';
+
     this.client = new OpenAI({
-      apiKey: this.config.apiKey,
-      baseURL: this.config.baseURL || 'https://api.z.ai/v1',
+      apiKey: this.config.apiKey, // Use API key directly (format: id.secret)
+      baseURL,
       timeout: this.config.timeout || 60000,
     });
   }

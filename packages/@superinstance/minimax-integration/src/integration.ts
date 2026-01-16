@@ -309,15 +309,27 @@ export class MiniMaxIntegration {
       throw new Error(`API key is required for ${provider} provider`);
     }
 
-    if (provider === 'zai' && !config.apiKey.startsWith('sk-zai-')) {
-      throw new Error(
-        `Invalid z.ai API key format. Expected 'sk-zai-*' but got '${config.apiKey.substring(0, 10)}...'`
-      );
+    if (provider === 'zai') {
+      // z.ai keys are in format: id.secret (e.g., "0158ad3d9b3842288bd57ec65a1ad87a.pHOhaoxRTTFRGylt")
+      // Accept both formats for compatibility
+      const isValidZaiKey =
+        config.apiKey.includes('.') || // id.secret format
+        config.apiKey.startsWith('sk-zai-'); // Alternative format
+
+      if (!isValidZaiKey) {
+        throw new Error(
+          `Invalid z.ai API key format. Expected 'id.secret' format but got '${config.apiKey.substring(0, 10)}...'`
+        );
+      }
     }
 
     // Validate model selection for provider
     const supportedModels = provider === 'zai'
-      ? ['MiniMax-M2.1', 'MiniMax-VL-01'] // z.ai supports these models
+      ? [
+          'glm-4', 'glm-4-plus', 'glm-4v-plus', // z.ai GLM models
+          'glm-4-flash', 'glm-4-air', // z.ai GLM 4 flash/air models
+          'MiniMax-M2.1', 'MiniMax-VL-01', // Also support MiniMax model names for compatibility
+        ]
       : ['MiniMax-M2.1', 'MiniMax-VL-01', 'MiniMax-Speech-2.6']; // MiniMax supports all
 
     if (config.model && !supportedModels.includes(config.model)) {

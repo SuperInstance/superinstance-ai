@@ -1,8 +1,8 @@
 # SuperInstance.AI - Build Manifest (2026)
 
 **Repository**: https://github.com/SuperInstance/SuperInstance-ai
-**Last Updated**: 2026-01-15 (WAVE 2 ACTIVE | CODE AUDIT IN PROGRESS)
-**Status**: ✅ WAVE 1 COMPLETE | 🔍 WAVE 2 AUDIT | 12 AGENTS DONE | ROADMAP CREATED | MEMORY ENABLED
+**Last Updated**: 2026-01-15 (CONTINUOUS ORCHESTRATION ACTIVE)
+**Status**: ✅ WAVE 1 COMPLETE | 🚀 MULTI-ROUND ORCHESTRATION | 9 AGENTS/ROUND | MEMORY ENABLED | CONTINUOUS DEPLOYMENT
 
 ---
 
@@ -152,6 +152,76 @@ Wave 1 (Complete): ✅ 12 agents → Research + Architecture
 Wave 2 (Ready): 📋 8 weeks → Integration & Implementation
 Wave 3 (Planned): 📝 Advanced features + Production polish
 ```
+
+---
+
+## 🚀 CONTINUOUS ORCHESTRATION: Multi-Round Agent Deployment
+
+**Strategy**: Continuous deployment with 9 specialized agents per round
+**Orchestrator**: Claude (with memory MCP integration)
+** cadence**: Continuous, many rounds until Wave 2 complete
+
+### Per-Round Agent Structure (9 Agents)
+
+**Research Agents (2)** - Handle emergent ideas and exploration
+- **R1-Exploration**: Deep research on emerging questions/ideas
+- **R2-Validation**: Validate research findings and create actionable recommendations
+
+**Builder Agents (7)** - Implementation and development
+- **B1-Core**: Core feature implementation (highest priority)
+- **B2-Integration**: Integration and connection tasks
+- **B3-Testing**: Test coverage and validation
+- **B4-Documentation**: Documentation updates
+- **B5-Optimization**: Performance optimization
+- **B6-Security**: Security hardening
+- **B7-BugFix**: Bug fixes and debugging
+
+### Round Flow
+
+```
+Round Start → Research (2 agents) → Build (7 agents) → Review → Commit → Next Round
+    ↓              ↓                ↓            ↓         ↓
+  Task Queue    Emergent Ideas   Implementation Verification   Progress
+```
+
+### Current Round Status
+
+**Round 1** (Starting after critical fixes):
+- **Research Tasks**:
+  - R1: Explore MiniMax M2.1 integration patterns
+  - R2: Validate Cloudflare Workers AI embedding approach
+- **Build Tasks**:
+  - B1: Implement real embeddings in semantic cache
+  - B2: Fix React memory leaks in LayoutToolbar
+  - B3: Add WebSocket authentication
+  - B4: Create test suite for battery/simulation fixes
+  - B5: Optimize state cloning performance
+  - B6: Add input validation and sanitization
+  - B7: Fix prototype pollution vulnerability
+
+### Progress Tracking
+
+- **Total Rounds**: Continuous until Wave 2 complete
+- **Round Duration**: ~2-4 hours (depending on task complexity)
+- **Commit Strategy**: Each round ends with git commit
+- **Memory Storage**: All findings stored in MCP memory for continuity
+
+### Agent Coordination
+
+All 9 agents work in parallel where possible:
+- Research agents work independently
+- Builder agents coordinate through shared task queue
+- Orchestrator (Claude) manages dependencies and conflicts
+- Memory MCP provides continuity across rounds
+
+### Success Metrics Per Round
+
+- [ ] All 9 agents complete their tasks
+- [ ] Code compiles and tests pass
+- [ ] Documentation updated
+- [ ] Progress committed to git
+- [ ] Memory updated with learnings
+- [ ] Next round tasks identified
 
 ---
 

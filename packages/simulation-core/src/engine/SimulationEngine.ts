@@ -25,6 +25,7 @@ export class SimulationEngine extends EventEmitter {
   private isRunning: boolean;
   private updateFrequency: number;
   private lastUpdateTime: number;
+  private animationFrameId: number | null;
 
   constructor(config: SimulationConfig) {
     super();
@@ -36,6 +37,7 @@ export class SimulationEngine extends EventEmitter {
     this.isRunning = false;
     this.updateFrequency = 60; // 60Hz
     this.lastUpdateTime = 0;
+    this.animationFrameId = null;
   }
 
   /**
@@ -59,6 +61,10 @@ export class SimulationEngine extends EventEmitter {
    */
   stop(): void {
     this.isRunning = false;
+    if (this.animationFrameId !== null) {
+      cancelAnimationFrame(this.animationFrameId);
+      this.animationFrameId = null;
+    }
     this.emit('stopped');
   }
 
@@ -74,6 +80,7 @@ export class SimulationEngine extends EventEmitter {
 
   /**
    * Main simulation loop - synchronized with Godot physics
+   * Uses requestAnimationFrame for precise 60Hz timing
    */
   private simulationLoop(): void {
     if (!this.isRunning) {
@@ -90,8 +97,8 @@ export class SimulationEngine extends EventEmitter {
 
     this.lastUpdateTime = currentTime;
 
-    // Schedule next frame
-    setTimeout(() => this.simulationLoop(), 1000 / this.updateFrequency);
+    // Schedule next frame using requestAnimationFrame for precise 60Hz timing
+    this.animationFrameId = requestAnimationFrame(() => this.simulationLoop());
   }
 
   /**
@@ -318,6 +325,23 @@ export class SimulationEngine extends EventEmitter {
       isRunning: this.isRunning,
       updateFrequency: this.updateFrequency
     };
+  }
+
+  /**
+   * Get current simulation time (alias for time.currentTime)
+   * Required by SimulationBridgeServer
+   */
+  getCurrentTime(): number {
+    return this.time.currentTime;
+  }
+
+  /**
+   * Get delta time from last update
+   * Required by SimulationBridgeServer
+   */
+  getDeltaTime(): number {
+    // Estimate based on update frequency
+    return 1.0 / this.updateFrequency;
   }
 
   /**

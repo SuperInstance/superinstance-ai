@@ -25,6 +25,11 @@ import type {
   GodotClient,
   ReloadError,
 } from './types.js';
+import {
+	PathValidator,
+	InputValidator
+} from './bridge/InputValidator.js';
+import path from 'path';
 
 // ============================================================================
 // Type Definitions
@@ -365,6 +370,19 @@ export class GodotBridge extends EventEmitter {
       throw new Error('GodotBridge is not running');
     }
 
+    // SECURITY: Validate file types
+    const validFileTypes = ['script', 'scene', 'resource', 'shader'];
+    for (const fileType of fileTypes) {
+      if (!validFileTypes.includes(fileType)) {
+        throw new Error(`Invalid file type: ${fileType}`);
+      }
+    }
+
+    // SECURITY: Limit number of file types
+    if (fileTypes.length > 10) {
+      throw new Error('Too many file types in single reload request');
+    }
+
     console.log(`[GodotBridge] Triggering reload for: ${fileTypes.join(', ')}`);
 
     const startTime = Date.now();
@@ -441,31 +459,65 @@ export class GodotBridge extends EventEmitter {
 
   /**
    * Manually trigger reload for specific files
+   * SECURITY: Paths are validated to prevent path traversal attacks
    */
   async reloadFiles(paths: string[], preserveState = true): Promise<BridgeReloadResult[]> {
-    // Determine file types
+    // SECURITY: Validate paths array
+    if (!Array.isArray(paths)) {
+      throw new Error('Paths must be an array');
+    }
+
+    if (paths.length === 0) {
+      throw new Error('At least one path must be specified');
+    }
+
+    if (paths.length > 1000) {
+      throw new Error('Too many paths (max 1000)');
+    }
+
+    // SECURITY: Validate and sanitize all paths
+    const pathResult = PathValidator.validatePaths(paths, this.config.projectPath);
+    if (!pathResult.valid) {
+      const error = pathResult.error || 'Invalid file paths';
+      console.error(`[GodotBridge] Path validation failed: ${error}`);
+      throw new Error(error);
+    }
+
+    const sanitizedPaths = pathResult.sanitized as string[];
+
+    // Determine file types from sanitized paths
     const fileTypes = new Set<string>();
-    for (const path of paths) {
-      const ext = path.split('.').pop()?.toLowerCase();
+    const allowedExtensions = ['.gd', '.tscn', '.tres', '.gdshader', '.glsl'];
+
+    for (const p of sanitizedPaths) {
+      const ext = path.extname(p).toLowerCase();
+
+      // SECURITY: Validate file extension
+      if (!allowedExtensions.includes(ext)) {
+        console.warn(`[GodotBridge] Skipping file with invalid extension: ${p}`);
+        continue;
+      }
+
+      // Map extension to file type
       switch (ext) {
-        case 'gd':
+        case '.gd':
           fileTypes.add('script');
           break;
-        case 'tscn':
+        case '.tscn':
           fileTypes.add('scene');
           break;
-        case 'tres':
+        case '.tres':
           fileTypes.add('resource');
           break;
-        case 'gdshader':
-        case 'glsl':
+        case '.gdshader':
+        case '.glsl':
           fileTypes.add('shader');
           break;
       }
     }
 
     // Force file watcher to detect changes
-    await this.sceneWatcher.forceReload(paths);
+    await this.sceneWatcher.forceReload(sanitizedPaths);
 
     return this.triggerReload(Array.from(fileTypes), { preserveState });
   }
@@ -519,37 +571,84 @@ export class GodotBridge extends EventEmitter {
   }
 
   private deepCloneState(state: BridgeReloadState): BridgeReloadState {
+    // Use structuredClone for better performance and special type support
+    // structuredClone is available in Node.js 17+ and modern browsers
+    // It handles Map, Set, Date, RegExp, and other special types correctly
     return {
-      nodes: new Map(
-        Array.from(state.nodes.entries()).map(([key, nodeState]) => [
-          key,
-          {
-            ...nodeState,
-            properties: JSON.parse(JSON.stringify(nodeState.properties)),
-            scriptProperties: JSON.parse(JSON.stringify(nodeState.scriptProperties)),
-          },
-        ])
-      ),
-      scripts: new Map(
-        Array.from(state.scripts.entries()).map(([key, scriptState]) => [
-          key,
-          {
-            ...scriptState,
-            properties: JSON.parse(JSON.stringify(scriptState.properties)),
-          },
-        ])
-      ),
-      resources: new Map(
-        Array.from(state.resources.entries()).map(([key, resourceState]) => [
-          key,
-          {
-            ...resourceState,
-            data: JSON.parse(JSON.stringify(resourceState.data)),
-          },
-        ])
-      ),
-      customData: new Map(JSON.parse(JSON.stringify(Array.from(state.customData.entries())))),
+      nodes: this.cloneMap(state.nodes),
+      scripts: this.cloneMap(state.scripts),
+      resources: this.cloneMap(state.resources),
+      customData: this.cloneMap(state.customData),
     };
+  }
+
+  /**
+   * Efficiently clone a Map with nested objects
+   * Uses structuredClone with fallback for environments that don't support it
+   */
+  private cloneMap<K, V>(map: Map<K, V>): Map<K, V> {
+    const clonedEntries = Array.from(map.entries()).map(([key, value]) => {
+      // Use structuredClone for deep cloning (handles Map, Set, Date, etc.)
+      if (typeof structuredClone !== 'undefined') {
+        return [key, structuredClone(value)] as [K, V];
+      }
+      // Fallback to manual deep cloning for older environments
+      return [key, this.manualDeepClone(value)] as [K, V];
+    });
+    return new Map(clonedEntries);
+  }
+
+  /**
+   * Manual deep clone fallback for environments without structuredClone
+   * Handles objects, arrays, Date, Map, Set, and primitive types
+   */
+  private manualDeepClone<T>(value: T): T {
+    // Handle primitives
+    if (value === null || typeof value !== 'object') {
+      return value;
+    }
+
+    // Handle Date
+    if (value instanceof Date) {
+      return new Date(value.getTime()) as T;
+    }
+
+    // Handle Map
+    if (value instanceof Map) {
+      const clonedMap = new Map();
+      for (const [k, v] of value.entries()) {
+        clonedMap.set(k, this.manualDeepClone(v));
+      }
+      return clonedMap as T;
+    }
+
+    // Handle Set
+    if (value instanceof Set) {
+      const clonedSet = new Set();
+      for (const v of value.values()) {
+        clonedSet.add(this.manualDeepClone(v));
+      }
+      return clonedSet as T;
+    }
+
+    // Handle Array
+    if (Array.isArray(value)) {
+      return value.map(item => this.manualDeepClone(item)) as T;
+    }
+
+    // Handle plain objects
+    if (value.constructor === Object) {
+      const clonedObj: Record<string, unknown> = {};
+      for (const key in value) {
+        if (Object.prototype.hasOwnProperty.call(value, key)) {
+          clonedObj[key] = this.manualDeepClone((value as Record<string, unknown>)[key]);
+        }
+      }
+      return clonedObj as T;
+    }
+
+    // For other object types, return as-is (they may be non-cloneable)
+    return value;
   }
 
   // ========================================================================

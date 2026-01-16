@@ -40,10 +40,10 @@ interface ToolbarButtonProps {
 }
 
 // ============================================================================
-// Enhanced Toolbar Button Component
+// Enhanced Toolbar Button Component (Optimized with React.memo)
 // ============================================================================
 
-const ToolbarButton: React.FC<ToolbarButtonProps> = ({
+const ToolbarButton: React.FC<ToolbarButtonProps> = React.memo(({
   icon,
   label,
   active = false,
@@ -53,19 +53,40 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({
   badge,
 }) => {
   const [isPressed, setIsPressed] = React.useState(false);
+  const timeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleClick = React.useCallback(() => {
+    setIsPressed(true);
+
+    // Clear any existing timeout to prevent memory leaks
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
+    // Store timeout ID for cleanup
+    timeoutRef.current = setTimeout(() => {
+      setIsPressed(false);
+      timeoutRef.current = null;
+    }, 200);
+
+    onClick();
+  }, [onClick]);
+
+  const handleKeyDown = React.useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       handleClick();
     }
-  };
+  }, [handleClick]);
 
-  const handleClick = () => {
-    setIsPressed(true);
-    setTimeout(() => setIsPressed(false), 200);
-    onClick();
-  };
+  // Cleanup timeout on unmount to prevent memory leaks
+  React.useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   return (
     <button
@@ -104,10 +125,23 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({
     )}
     </button>
   );
-};
+}, (prevProps, nextProps) => {
+  // Only re-render if relevant props change
+  return (
+    prevProps.icon === nextProps.icon &&
+    prevProps.label === nextProps.label &&
+    prevProps.active === nextProps.active &&
+    prevProps.onClick === nextProps.onClick &&
+    prevProps.shortcut === nextProps.shortcut &&
+    prevProps.ariaLabel === nextProps.ariaLabel &&
+    prevProps.badge === nextProps.badge
+  );
+});
+
+ToolbarButton.displayName = 'ToolbarButton';
 
 // ============================================================================
-// Progress Ring Component
+// Progress Ring Component (Optimized with React.memo)
 // ============================================================================
 
 interface ProgressRingProps {
@@ -117,15 +151,21 @@ interface ProgressRingProps {
   className?: string;
 }
 
-const ProgressRing: React.FC<ProgressRingProps> = ({
+const ProgressRing: React.FC<ProgressRingProps> = React.memo(({
   progress,
   size = 32,
   strokeWidth = 3,
   className,
 }) => {
-  const radius = (size - strokeWidth) / 2;
-  const circumference = radius * 2 * Math.PI;
-  const offset = circumference - (Math.min(progress, 100) / 100) * circumference;
+  // Memoize calculations to prevent recalculation on every render
+  const ringMetrics = React.useMemo(() => {
+    const radius = (size - strokeWidth) / 2;
+    const circumference = radius * 2 * Math.PI;
+    const offset = circumference - (Math.min(progress, 100) / 100) * circumference;
+    return { radius, circumference, offset };
+  }, [size, strokeWidth, progress]);
+
+  const isComplete = React.useMemo(() => progress >= 100, [progress]);
 
   return (
     <div className={cn('relative', className)} title={`${Math.round(progress)}% complete`}>
@@ -134,7 +174,7 @@ const ProgressRing: React.FC<ProgressRingProps> = ({
         <circle
           cx={size / 2}
           cy={size / 2}
-          r={radius}
+          r={ringMetrics.radius}
           stroke="currentColor"
           strokeWidth={strokeWidth}
           fill="none"
@@ -144,30 +184,35 @@ const ProgressRing: React.FC<ProgressRingProps> = ({
         <circle
           cx={size / 2}
           cy={size / 2}
-          r={radius}
+          r={ringMetrics.radius}
           stroke="currentColor"
           strokeWidth={strokeWidth}
           fill="none"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
+          strokeDasharray={ringMetrics.circumference}
+          strokeDashoffset={ringMetrics.offset}
           strokeLinecap="round"
           className="text-primary transition-all duration-300"
         />
       </svg>
-      {progress >= 100 && (
+      {isComplete && (
         <div className="absolute inset-0 flex items-center justify-center">
           <span className="text-lg animate-bounce">✓</span>
         </div>
       )}
     </div>
   );
-};
+}, (prevProps, nextProps) => {
+  // Only re-render if progress changes significantly
+  return Math.abs(prevProps.progress - nextProps.progress) < 1;
+});
+
+ProgressRing.displayName = 'ProgressRing';
 
 // ============================================================================
-// Enhanced Layout Toolbar Component
+// Enhanced Layout Toolbar Component (Optimized)
 // ============================================================================
 
-export const LayoutToolbar: React.FC<LayoutToolbarProps> = ({
+export const LayoutToolbar: React.FC<LayoutToolbarProps> = React.memo(({
   layoutMode,
   editorMode,
   onLayoutModeChange,
@@ -179,22 +224,14 @@ export const LayoutToolbar: React.FC<LayoutToolbarProps> = ({
   const [showTooltip, setShowTooltip] = React.useState<string | null>(null);
   const [celebrationTriggered, setCelebrationTriggered] = React.useState(false);
 
-  // Trigger celebration when progress reaches 100%
-  React.useEffect(() => {
-    if (progress >= 100 && !celebrationTriggered) {
-      setCelebrationTriggered(true);
-      // Trigger confetti celebration
-      setTimeout(() => setCelebrationTriggered(false), 3000);
-    }
-  }, [progress, celebrationTriggered]);
-
-  const layoutModes: Array<{
+  // Memoize layout modes and editor modes to prevent recreation
+  const layoutModes = React.useMemo<Array<{
     mode: CreatorLayoutMode;
     icon: string;
     label: string;
     description: string;
     shortcut: string;
-  }> = [
+  }>(() => [
     {
       mode: CreatorLayoutMode.BEGINNER,
       icon: 'fa-seedling',
@@ -216,14 +253,14 @@ export const LayoutToolbar: React.FC<LayoutToolbarProps> = ({
       description: 'Full 3-column professional layout',
       shortcut: '⌘⇧A',
     },
-  ];
+  ], []);
 
-  const editorModes: Array<{
+  const editorModes = React.useMemo<Array<{
     mode: EditorMode;
     icon: string;
     label: string;
     description: string;
-  }> = [
+  }>(() => [
     {
       mode: EditorMode.MARKDOWN,
       icon: 'fa-file-alt',
@@ -242,7 +279,29 @@ export const LayoutToolbar: React.FC<LayoutToolbarProps> = ({
       label: 'Nodes',
       description: 'Visual programming interface',
     },
-  ];
+  ], []);
+
+  // Memoize callbacks to prevent child re-renders
+  const handleLayoutModeChange = React.useCallback((mode: CreatorLayoutMode) => {
+    onLayoutModeChange(mode);
+  }, [onLayoutModeChange]);
+
+  const handleEditorModeChange = React.useCallback((mode: EditorMode) => {
+    onEditorModeChange(mode);
+  }, [onEditorModeChange]);
+
+  const handleTogglePanel = React.useCallback((panel: PanelArea) => {
+    onTogglePanel(panel);
+  }, [onTogglePanel]);
+
+  // Optimized celebration effect with cleanup
+  React.useEffect(() => {
+    if (progress >= 100 && !celebrationTriggered) {
+      setCelebrationTriggered(true);
+      const timeout = setTimeout(() => setCelebrationTriggered(false), 3000);
+      return () => clearTimeout(timeout);
+    }
+  }, [progress, celebrationTriggered]);
 
   return (
     <div className="si-layout-toolbar-enhanced">
@@ -392,7 +451,20 @@ export const LayoutToolbar: React.FC<LayoutToolbarProps> = ({
       )}
     </div>
   );
-};
+}, (prevProps, nextProps) => {
+  // Only re-render if relevant props change
+  return (
+    prevProps.layoutMode === nextProps.layoutMode &&
+    prevProps.editorMode === nextProps.editorMode &&
+    prevProps.progress === nextProps.progress &&
+    prevProps.showAchievements === nextProps.showAchievements &&
+    prevProps.onLayoutModeChange === nextProps.onLayoutModeChange &&
+    prevProps.onEditorModeChange === nextProps.onEditorModeChange &&
+    prevProps.onTogglePanel === nextProps.onTogglePanel
+  );
+});
+
+LayoutToolbar.displayName = 'LayoutToolbar';
 
 // ============================================================================
 // Helper Functions

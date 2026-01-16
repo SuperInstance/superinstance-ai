@@ -41,6 +41,10 @@ var _target_update_interval: float = 1.0 / 60.0
 var _connection_state: ConnectionState = ConnectionState.DISCONNECTED
 var _reconnect_timer: float = 0.0
 
+# SECURITY: Rate limiting
+var _message_count: int = 0
+var _message_count_window_start: int = 0
+
 enum ConnectionState {
 	DISCONNECTED,
 	CONNECTING,
@@ -138,19 +142,47 @@ func _on_disconnected() -> void:
 ## Message Handling
 
 func _handle_message(message_text: String) -> void:
+	# SECURITY: Validate message size before parsing
+	if message_text.length() > 1000000:  # 1MB limit
+		printerr("SimulationBridge: Message too large, rejecting")
+		return
+
+	# SECURITY: Rate limiting - max 100 messages per second
+	var current_time = Time.get_ticks_msec()
+	if _message_count == 0:
+		_message_count_window_start = current_time
+
+	_message_count += 1
+
+	# Reset counter if window elapsed
+	if current_time - _message_count_window_start > 1000:
+		_message_count = 0
+		_message_count_window_start = current_time
+
+	# Check rate limit
+	if _message_count > 100:
+		printerr("SimulationBridge: Rate limit exceeded, dropping message")
+		return
+
 	var json = JSON.new()
 	var error = json.parse(message_text)
 
 	if error != OK:
-		printerr("SimulationBridge: Failed to parse message: %s" % message_text)
+		printerr("SimulationBridge: Failed to parse message")
 		return
 
 	var message = json.data
-	if not message or not message.has("type"):
+	if not message or not message.has("type") or typeof(message) != TYPE_DICTIONARY:
 		printerr("SimulationBridge: Invalid message format")
 		return
 
 	var type = message.type
+
+	# SECURITY: Validate message type against whitelist
+	var valid_types = ["simulation_tick", "component_added", "component_updated", "component_removed", "wire_connected", "wire_disconnected", "simulation_state", "error"]
+	if not type in valid_types:
+		printerr("SimulationBridge: Unknown message type: %s" % type)
+		return
 
 	match type:
 		"simulation_tick":
@@ -169,8 +201,6 @@ func _handle_message(message_text: String) -> void:
 			_handle_simulation_state(message)
 		"error":
 			_handle_error(message)
-		_:
-			print("SimulationBridge: Unknown message type: %s" % type)
 
 func _handle_simulation_tick(message: Dictionary) -> void:
 	var timestamp = message.get("timestamp", 0.0)
@@ -181,8 +211,24 @@ func _handle_component_added(message: Dictionary) -> void:
 	var component_data = message.get("component", {})
 	var component_id = component_data.get("id", "")
 
+	# SECURITY: Validate component ID
 	if component_id.is_empty():
 		printerr("SimulationBridge: Component added without ID")
+		return
+
+	# SECURITY: Limit component ID length
+	if component_id.length() > 256:
+		printerr("SimulationBridge: Component ID too long")
+		return
+
+	# SECURITY: Validate component data structure
+	if typeof(component_data) != TYPE_DICTIONARY:
+		printerr("SimulationBridge: Invalid component data")
+		return
+
+	# SECURITY: Limit component data size
+	if component_data.size() > 1000:
+		printerr("SimulationBridge: Component data too large")
 		return
 
 	_simulation_state[component_id] = component_data
@@ -345,6 +391,21 @@ func reset_simulation() -> void:
 
 # Request scene hot-reload
 func hot_reload_scene(scene_path: String) -> void:
+	# SECURITY: Validate scene path to prevent path traversal
+	if scene_path.contains("..") or scene_path.contains("~") or scene_path.contains("/"):
+		printerr("SimulationBridge: Invalid scene path detected")
+		return
+
+	# SECURITY: Limit path length
+	if scene_path.length() > 512:
+		printerr("SimulationBridge: Scene path too long")
+		return
+
+	# SECURITY: Only allow .tscn files
+	if not scene_path.ends_with(".tscn"):
+		printerr("SimulationBridge: Only .tscn files allowed for hot reload")
+		return
+
 	var message = {
 		"type": "hot_reload",
 		"scene_path": scene_path

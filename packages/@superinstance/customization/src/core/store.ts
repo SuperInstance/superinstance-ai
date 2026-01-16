@@ -375,8 +375,13 @@ export const useCustomizationStore = create<CustomizationState>()(
           throw new Error(`Profile ${profileId} not found`);
         }
 
+        // Use structuredClone for better performance and special type support
+        const clonedProfile = typeof structuredClone !== 'undefined'
+          ? structuredClone(originalProfile)
+          : JSON.parse(JSON.stringify(originalProfile));
+
         const duplicatedProfile: UserProfile = {
-          ...JSON.parse(JSON.stringify(originalProfile)),
+          ...clonedProfile,
           id: `profile-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
           name: newName,
           metadata: {

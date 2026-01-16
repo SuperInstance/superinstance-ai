@@ -89,6 +89,12 @@ export class BatteryPack extends SimulatedComponent {
       return;
     }
 
+    // Validate deltaTime
+    if (deltaTime < 0 || !isFinite(deltaTime)) {
+      console.warn(`BatteryPack (${this.id}): Invalid deltaTime: ${deltaTime}`);
+      return;
+    }
+
     // Calculate voltage drop under load
     // V = V_nominal - (I × R_internal)
     const voltageDrop = (this.batteryState.currentDraw / 1000) * this.specs.internalResistance;
@@ -99,7 +105,7 @@ export class BatteryPack extends SimulatedComponent {
 
     // Update remaining capacity
     if (this.batteryState.currentDraw > 0) {
-      const chargeUsed = (this.batteryState.currentDraw * deltaTime) / 3600000; // mAh used
+      const chargeUsed = (this.batteryState.currentDraw * deltaTime) / 3600; // mAh used (mA * seconds / 3600 = mAh)
       this.batteryState.currentCharge = Math.max(
         0,
         this.batteryState.currentCharge - chargeUsed
@@ -124,6 +130,13 @@ export class BatteryPack extends SimulatedComponent {
    * Set current draw (for connected devices)
    */
   setCurrentDraw(current: number): void {
+    // Validate input
+    if (!isFinite(current) || current < 0) {
+      console.warn(`BatteryPack (${this.id}): Invalid current draw: ${current}`);
+      this.batteryState.currentDraw = 0;
+      return;
+    }
+
     this.batteryState.currentDraw = Math.min(
       current,
       this.specs.maxCurrent * 1000 // Convert to mA
@@ -141,6 +154,10 @@ export class BatteryPack extends SimulatedComponent {
    * Get remaining capacity (percentage)
    */
   getRemainingCapacity(): number {
+    if (this.specs.capacity <= 0) {
+      console.warn(`BatteryPack (${this.id}): Invalid capacity: ${this.specs.capacity}`);
+      return 0;
+    }
     return (this.batteryState.currentCharge / this.specs.capacity) * 100;
   }
 
@@ -148,7 +165,7 @@ export class BatteryPack extends SimulatedComponent {
    * Get remaining charge (mAh)
    */
   getRemainingCharge(): number {
-    return this.batteryState.currentCharge;
+    return Math.max(0, this.batteryState.currentCharge);
   }
 
   /**

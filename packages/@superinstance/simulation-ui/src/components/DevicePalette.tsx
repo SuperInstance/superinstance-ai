@@ -8,7 +8,7 @@
  * Timeline: 2 days
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, memo } from 'react';
 import { useDrag } from 'react-dnd';
 import {
   Box,
@@ -219,7 +219,7 @@ interface DeviceCardProps {
   onDragStart?: (device: DeviceDefinition) => void;
 }
 
-const DeviceCard: React.FC<DeviceCardProps> = ({ device, onDragStart }) => {
+const DeviceCard: React.FC<DeviceCardProps> = memo(function DeviceCard({ device, onDragStart }) {
   const [{ isDragging }, drag] = useDrag(() => ({
     type: 'DEVICE',
     item: device,
@@ -289,7 +289,7 @@ const DeviceCard: React.FC<DeviceCardProps> = ({ device, onDragStart }) => {
       </Card>
     </Tooltip>
   );
-};
+});
 
 /**
  * Category section component
@@ -300,11 +300,11 @@ interface CategorySectionProps {
   onDragStart?: (device: DeviceDefinition) => void;
 }
 
-const CategorySection: React.FC<CategorySectionProps> = ({
+const CategorySection: React.FC<CategorySectionProps> = memo(function CategorySection({
   category,
   devices,
   onDragStart,
-}) => {
+}) {
   const [expanded, setExpanded] = useState(true);
 
   const categoryIcon = {
@@ -349,7 +349,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({
       </Collapse>
     </Box>
   );
-};
+});
 
 /**
  * Device palette props
@@ -395,6 +395,11 @@ export const DevicePalette: React.FC<DevicePaletteProps> = ({
 
     return grouped;
   }, []);
+
+  // Stable callback for drag start
+  const handleDragStart = useCallback((device: DeviceDefinition) => {
+    onDragStart?.(device);
+  }, [onDragStart]);
 
   // Filter devices by search query
   const filteredDevices = useMemo(() => {
@@ -496,7 +501,7 @@ export const DevicePalette: React.FC<DevicePaletteProps> = ({
                 key={category}
                 category={category as DeviceCategory}
                 devices={devices}
-                onDragStart={onDragStart}
+                onDragStart={handleDragStart}
               />
             );
           })
@@ -505,7 +510,7 @@ export const DevicePalette: React.FC<DevicePaletteProps> = ({
           <CategorySection
             category={selectedCategory}
             devices={filteredDevices[selectedCategory]}
-            onDragStart={onDragStart}
+            onDragStart={handleDragStart}
           />
         )}
       </Box>

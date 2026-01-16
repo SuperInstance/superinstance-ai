@@ -136,9 +136,9 @@ The enhancement plan focuses on creating a unified documentation architecture th
 # SuperInstance.AI Documentation
 
 ## Quick Start
-- [5-Minute Quick Start](./user/quick-start.md)
+- [5-Minute Quick Start](./user/getting-started/quick-start-creator.md)
 - [First Development Session](./user/getting-started/first-session.md)
-- [API Key Setup](./api/quickstart.md)
+- [API Key Setup](./API_QUICKSTART.md)
 
 ## For Developers
 - [Architecture Overview](./architecture/overview.md)
@@ -201,10 +201,10 @@ docs/
 - [I'm a Researcher](./researcher/README.md)
 
 ## Quick Links
-- [5-Minute Demo](./user/quick-start.md)
+- [5-Minute Demo](./user/getting-started/quick-start-creator.md)
 - [Installation](./installation.md)
 - [First Project](./user/getting-started/first-project.md)
-- [API Setup](./api/quickstart.md)
+- [API Setup](./API_QUICKSTART.md)
 ```
 
 #### Recommendation 5: Consolidate Implementation Guides

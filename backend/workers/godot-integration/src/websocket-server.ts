@@ -70,6 +70,9 @@ export interface HotReloadClient {
   projectPath: string;
   capabilities: ClientCapabilities;
   state: Map<string, unknown>;
+  // SECURITY: Rate limiting
+  messageCount?: number;
+  messageWindowStart?: number;
 }
 
 export interface ClientCapabilities {
@@ -114,6 +117,19 @@ export interface HotReloadMessage {
 // Server Configuration
 // ============================================================================
 
+export interface AuthConfig {
+  /** Enable authentication (default: false for development) */
+  enabled?: boolean;
+  /** JWT secret key for token validation (required if auth enabled) */
+  secretKey?: string;
+  /** Token issuer for validation (default: 'superinstance-godot') */
+  issuer?: string;
+  /** Token audience (default: 'godot-hotreload') */
+  audience?: string;
+  /** Allowed clock skew in seconds (default: 30) */
+  clockSkewSeconds?: number;
+}
+
 export interface WebSocketServerConfig {
   port?: number;
   path?: string;
@@ -121,6 +137,8 @@ export interface WebSocketServerConfig {
   debounceMs?: number;
   timeoutMs?: number;
   maxHistorySize?: number;
+  /** Authentication configuration */
+  auth?: AuthConfig;
 }
 
 const DEFAULT_CONFIG = {
@@ -130,7 +148,193 @@ const DEFAULT_CONFIG = {
   debounceMs: 300,
   timeoutMs: 30000,
   maxHistorySize: 100,
+  auth: {
+    enabled: false,
+    issuer: 'superinstance-godot',
+    audience: 'godot-hotreload',
+    clockSkewSeconds: 30,
+  },
 };
+
+// ============================================================================
+// JWT Implementation (Lightweight, Cloudflare Workers compatible)
+// ============================================================================
+
+interface JWTPayload {
+  sub: string;
+  iss: string;
+  aud: string;
+  exp: number;
+  iat: number;
+  nbf: number;
+  [key: string]: unknown;
+}
+
+interface JWTHeader {
+  alg: string;
+  typ: string;
+}
+
+class JWTError extends Error {
+  constructor(message: string, public code: string) {
+    super(message);
+    this.name = 'JWTError';
+  }
+}
+
+/**
+ * Lightweight JWT validation using Web Crypto API
+ * Compatible with both Node.js and Cloudflare Workers
+ */
+class JWTValidator {
+  private secretKey: string;
+  private issuer: string;
+  private audience: string;
+  private clockSkewSeconds: number;
+
+  constructor(config: Required<AuthConfig>) {
+    if (!config.secretKey) {
+      throw new Error('JWT secret key is required when authentication is enabled');
+    }
+    this.secretKey = config.secretKey;
+    this.issuer = config.issuer;
+    this.audience = config.audience;
+    this.clockSkewSeconds = config.clockSkewSeconds;
+  }
+
+  /**
+   * Validate a JWT token and return the payload
+   * @throws JWTError with specific error code
+   */
+  async validate(token: string): Promise<JWTPayload> {
+    try {
+      // Split token into parts
+      const parts = token.split('.');
+      if (parts.length !== 3) {
+        throw new JWTError('Invalid token format', 'INVALID_FORMAT');
+      }
+
+      const [headerB64, payloadB64, signatureB64] = parts;
+
+      // Decode header and payload (no-b64url variant)
+      const header: JWTHeader = this.decodeBase64Url(headerB64);
+      const payload: JWTPayload = this.decodeBase64Url(payloadB64);
+
+      // Verify algorithm
+      if (header.alg !== 'HS256') {
+        throw new JWTError('Unsupported algorithm', 'INVALID_ALGORITHM');
+      }
+
+      // Verify signature
+      const signature = this.decodeBase64UrlBytes(signatureB64);
+      const valid = await this.verifySignature(
+        `${headerB64}.${payloadB64}`,
+        signature
+      );
+
+      if (!valid) {
+        throw new JWTError('Invalid signature', 'INVALID_SIGNATURE');
+      }
+
+      // Validate claims
+      this.validateClaims(payload);
+
+      return payload;
+    } catch (error) {
+      if (error instanceof JWTError) {
+        throw error;
+      }
+      throw new JWTError('Token validation failed', 'VALIDATION_FAILED');
+    }
+  }
+
+  /**
+   * Validate JWT claims (iss, aud, exp, nbf)
+   */
+  private validateClaims(payload: JWTPayload): void {
+    const now = Math.floor(Date.now() / 1000);
+
+    // Check issuer
+    if (payload.iss !== this.issuer) {
+      throw new JWTError('Invalid issuer', 'INVALID_ISSUER');
+    }
+
+    // Check audience
+    if (payload.aud !== this.audience) {
+      throw new JWTError('Invalid audience', 'INVALID_AUDIENCE');
+    }
+
+    // Check expiration with clock skew
+    if (payload.exp < now - this.clockSkewSeconds) {
+      throw new JWTError('Token expired', 'TOKEN_EXPIRED');
+    }
+
+    // Check not before with clock skew
+    if (payload.nbf > now + this.clockSkewSeconds) {
+      throw new JWTError('Token not yet valid', 'TOKEN_NOT_YET_VALID');
+    }
+  }
+
+  /**
+   * Verify HMAC-SHA256 signature
+   */
+  private async verifySignature(data: string, signature: Uint8Array): Promise<boolean> {
+    try {
+      // Import secret key
+      const keyData = new TextEncoder().encode(this.secretKey);
+      const cryptoKey = await crypto.subtle.importKey(
+        'raw',
+        keyData,
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['verify']
+      );
+
+      // Verify signature - convert Uint8Array to Buffer for compatibility
+      const signatureBuffer = new ArrayBuffer(signature.byteLength);
+      new Uint8Array(signatureBuffer).set(signature);
+
+      const valid = await crypto.subtle.verify(
+        'HMAC',
+        cryptoKey,
+        signatureBuffer,
+        new TextEncoder().encode(data)
+      );
+
+      return valid;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Decode base64url string to object
+   */
+  private decodeBase64Url<T>(str: string): T {
+    // Add padding if needed
+    const padded = str + '='.repeat((4 - (str.length % 4)) % 4);
+    // Convert base64url to base64
+    const base64 = padded.replace(/-/g, '+').replace(/_/g, '/');
+    // Decode
+    const decoded = atob(base64);
+    // Parse JSON
+    return JSON.parse(decoded) as T;
+  }
+
+  /**
+   * Decode base64url string to bytes
+   */
+  private decodeBase64UrlBytes(str: string): Uint8Array {
+    const padded = str + '='.repeat((4 - (str.length % 4)) % 4);
+    const base64 = padded.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = atob(base64);
+    const bytes = new Uint8Array(decoded.length);
+    for (let i = 0; i < decoded.length; i++) {
+      bytes[i] = decoded.charCodeAt(i);
+    }
+    return bytes;
+  }
+}
 
 // ============================================================================
 // Hot Reload Server
@@ -147,6 +351,9 @@ export class HotReloadServer extends EventEmitter {
   // Configuration
   private readonly config: Required<WebSocketServerConfig>;
 
+  // Authentication
+  private jwtValidator?: JWTValidator;
+
   // Statistics
   private stats = {
     totalConnections: 0,
@@ -155,6 +362,8 @@ export class HotReloadServer extends EventEmitter {
     failedReloads: 0,
     totalFilesReloaded: 0,
     averageReloadTime: 0,
+    rejectedConnections: 0,
+    authenticationFailures: 0,
   };
 
   // For standalone server mode (Node.js)
@@ -162,6 +371,16 @@ export class HotReloadServer extends EventEmitter {
 
   constructor(config: WebSocketServerConfig = {}) {
     super();
+
+    // Merge auth config with defaults
+    const authConfig: Required<AuthConfig> = {
+      enabled: config.auth?.enabled ?? DEFAULT_CONFIG.auth.enabled,
+      secretKey: config.auth?.secretKey ?? DEFAULT_CONFIG.auth.secretKey,
+      issuer: config.auth?.issuer ?? DEFAULT_CONFIG.auth.issuer,
+      audience: config.auth?.audience ?? DEFAULT_CONFIG.auth.audience,
+      clockSkewSeconds: config.auth?.clockSkewSeconds ?? DEFAULT_CONFIG.auth.clockSkewSeconds,
+    };
+
     this.config = {
       port: config.port ?? DEFAULT_CONFIG.port,
       path: config.path ?? DEFAULT_CONFIG.path,
@@ -169,7 +388,17 @@ export class HotReloadServer extends EventEmitter {
       debounceMs: config.debounceMs ?? DEFAULT_CONFIG.debounceMs,
       timeoutMs: config.timeoutMs ?? DEFAULT_CONFIG.timeoutMs,
       maxHistorySize: config.maxHistorySize ?? DEFAULT_CONFIG.maxHistorySize,
+      auth: authConfig,
     };
+
+    // Initialize JWT validator if auth is enabled
+    if (this.config.auth.enabled) {
+      if (!this.config.auth.secretKey) {
+        throw new Error('JWT secret key is required when authentication is enabled');
+      }
+      this.jwtValidator = new JWTValidator(this.config.auth);
+      console.log('[HotReloadServer] JWT authentication enabled');
+    }
   }
 
   // ========================================================================
@@ -182,14 +411,21 @@ export class HotReloadServer extends EventEmitter {
   async start(): Promise<void> {
     // Check if we're in a Node.js environment with ws module available
     try {
-      const ws = (await import('ws')).default;
-      this.server = new ws.Server({
+      const wsModule = await import('ws');
+      const ws = wsModule.default || wsModule.Server;
+      this.server = new ws({
         port: this.config.port,
         path: this.config.path,
       });
 
-      this.server.on('connection', (socket: any, req: any) => {
-        this.handleConnection(socket, req);
+      this.server.on('connection', async (socket: any, req: any) => {
+        try {
+          await this.handleConnection(socket, req);
+        } catch (error) {
+          // Error already handled in handleConnection, just log
+          const message = error instanceof Error ? error.message : 'Unknown error';
+          console.warn(`[HotReloadServer] Connection failed: ${message}`);
+        }
       });
 
       this.server.on('error', (error: Error) => {
@@ -217,9 +453,57 @@ export class HotReloadServer extends EventEmitter {
   /**
    * Handle a new WebSocket connection (for Cloudflare Workers)
    */
-  handleConnection(socket: WebSocket | WebSocketLike, req?: any): HotReloadClient {
+  async handleConnection(socket: WebSocket | WebSocketLike, req?: any): Promise<HotReloadClient> {
+    // SECURITY: Authenticate connection if enabled
+    let authToken: string | undefined;
+    let authSubject: string | undefined;
+
+    if (this.jwtValidator) {
+      // Extract token from request headers or query parameters
+      authToken = this.extractAuthToken(req);
+
+      if (!authToken) {
+        this.stats.rejectedConnections++;
+        this.stats.authenticationFailures++;
+        this.logSecurityEvent('auth_missing', {
+          ip: this.getClientIP(req),
+          timestamp: new Date().toISOString(),
+        });
+        socket.close(4001, 'Authentication required');
+        throw new Error('Authentication token missing');
+      }
+
+      // Validate token
+      try {
+        const payload = await this.jwtValidator.validate(authToken);
+        authSubject = payload.sub;
+        this.logSecurityEvent('auth_success', {
+          subject: authSubject,
+          ip: this.getClientIP(req),
+          timestamp: new Date().toISOString(),
+        });
+      } catch (error) {
+        this.stats.rejectedConnections++;
+        this.stats.authenticationFailures++;
+        const errorCode = error instanceof JWTError ? error.code : 'UNKNOWN';
+        this.logSecurityEvent('auth_failed', {
+          errorCode,
+          ip: this.getClientIP(req),
+          timestamp: new Date().toISOString(),
+        });
+        socket.close(4002, `Authentication failed: ${errorCode}`);
+        throw new Error(`Authentication failed: ${errorCode}`);
+      }
+    }
+
     // Check max clients
     if (this.clients.size >= this.config.maxClients) {
+      this.stats.rejectedConnections++;
+      this.logSecurityEvent('server_full', {
+        subject: authSubject,
+        ip: this.getClientIP(req),
+        timestamp: new Date().toISOString(),
+      });
       socket.close(1013, 'Server full');
       throw new Error('Maximum clients reached');
     }
@@ -239,6 +523,11 @@ export class HotReloadServer extends EventEmitter {
       },
       state: new Map(),
     };
+
+    // Store auth subject if available
+    if (authSubject) {
+      client.state.set('authSubject', authSubject);
+    }
 
     this.clients.set(client.id, client);
     this.stats.totalConnections++;
@@ -271,12 +560,13 @@ export class HotReloadServer extends EventEmitter {
           resourceHotReload: true,
           statePreservation: true,
         },
+        authenticated: !!authSubject,
       },
     });
 
-    this.emit('client:registered', { clientId: client.id });
+    this.emit('client:registered', { clientId: client.id, authSubject });
 
-    console.log(`[HotReloadServer] Client connected: ${client.id} (${this.clients.size} total)`);
+    console.log(`[HotReloadServer] Client connected: ${client.id} (${this.clients.size} total)${authSubject ? ` [auth: ${authSubject}]` : ''}`);
 
     return client;
   }
@@ -307,7 +597,8 @@ export class HotReloadServer extends EventEmitter {
       this.stateSnapshots.delete(clientId);
 
       // Clean up response handlers
-      for (const [id, handler] of this.responseHandlers) {
+      const handlerEntries = Array.from(this.responseHandlers.entries());
+      for (const [id, handler] of handlerEntries) {
         if (id.startsWith(clientId)) {
           this.responseHandlers.delete(id);
         }
@@ -346,6 +637,42 @@ export class HotReloadServer extends EventEmitter {
 
   private handleClientMessage(client: HotReloadClient, data: string | ArrayBuffer): void {
     try {
+      // SECURITY: Validate message size
+      const maxSize = 10 * 1024 * 1024; // 10MB limit
+      const dataSize = typeof data === 'string' ? data.length : data.byteLength;
+
+      if (dataSize > maxSize) {
+        console.error('[HotReloadServer] Message too large, rejecting');
+        this.sendToClient(client, {
+          type: 'error',
+          id: this.generateRequestId(),
+          timestamp: Date.now(),
+          data: { message: 'Message too large' }
+        });
+        return;
+      }
+
+      // SECURITY: Rate limiting per client
+      const now = Date.now();
+      if (!client.messageCount) {
+        client.messageCount = 0;
+        client.messageWindowStart = now;
+      }
+
+      client.messageCount = (client.messageCount || 0) + 1;
+
+      // Reset counter if window elapsed (1 second)
+      if (now - (client.messageWindowStart || now) > 1000) {
+        client.messageCount = 1;
+        client.messageWindowStart = now;
+      }
+
+      // Check rate limit (100 messages per second)
+      if (client.messageCount > 100) {
+        console.error('[HotReloadServer] Rate limit exceeded for client');
+        return;
+      }
+
       let message: any;
 
       if (typeof data === 'string') {
@@ -353,6 +680,19 @@ export class HotReloadServer extends EventEmitter {
       } else {
         const decoder = new TextDecoder();
         message = JSON.parse(decoder.decode(data));
+      }
+
+      // SECURITY: Validate message structure
+      if (!message || typeof message !== 'object') {
+        console.error('[HotReloadServer] Invalid message structure');
+        return;
+      }
+
+      // SECURITY: Validate message type against whitelist
+      const validTypes = ['hot_reload_response', 'state_snapshot', 'hello', 'heartbeat'];
+      if (!message.type || !validTypes.includes(message.type)) {
+        console.warn(`[HotReloadServer] Unknown or invalid message type: ${message.type}`);
+        return;
       }
 
       // Handle message type
@@ -770,7 +1110,8 @@ export class HotReloadServer extends EventEmitter {
    * Clear all pending changes
    */
   clearPendingChanges(): void {
-    for (const timer of this.debounceTimers.values()) {
+    const timers = Array.from(this.debounceTimers.values());
+    for (const timer of timers) {
       clearTimeout(timer);
     }
     this.pendingChanges.clear();
@@ -781,7 +1122,8 @@ export class HotReloadServer extends EventEmitter {
    * Disconnect all clients
    */
   disconnectAll(): void {
-    for (const client of this.clients.values()) {
+    const clients = Array.from(this.clients.values());
+    for (const client of clients) {
       try {
         client.socket.close();
       } catch {
@@ -800,6 +1142,94 @@ export class HotReloadServer extends EventEmitter {
     this.stateSnapshots.clear();
     this.reloadHistory = [];
     this.removeAllListeners();
+  }
+
+  // ========================================================================
+  // Authentication Helpers
+  // ========================================================================
+
+  /**
+   * Extract authentication token from request
+   * Checks multiple locations: Authorization header, query parameter, cookie
+   */
+  private extractAuthToken(req?: any): string | undefined {
+    if (!req) {
+      return undefined;
+    }
+
+    // Try Authorization header (Bearer token)
+    const authHeader = req.headers?.authorization || req.headers?.Authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      return authHeader.substring(7);
+    }
+
+    // Try query parameter
+    if (req.query?.token) {
+      return req.query.token;
+    }
+
+    // Try cookie
+    if (req.headers?.cookie) {
+      const cookies = req.headers.cookie;
+      const tokenMatch = cookies.match(/(?:^|;\s*)auth_token=([^;]*)/);
+      if (tokenMatch) {
+        return decodeURIComponent(tokenMatch[1]);
+      }
+    }
+
+    return undefined;
+  }
+
+  /**
+   * Get client IP address from request
+   */
+  private getClientIP(req?: any): string {
+    if (!req) {
+      return 'unknown';
+    }
+
+    // Check various headers for the real IP
+    const ipHeaders = [
+      'x-forwarded-for',
+      'x-real-ip',
+      'cf-connecting-ip',
+      'x-client-ip',
+    ];
+
+    for (const header of ipHeaders) {
+      const value = req.headers?.[header] || req.headers?.[header.toUpperCase()];
+      if (value) {
+        // x-forwarded-for can contain multiple IPs, take the first one
+        return value.split(',')[0].trim();
+      }
+    }
+
+    // Fall back to socket address
+    return req.socket?.remoteAddress || req.connection?.remoteAddress || 'unknown';
+  }
+
+  /**
+   * Log security events for monitoring and audit
+   */
+  private logSecurityEvent(eventType: string, details: Record<string, unknown>): void {
+    const event = {
+      type: eventType,
+      timestamp: details.timestamp || new Date().toISOString(),
+      ...details,
+    };
+
+    // Emit event for monitoring systems
+    this.emit('security:event', event);
+
+    // Log to console with security marker
+    const logLevel = eventType.includes('failed') || eventType.includes('missing') ? 'WARN' : 'INFO';
+    const message = `[HotReloadServer] Security [${eventType}]: ${JSON.stringify(event)}`;
+
+    if (logLevel === 'WARN') {
+      console.warn(message);
+    } else {
+      console.log(message);
+    }
   }
 }
 

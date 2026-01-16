@@ -31,12 +31,16 @@ signal wire_visual_removed(wire_id: String)
 @export_group("Performance")
 @export var use_instancing: bool = true
 @export var batch_wire_updates: bool = true
+@export var wire_update_interval: float = 0.1  # Update wires every 100ms
+@export var max_wires_per_frame: int = 10  # Max wires to update per frame
 
 ## Internal State
 var _wire_visuals: Dictionary = {}  # wire_id -> WireVisual
 var _signal_particles: Dictionary = {}  # wire_id -> [particles]
 var _simulation_bridge: SimulationBridge
 var _device_visualizer: DeviceVisualizer
+var _dirty_wires: Array = []  # Wires that need position updates
+var _last_wire_update_time: float = 0.0
 
 ## Wire Visual Data
 class WireVisual:
@@ -81,8 +85,11 @@ func _process(delta: float) -> void:
 	if show_signal_flow:
 		_update_signal_flow(delta)
 
-	# Update wire positions (in case devices moved)
-	_update_wire_positions()
+	# Batch wire position updates (throttled)
+	var current_time = Time.get_ticks_msec() / 1000.0
+	if current_time - _last_wire_update_time >= wire_update_interval:
+		_update_wire_positions_batched()
+		_last_wire_update_time = current_time
 
 ## Wire Creation
 
@@ -272,9 +279,27 @@ func _update_wire_position(wire_visual: WireVisual) -> void:
 	wire_visual.curve.add_point(to_pos, 0, Vector3.ZERO)
 
 func _update_wire_positions() -> void:
-	for wire_id in _wire_visuals:
-		var wire_visual = _wire_visuals[wire_id]
-		_update_wire_position(wire_visual)
+	# Mark all wires as dirty
+	_dirty_wires = _wire_visuals.keys()
+
+func _update_wire_positions_batched() -> void:
+	# Process dirty wires in batches
+	var wires_updated = 0
+
+	for wire_id in _dirty_wires:
+		if wires_updated >= max_wires_per_frame:
+			break
+
+		var wire_visual = _wire_visuals.get(wire_id)
+		if wire_visual:
+			_update_wire_position(wire_visual)
+			wires_updated += 1
+
+	# Clear processed wires from dirty list
+	if wires_updated < _dirty_wires.size():
+		_dirty_wires = _dirty_wires.slice(wires_updated)
+	else:
+		_dirty_wires.clear()
 
 ## Signal Flow Visualization
 

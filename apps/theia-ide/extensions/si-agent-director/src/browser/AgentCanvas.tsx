@@ -936,7 +936,10 @@ export class AgentCanvasWidget extends ReactWidget {
 
   loadTemplate(template: Workflow): void {
     this.saveToHistory();
-    this.workflow = JSON.parse(JSON.stringify(template));
+    // Use structuredClone for better performance and special type support
+    this.workflow = typeof structuredClone !== 'undefined'
+      ? structuredClone(template)
+      : JSON.parse(JSON.stringify(template));
     this.workflow.id = `workflow_${Date.now()}`;
     this.workflow.metadata.template = false;
     this.update();
@@ -1207,7 +1210,10 @@ export class AgentCanvasWidget extends ReactWidget {
 
   saveToHistory(): void {
     const { history } = this.state;
-    const snapshot = JSON.parse(JSON.stringify(this.workflow));
+    // Use structuredClone for better performance and special type support
+    const snapshot = typeof structuredClone !== 'undefined'
+      ? structuredClone(this.workflow)
+      : JSON.parse(JSON.stringify(this.workflow));
 
     // Remove futures
     history.future = [];
@@ -1226,10 +1232,17 @@ export class AgentCanvasWidget extends ReactWidget {
     if (history.current < 0) return;
 
     // Save current to future
-    history.future.push(JSON.parse(JSON.stringify(this.workflow)));
+    // Use structuredClone for better performance and special type support
+    const clonedWorkflow = typeof structuredClone !== 'undefined'
+      ? structuredClone(this.workflow)
+      : JSON.parse(JSON.stringify(this.workflow));
+    history.future.push(clonedWorkflow);
 
     // Restore from past
-    this.workflow = JSON.parse(JSON.stringify(history.past[history.current]));
+    // Use structuredClone for better performance and special type support
+    this.workflow = typeof structuredClone !== 'undefined'
+      ? structuredClone(history.past[history.current])
+      : JSON.parse(JSON.stringify(history.past[history.current]));
     history.current--;
     this.update();
   }
@@ -1239,7 +1252,11 @@ export class AgentCanvasWidget extends ReactWidget {
     if (history.future.length === 0) return;
 
     // Save current to past
-    history.past.push(JSON.parse(JSON.stringify(this.workflow)));
+    // Use structuredClone for better performance and special type support
+    const clonedWorkflow = typeof structuredClone !== 'undefined'
+      ? structuredClone(this.workflow)
+      : JSON.parse(JSON.stringify(this.workflow));
+    history.past.push(clonedWorkflow);
 
     // Restore from future
     this.workflow = history.future.pop()!;

@@ -32,14 +32,8 @@ signal monitoring_stopped(component_id: String, pin_id: String)
 @export var update_frequency: float = 30.0  # Hz
 @export var enable_signal_history: bool = true
 @export var history_duration: float = 5.0  # seconds
-
-## Value Display Modes
-enum ValueMode {
-	LABEL,           # Show as floating label
-	RADIAL_MENU,     # Show in radial menu around pin
-	TOOLTIP,         # Show on hover only
-	GRAPH_ONLY       # Show only graph, no value
-}
+@export var mesh_update_batch_size: int = 5  # Max graphs to update per frame
+@export var enable_mesh_caching: bool = true  # Cache mesh data
 
 ## Internal State
 var _signal_labels: Dictionary = {}  # component_pin -> Label3D
@@ -49,6 +43,16 @@ var _monitored_signals: Dictionary = {}  # component_pin -> bool
 var _simulation_bridge: SimulationBridge
 var _last_update_time: float = 0.0
 var _update_interval: float = 0.0
+var _dirty_graphs: Array = []  # Graphs needing mesh updates
+var _graph_update_index: int = 0  # Round-robin update index
+
+## Value Display Modes
+enum ValueMode {
+	LABEL,           # Show as floating label
+	RADIAL_MENU,     # Show in radial menu around pin
+	TOOLTIP,         # Show on hover only
+	GRAPH_ONLY       # Show only graph, no value
+}
 
 ## Signal Graph Data
 class SignalGraph:
@@ -102,6 +106,15 @@ class SignalGraph:
 		if values.size() < 2:
 			return
 
+		# Only update mesh if values changed significantly
+		if enable_mesh_caching and line.mesh and values.size() == max_points:
+			# Update only changed vertices (incremental update)
+			_update_mesh_incremental()
+		else:
+			# Full mesh regeneration
+			_create_mesh_full()
+
+	func _create_mesh_full() -> void:
 		# Create line mesh from values
 		var mesh = ArrayMesh.new()
 		var st = SurfaceTool.new()
@@ -124,6 +137,30 @@ class SignalGraph:
 		st.commit(mesh)
 
 		line.mesh = mesh
+
+	func _update_mesh_incremental() -> void:
+		# Optimized: Update only the last vertex
+		if not line.mesh or line.mesh.get_surface_count() == 0:
+			_create_mesh_full()
+			return
+
+		var mesh_data = line.mesh.surface_get_arrays(0)
+		var vertices = mesh_data[Mesh.ARRAY_VERTEX]
+
+		# Update only the latest point
+		var last_idx = values.size() - 1
+		var width = 4.0
+		var height = 2.0
+
+		vertices[last_idx] = Vector3(
+			(float(last_idx) / (max_points - 1)) * width - (width / 2),
+			values[last_idx] * height - (height / 2),
+			0.0
+		)
+
+		mesh_data[Mesh.ARRAY_VERTEX] = vertices
+		line.mesh.clear_surfaces()
+		line.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINE_STRIP, mesh_data)
 
 func _ready() -> void:
 	_update_interval = 1.0 / update_frequency
@@ -278,14 +315,23 @@ func _update_signal_graph(component_id: String, pin_id: String, value: float) ->
 	# Add value to graph
 	graph.add_value(value, Time.get_ticks_msec() / 1000.0)
 
-	# Update mesh
-	graph.update_mesh()
+	# Mark graph as dirty for batched mesh update
+	if not _dirty_graphs.has(signal_key):
+		_dirty_graphs.append(signal_key)
 
 ## Signal Display Updates
 
 func _update_signal_displays() -> void:
-	# Update all monitored signals
-	for signal_key in _monitored_signals:
+	# Update all monitored signals in batches
+	var batch_count = 0
+	var signal_keys = _monitored_signals.keys()
+
+	for signal_key in signal_keys:
+		if batch_count >= mesh_update_batch_size:
+			# Schedule remaining updates for next frame
+			call_deferred("_update_signal_displays")
+			return
+
 		var parts = signal_key.split("_")
 		var component_id = parts[0]
 		var pin_id = parts[1]
@@ -300,9 +346,34 @@ func _update_signal_displays() -> void:
 		if show_signal_values and value_display_mode != ValueMode.GRAPH_ONLY:
 			_update_signal_label(component_id, pin_id, value)
 
-		# Update graph
+		# Update graph (mark as dirty for batched mesh update)
 		if show_signal_graphs:
 			_update_signal_graph(component_id, pin_id, value)
+
+		batch_count += 1
+
+	# Update dirty graph meshes in batches
+	_update_dirty_graphs_batched()
+
+func _update_dirty_graphs_batched() -> void:
+	if _dirty_graphs.is_empty():
+		return
+
+	var updated_count = 0
+	for signal_key in _dirty_graphs:
+		if updated_count >= mesh_update_batch_size:
+			break
+
+		var graph = _signal_graphs.get(signal_key)
+		if graph:
+			graph.update_mesh()
+			updated_count += 1
+
+	# Remove updated graphs from dirty list
+	if updated_count < _dirty_graphs.size():
+		_dirty_graphs = _dirty_graphs.slice(updated_count)
+	else:
+		_dirty_graphs.clear()
 
 func _update_signal_label(component_id: String, pin_id: String, value: float) -> void:
 	var signal_key = "%s_%s" % [component_id, pin_id]

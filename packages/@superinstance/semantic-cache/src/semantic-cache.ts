@@ -70,6 +70,48 @@ export interface CacheMetrics {
   averageSimilarity: number;
 }
 
+export interface EmbeddingConfig {
+  /**
+   * Primary embedding provider ('workersai' or 'openai')
+   * @default 'workersai'
+   */
+  primaryProvider?: 'workersai' | 'openai';
+
+  /**
+   * Cloudflare Workers AI binding
+   */
+  workersAiBinding?: any;
+
+  /**
+   * OpenAI API key (for fallback)
+   */
+  openaiApiKey?: string;
+
+  /**
+   * OpenAI embedding model
+   * @default 'text-embedding-3-small'
+   */
+  openaiModel?: string;
+
+  /**
+   * Maximum cache size for embeddings (LRU eviction)
+   * @default 1000
+   */
+  maxCacheSize?: number;
+
+  /**
+   * Rate limit for embedding API (requests per minute)
+   * @default 60
+   */
+  rateLimitPerMinute?: number;
+
+  /**
+   * Batch size for embedding requests
+   * @default 10
+   */
+  batchSize?: number;
+}
+
 // ============================================================================
 // In-Memory Semantic Cache (for development/testing)
 // ============================================================================
@@ -80,10 +122,21 @@ export interface CacheMetrics {
  */
 export class SemanticCache {
   private config: Required<CacheConfig>;
+  private embeddingConfig: Required<EmbeddingConfig>;
   private cache: Map<string, { vector: number[]; response: CachedResponse }>;
   private metrics: CacheMetrics;
 
-  constructor(config: CacheConfig) {
+  // LRU Cache for embeddings
+  private embeddingCache: Map<string, { vector: number[]; timestamp: number }>;
+  private embeddingAccessList: string[]; // Track access order for LRU
+
+  // Rate limiting
+  private rateLimitTimestamps: number[] = [];
+
+  // Batch embedding queue
+  private embeddingQueue: Map<string, Promise<number[]>> = new Map();
+
+  constructor(config: CacheConfig, embeddingConfig?: EmbeddingConfig) {
     this.config = {
       namespace: config.namespace,
       similarityThreshold: config.similarityThreshold ?? 0.85,
@@ -92,7 +145,19 @@ export class SemanticCache {
       enableWarming: config.enableWarming ?? true,
     };
 
+    this.embeddingConfig = {
+      primaryProvider: embeddingConfig?.primaryProvider ?? 'workersai',
+      workersAiBinding: embeddingConfig?.workersAiBinding,
+      openaiApiKey: embeddingConfig?.openaiApiKey ?? process.env.OPENAI_API_KEY ?? '',
+      openaiModel: embeddingConfig?.openaiModel ?? 'text-embedding-3-small',
+      maxCacheSize: embeddingConfig?.maxCacheSize ?? 1000,
+      rateLimitPerMinute: embeddingConfig?.rateLimitPerMinute ?? 60,
+      batchSize: embeddingConfig?.batchSize ?? 10,
+    };
+
     this.cache = new Map();
+    this.embeddingCache = new Map();
+    this.embeddingAccessList = [];
     this.metrics = {
       totalRequests: 0,
       cacheHits: 0,
@@ -210,6 +275,8 @@ export class SemanticCache {
    */
   clear(): void {
     this.cache.clear();
+    this.embeddingCache.clear();
+    this.embeddingAccessList = [];
     this.resetMetrics();
   }
 
@@ -225,24 +292,251 @@ export class SemanticCache {
   // ========================================================================
 
   /**
-   * Generate embedding for text (simple word frequency for demo)
-   * In production, use actual embedding model (OpenAI, Cohere, etc.)
+   * Generate embedding for text using Cloudflare Workers AI or OpenAI
+   * Implements LRU caching, rate limiting, and fallback logic
    */
   private async embed(text: string): Promise<number[]> {
-    // Simple word frequency embedding (for demonstration)
-    // In production, replace with actual embedding API call
-    const words = text.toLowerCase().split(/\s+/);
-    const embedding: number[] = [];
+    const cacheKey = this.generateKey(text);
 
-    // Create a simple 128-dimensional embedding
-    for (let i = 0; i < 128; i++) {
-      const hash = this.simpleHash(words.join('') + i);
-      embedding.push((hash % 1000) / 1000);
+    // Check LRU cache first
+    const cached = this.embeddingCache.get(cacheKey);
+    if (cached) {
+      // Update access order (move to end = most recently used)
+      this.updateLRUAccess(cacheKey);
+      return cached.vector;
     }
 
-    // Normalize to unit length
-    const magnitude = Math.sqrt(embedding.reduce((sum, val) => sum + val * val, 0));
-    return embedding.map(val => val / magnitude);
+    // Check if there's already an in-flight request for this text
+    const existingPromise = this.embeddingQueue.get(cacheKey);
+    if (existingPromise) {
+      return existingPromise;
+    }
+
+    // Check rate limit
+    if (!this.checkRateLimit()) {
+      throw new Error('Rate limit exceeded for embedding API');
+    }
+
+    // Create embedding promise
+    const embeddingPromise = this.generateEmbedding(text);
+
+    // Store in queue to prevent duplicate requests
+    this.embeddingQueue.set(cacheKey, embeddingPromise);
+
+    try {
+      const vector = await embeddingPromise;
+
+      // Store in LRU cache
+      this.storeInLRUCache(cacheKey, vector);
+
+      // Remove from queue
+      this.embeddingQueue.delete(cacheKey);
+
+      return vector;
+    } catch (error) {
+      // Remove from queue on error
+      this.embeddingQueue.delete(cacheKey);
+      throw error;
+    }
+  }
+
+  /**
+   * Generate embedding using Workers AI (primary) or OpenAI (fallback)
+   */
+  private async generateEmbedding(text: string): Promise<number[]> {
+    const primaryProvider = this.embeddingConfig.primaryProvider;
+
+    try {
+      // Try primary provider first
+      if (primaryProvider === 'workersai') {
+        return await this.embedWithWorkersAI(text);
+      } else {
+        return await this.embedWithOpenAI(text);
+      }
+    } catch (error) {
+      console.warn(`${primaryProvider} embedding failed, trying fallback:`, error);
+
+      // Fallback to other provider
+      if (primaryProvider === 'workersai') {
+        return await this.embedWithOpenAI(text);
+      } else {
+        return await this.embedWithWorkersAI(text);
+      }
+    }
+  }
+
+  /**
+   * Generate embedding using Cloudflare Workers AI
+   * Uses @cf/baai/bge-base-en-v1.5 model (FREE, <50ms)
+   */
+  private async embedWithWorkersAI(text: string): Promise<number[]> {
+    if (!this.embeddingConfig.workersAiBinding) {
+      throw new Error('Workers AI binding not configured');
+    }
+
+    try {
+      const response = await this.embeddingConfig.workersAiBinding.run('@cf/baai/bge-base-en-v1.5', {
+        text: [text],
+      });
+
+      // BGE base v1.5 returns 768-dimensional embeddings
+      if (response.data && response.data[0] && response.data[0].embedding) {
+        return response.data[0].embedding;
+      }
+
+      throw new Error('Invalid response from Workers AI');
+    } catch (error) {
+      console.error('Workers AI embedding error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Generate embedding using OpenAI API (fallback)
+   * Uses text-embedding-3-small by default (1536 dimensions, cost-effective)
+   */
+  private async embedWithOpenAI(text: string): Promise<number[]> {
+    if (!this.embeddingConfig.openaiApiKey) {
+      throw new Error('OpenAI API key not configured');
+    }
+
+    try {
+      const response = await fetch('https://api.openai.com/v1/embeddings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.embeddingConfig.openaiApiKey}`,
+        },
+        body: JSON.stringify({
+          input: text,
+          model: this.embeddingConfig.openaiModel,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(`OpenAI API error: ${error}`);
+      }
+
+      const data = await response.json();
+
+      if (data.data && data.data[0] && data.data[0].embedding) {
+        return data.data[0].embedding;
+      }
+
+      throw new Error('Invalid response from OpenAI');
+    } catch (error) {
+      console.error('OpenAI embedding error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Store embedding in LRU cache with eviction if needed
+   */
+  private storeInLRUCache(key: string, vector: number[]): void {
+    // If cache is full, evict least recently used item
+    if (this.embeddingCache.size >= this.embeddingConfig.maxCacheSize) {
+      const lruKey = this.embeddingAccessList.shift();
+      if (lruKey) {
+        this.embeddingCache.delete(lruKey);
+      }
+    }
+
+    // Store new embedding
+    this.embeddingCache.set(key, {
+      vector,
+      timestamp: Date.now(),
+    });
+
+    // Add to end of access list (most recently used)
+    this.embeddingAccessList.push(key);
+  }
+
+  /**
+   * Update LRU access order when cache hit occurs
+   */
+  private updateLRUAccess(key: string): void {
+    const index = this.embeddingAccessList.indexOf(key);
+    if (index > -1) {
+      // Remove from current position
+      this.embeddingAccessList.splice(index, 1);
+      // Add to end (most recently used)
+      this.embeddingAccessList.push(key);
+    }
+  }
+
+  /**
+   * Check rate limit for embedding API calls
+   */
+  private checkRateLimit(): boolean {
+    const now = Date.now();
+    const oneMinuteAgo = now - 60000;
+
+    // Remove old timestamps
+    this.rateLimitTimestamps = this.rateLimitTimestamps.filter(
+      timestamp => timestamp > oneMinuteAgo
+    );
+
+    // Check if under limit
+    if (this.rateLimitTimestamps.length < this.embeddingConfig.rateLimitPerMinute) {
+      this.rateLimitTimestamps.push(now);
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * Batch embed multiple texts for efficiency
+   */
+  private async batchEmbed(texts: string[]): Promise<number[][]> {
+    // Process in batches to avoid rate limits and large payloads
+    const results: number[][] = [];
+    const batchSize = this.embeddingConfig.batchSize;
+
+    for (let i = 0; i < texts.length; i += batchSize) {
+      const batch = texts.slice(i, i + batchSize);
+
+      // Check cache first
+      const uncachedTexts: { text: string; index: number }[] = [];
+      const batchResults: number[][] = new Array(batch.length).fill(null);
+
+      for (let j = 0; j < batch.length; j++) {
+        const cacheKey = this.generateKey(batch[j]);
+        const cached = this.embeddingCache.get(cacheKey);
+
+        if (cached) {
+          batchResults[j] = cached.vector;
+          this.updateLRUAccess(cacheKey);
+        } else {
+          uncachedTexts.push({ text: batch[j], index: j });
+        }
+      }
+
+      // Embed uncached texts
+      if (uncachedTexts.length > 0) {
+        const embeddings = await Promise.all(
+          uncachedTexts.map(({ text }) => this.generateEmbedding(text))
+        );
+
+        // Store in cache and results
+        uncachedTexts.forEach(({ text, index }, i) => {
+          const cacheKey = this.generateKey(text);
+          batchResults[index] = embeddings[i];
+          this.storeInLRUCache(cacheKey, embeddings[i]);
+        });
+      }
+
+      results.push(...batchResults);
+
+      // Small delay between batches to respect rate limits
+      if (i + batchSize < texts.length) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+
+    return results;
   }
 
   /**
@@ -365,9 +659,30 @@ export class SemanticCache {
  */
 export class VectorizeSemanticCache {
   private config: Required<CacheConfig>;
-  private binding: any; // Cloudflare Vectorize binding
+  private embeddingConfig: Required<EmbeddingConfig>;
+  private binding: {
+    query: (vector: number[], options: {
+      topK: number;
+      namespace: string;
+      returnValues: boolean;
+      returnMetadata: boolean;
+    }) => Promise<{ matches: Array<{ score: number; vector: { value?: string } }> }>;
+    upsert: (vectors: Array<{
+      id: string;
+      vector: number[];
+      namespace: string;
+      value: string;
+      metadata: Record<string, unknown>;
+    }>) => Promise<void>;
+  };
 
-  constructor(config: CacheConfig, vectorizeBinding: any) {
+  // Reuse embedding logic from SemanticCache
+  private embeddingCache: Map<string, { vector: number[]; timestamp: number }>;
+  private embeddingAccessList: string[] = [];
+  private rateLimitTimestamps: number[] = [];
+  private embeddingQueue: Map<string, Promise<number[]>> = new Map();
+
+  constructor(config: CacheConfig, vectorizeBinding: any, embeddingConfig?: EmbeddingConfig) {
     this.config = {
       namespace: config.namespace,
       similarityThreshold: config.similarityThreshold ?? 0.85,
@@ -376,7 +691,18 @@ export class VectorizeSemanticCache {
       enableWarming: config.enableWarming ?? true,
     };
 
+    this.embeddingConfig = {
+      primaryProvider: embeddingConfig?.primaryProvider ?? 'workersai',
+      workersAiBinding: embeddingConfig?.workersAiBinding,
+      openaiApiKey: embeddingConfig?.openaiApiKey ?? process.env.OPENAI_API_KEY ?? '',
+      openaiModel: embeddingConfig?.openaiModel ?? 'text-embedding-3-small',
+      maxCacheSize: embeddingConfig?.maxCacheSize ?? 1000,
+      rateLimitPerMinute: embeddingConfig?.rateLimitPerMinute ?? 60,
+      batchSize: embeddingConfig?.batchSize ?? 10,
+    };
+
     this.binding = vectorizeBinding;
+    this.embeddingCache = new Map();
   }
 
   /**
@@ -457,9 +783,175 @@ export class VectorizeSemanticCache {
   // ========================================================================
 
   private async embed(text: string): Promise<number[]> {
-    // In production, call embedding API
-    // For now, return placeholder
-    return new Array(1536).fill(0); // OpenAI embedding dimension
+    const cacheKey = this.generateId(text);
+
+    // Check LRU cache first
+    const cached = this.embeddingCache.get(cacheKey);
+    if (cached) {
+      // Update access order (move to end = most recently used)
+      this.updateLRUAccess(cacheKey);
+      return cached.vector;
+    }
+
+    // Check if there's already an in-flight request for this text
+    const existingPromise = this.embeddingQueue.get(cacheKey);
+    if (existingPromise) {
+      return existingPromise;
+    }
+
+    // Check rate limit
+    if (!this.checkRateLimit()) {
+      throw new Error('Rate limit exceeded for embedding API');
+    }
+
+    // Create embedding promise
+    const embeddingPromise = this.generateEmbedding(text);
+
+    // Store in queue to prevent duplicate requests
+    this.embeddingQueue.set(cacheKey, embeddingPromise);
+
+    try {
+      const vector = await embeddingPromise;
+
+      // Store in LRU cache
+      this.storeInLRUCache(cacheKey, vector);
+
+      // Remove from queue
+      this.embeddingQueue.delete(cacheKey);
+
+      return vector;
+    } catch (error) {
+      // Remove from queue on error
+      this.embeddingQueue.delete(cacheKey);
+      throw error;
+    }
+  }
+
+  private async generateEmbedding(text: string): Promise<number[]> {
+    const primaryProvider = this.embeddingConfig.primaryProvider;
+
+    try {
+      // Try primary provider first
+      if (primaryProvider === 'workersai') {
+        return await this.embedWithWorkersAI(text);
+      } else {
+        return await this.embedWithOpenAI(text);
+      }
+    } catch (error) {
+      console.warn(`${primaryProvider} embedding failed, trying fallback:`, error);
+
+      // Fallback to other provider
+      if (primaryProvider === 'workersai') {
+        return await this.embedWithOpenAI(text);
+      } else {
+        return await this.embedWithWorkersAI(text);
+      }
+    }
+  }
+
+  private async embedWithWorkersAI(text: string): Promise<number[]> {
+    if (!this.embeddingConfig.workersAiBinding) {
+      throw new Error('Workers AI binding not configured');
+    }
+
+    try {
+      const response = await this.embeddingConfig.workersAiBinding.run('@cf/baai/bge-base-en-v1.5', {
+        text: [text],
+      });
+
+      // BGE base v1.5 returns 768-dimensional embeddings
+      if (response.data && response.data[0] && response.data[0].embedding) {
+        return response.data[0].embedding;
+      }
+
+      throw new Error('Invalid response from Workers AI');
+    } catch (error) {
+      console.error('Workers AI embedding error:', error);
+      throw error;
+    }
+  }
+
+  private async embedWithOpenAI(text: string): Promise<number[]> {
+    if (!this.embeddingConfig.openaiApiKey) {
+      throw new Error('OpenAI API key not configured');
+    }
+
+    try {
+      const response = await fetch('https://api.openai.com/v1/embeddings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.embeddingConfig.openaiApiKey}`,
+        },
+        body: JSON.stringify({
+          input: text,
+          model: this.embeddingConfig.openaiModel,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(`OpenAI API error: ${error}`);
+      }
+
+      const data = await response.json();
+
+      if (data.data && data.data[0] && data.data[0].embedding) {
+        return data.data[0].embedding;
+      }
+
+      throw new Error('Invalid response from OpenAI');
+    } catch (error) {
+      console.error('OpenAI embedding error:', error);
+      throw error;
+    }
+  }
+
+  private storeInLRUCache(key: string, vector: number[]): void {
+    // If cache is full, evict least recently used item
+    if (this.embeddingCache.size >= this.embeddingConfig.maxCacheSize) {
+      const lruKey = this.embeddingAccessList.shift();
+      if (lruKey) {
+        this.embeddingCache.delete(lruKey);
+      }
+    }
+
+    // Store new embedding
+    this.embeddingCache.set(key, {
+      vector,
+      timestamp: Date.now(),
+    });
+
+    // Add to end of access list (most recently used)
+    this.embeddingAccessList.push(key);
+  }
+
+  private updateLRUAccess(key: string): void {
+    const index = this.embeddingAccessList.indexOf(key);
+    if (index > -1) {
+      // Remove from current position
+      this.embeddingAccessList.splice(index, 1);
+      // Add to end (most recently used)
+      this.embeddingAccessList.push(key);
+    }
+  }
+
+  private checkRateLimit(): boolean {
+    const now = Date.now();
+    const oneMinuteAgo = now - 60000;
+
+    // Remove old timestamps
+    this.rateLimitTimestamps = this.rateLimitTimestamps.filter(
+      timestamp => timestamp > oneMinuteAgo
+    );
+
+    // Check if under limit
+    if (this.rateLimitTimestamps.length < this.embeddingConfig.rateLimitPerMinute) {
+      this.rateLimitTimestamps.push(now);
+      return true;
+    }
+
+    return false;
   }
 
   private generateId(query: string): string {
@@ -474,29 +966,39 @@ export class VectorizeSemanticCache {
 /**
  * Create semantic cache with default configuration
  */
-export function createSemanticCache(namespace: string): SemanticCache {
-  return new SemanticCache({
-    namespace,
-    similarityThreshold: 0.85,
-    maxAge: 86400,
-    topK: 5,
-    enableWarming: true,
-  });
+export function createSemanticCache(
+  namespace: string,
+  embeddingConfig?: EmbeddingConfig
+): SemanticCache {
+  return new SemanticCache(
+    {
+      namespace,
+      similarityThreshold: 0.85,
+      maxAge: 86400,
+      topK: 5,
+      enableWarming: true,
+    },
+    embeddingConfig
+  );
 }
 
 /**
  * Create semantic cache with custom configuration
  */
-export function createSemanticCacheWithConfig(config: CacheConfig): SemanticCache {
-  return new SemanticCache(config);
+export function createSemanticCacheWithConfig(
+  config: CacheConfig,
+  embeddingConfig?: EmbeddingConfig
+): SemanticCache {
+  return new SemanticCache(config, embeddingConfig);
 }
 
 /**
  * Create Vectorize-backed semantic cache (for production)
  */
-export function createVectorizeCache(config: CacheConfig, vectorizeBinding: any): VectorizeSemanticCache {
-  return new VectorizeSemanticCache(config, vectorizeBinding);
+export function createVectorizeCache(
+  config: CacheConfig,
+  vectorizeBinding: VectorizeSemanticCache['binding'],
+  embeddingConfig?: EmbeddingConfig
+): VectorizeSemanticCache {
+  return new VectorizeSemanticCache(config, vectorizeBinding, embeddingConfig);
 }
-
-// Export types
-export type { CacheConfig, CachedResponse, CacheResult, CacheMetrics };

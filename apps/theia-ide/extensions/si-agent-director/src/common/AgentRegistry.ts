@@ -971,8 +971,14 @@ export function createAgentNode(
 
 /**
  * Clone a workflow
+ * Uses structuredClone for better performance and special type support
  */
 export function cloneWorkflow(workflow: Workflow): Workflow {
+  // Use structuredClone if available (Node.js 17+ and modern browsers)
+  if (typeof structuredClone !== 'undefined') {
+    return structuredClone(workflow);
+  }
+  // Fallback to JSON cloning for older environments
   return JSON.parse(JSON.stringify(workflow));
 }
 

@@ -38,12 +38,18 @@ var _device_meshes: Dictionary = {}   # device_type -> Mesh
 var _pin_visuals: Dictionary = {}     # device_id -> [pin_nodes]
 var _label_nodes: Dictionary = {}     # device_id -> Label3D
 var _simulation_bridge: SimulationBridge
+var _update_queue: Array = []  # Queue batch updates
+var _is_updating: bool = false  # Prevent concurrent updates
 
 ## Preloaded resources
 var _arduino_mesh: Mesh
 var _sensor_mesh: Mesh
 var _motor_mesh: Mesh
 var _battery_mesh: Mesh
+
+## Performance optimization
+var _last_frame_time: float = 0.0
+var _frame_update_interval: float = 1.0 / 60.0  # 60 FPS cap
 
 func _ready() -> void:
 	# Create default materials if not assigned
@@ -284,18 +290,54 @@ func create_component_visual(component_data: Dictionary) -> Node3D:
 	return visual_node
 
 func update_component_visual(device_id: String, component_data: Dictionary) -> void:
-	var visual_node = _device_visuals.get(device_id)
-	if not visual_node:
-		create_component_visual(component_data)
+	# Add to update queue for batched processing
+	if _update_queue.is_empty():
+		call_deferred("_process_update_queue")
+
+	_update_queue.append({
+		"device_id": device_id,
+		"component_data": component_data
+	})
+
+func _process_update_queue() -> void:
+	if _is_updating or _update_queue.is_empty():
 		return
 
-	# Update pin states
-	_update_pin_visuals(device_id, component_data)
+	_is_updating = true
 
-	# Update state-based visuals (e.g., motor rotation, LED on/off)
-	_update_state_visuals(visual_node, component_data)
+	var current_time = Time.get_ticks_msec() / 1000.0
 
-	device_visual_updated.emit(device_id, visual_node)
+	# Process updates with time budget (max 2ms per frame)
+	var time_budget = 0.002
+	var start_time = current_time
+
+	while not _update_queue.is_empty():
+		var update_data = _update_queue.pop_front()
+		var device_id = update_data.device_id
+		var component_data = update_data.component_data
+
+		var visual_node = _device_visuals.get(device_id)
+		if not visual_node:
+			create_component_visual(component_data)
+			continue
+
+		# Update pin states
+		_update_pin_visuals(device_id, component_data)
+
+		# Update state-based visuals (e.g., motor rotation, LED on/off)
+		_update_state_visuals(visual_node, component_data)
+
+		device_visual_updated.emit(device_id, visual_node)
+
+		# Check time budget
+		var elapsed = Time.get_ticks_msec() / 1000.0 - start_time
+		if elapsed >= time_budget:
+			# Schedule remaining updates for next frame
+			if not _update_queue.is_empty():
+				call_deferred("_process_update_queue")
+			break
+
+	_is_updating = false
 
 func remove_component_visual(device_id: String) -> void:
 	var visual_node = _device_visuals.get(device_id)

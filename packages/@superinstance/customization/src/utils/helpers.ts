@@ -48,9 +48,68 @@ export function generateProfileId(): string {
 
 /**
  * Clone profile
+ * Uses structuredClone for better performance and special type support
  */
 export function cloneProfile(profile: UserProfile): UserProfile {
-  return JSON.parse(JSON.stringify(profile));
+  // Use structuredClone if available (Node.js 17+ and modern browsers)
+  if (typeof structuredClone !== 'undefined') {
+    return structuredClone(profile);
+  }
+  // Fallback to manual deep cloning for older environments
+  return manualDeepClone(profile);
+}
+
+/**
+ * Manual deep clone fallback for environments without structuredClone
+ * Handles objects, arrays, Date, Map, Set, and primitive types
+ */
+function manualDeepClone<T>(value: T): T {
+  // Handle primitives
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+
+  // Handle Date
+  if (value instanceof Date) {
+    return new Date(value.getTime()) as T;
+  }
+
+  // Handle Map
+  if (value instanceof Map) {
+    const clonedMap = new Map();
+    for (const [k, v] of value.entries()) {
+      clonedMap.set(k, manualDeepClone(v));
+    }
+    return clonedMap as T;
+  }
+
+  // Handle Set
+  if (value instanceof Set) {
+    const clonedSet = new Set();
+    for (const v of value.values()) {
+      clonedSet.add(manualDeepClone(v));
+    }
+    return clonedSet as T;
+  }
+
+  // Handle Array
+  if (Array.isArray(value)) {
+    return value.map(item => manualDeepClone(item)) as T;
+  }
+
+  // Handle plain objects
+  if (value.constructor === Object) {
+    const clonedObj: Record<string, unknown> = {};
+    for (const key in value) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) {
+        clonedObj[key] = manualDeepClone((value as Record<string, unknown>)[key]);
+      }
+    }
+    return clonedObj as T;
+  }
+
+  // For other object types, return as-is (they may be non-cloneable)
+  return value;
 }
 
 /**

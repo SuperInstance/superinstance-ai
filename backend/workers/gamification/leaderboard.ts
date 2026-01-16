@@ -521,9 +521,14 @@ export class LeaderboardSystem {
     const leaderboard = this.leaderboards.get(leaderboardId);
     if (!leaderboard) return undefined;
 
+    // Use structuredClone for better performance and special type support
+    const clonedEntries = typeof structuredClone !== 'undefined'
+      ? structuredClone(leaderboard.entries)
+      : JSON.parse(JSON.stringify(leaderboard.entries));
+
     const snapshot: LeaderboardSnapshot = {
       leaderboardId,
-      entries: JSON.parse(JSON.stringify(leaderboard.entries)),
+      entries: clonedEntries,
       timestamp: new Date().toISOString(),
       timeframe: leaderboard.timeframe,
     };

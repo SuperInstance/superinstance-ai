@@ -138,7 +138,22 @@
       "Bash(xargs:*)",
       "Bash(/tmp/scripts/ops/health/final-verification.sh:*)",
       "Bash(npm run scripts:performance:validate:*)",
-      "Bash(git pull:*)"
+      "Bash(git pull:*)",
+      "Skill(superpowers:using-superpowers)",
+      "Skill(superpowers:brainstorming)",
+      "Skill(superpowers:dispatching-parallel-agents)",
+      "Skill(superpowers:systematic-debugging)",
+      "Skill(superpowers:verification-before-completion)",
+      "mcp__memory__create_entities",
+      "mcp__memory__create_relations",
+      "Skill(superpowers:executing-plans)",
+      "mcp__memory__add_observations",
+      "mcp__cloudflare-bindings__search_cloudflare_documentation",
+      "mcp__cloudflare-observability__search_cloudflare_documentation",
+      "Bash(npm:*)",
+      "Bash(yarn --version:*)",
+      "Bash(node_modules/.bin/tsc:*)",
+      "Bash(/home/eileen/projects/cognitivemill/godot-microverse/modules/superinstance_visuals/scripts/validate-gdscript-critical.sh:*)"
     ]
   }
 }

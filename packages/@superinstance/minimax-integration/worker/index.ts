@@ -676,8 +676,20 @@ export default {
 
     const url = new URL(request.url);
 
-    // Serve HTML directly
+    // Serve HTML from R2 bucket
     if (url.pathname === '/' || url.pathname === '/index.html') {
+      try {
+        const object = await env.ASI_BUCKET.get('web/index.html');
+        if (object) {
+          const html = await object.text();
+          return new Response(html, {
+            headers: { 'Content-Type': 'text/html; charset=utf-8', ...corsHeaders },
+          });
+        }
+      } catch (e) {
+        // Fall through to embedded HTML if R2 fetch fails
+      }
+      // Fallback to embedded HTML
       return new Response(getHTML(), {
         headers: { 'Content-Type': 'text/html; charset=utf-8', ...corsHeaders },
       });

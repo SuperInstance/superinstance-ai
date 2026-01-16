@@ -1,31 +1,27 @@
 {
-  "name": "@superinstance/minimax-integration",
+  "name": "@superinstance/ai-integration-web",
   "version": "1.0.0",
-  "description": "MiniMax AI integration for SuperInstance.AI - 92% cost savings with OpenAI-compatible API",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "description": "Production-ready web interface for AI integration with 90%+ cost savings",
+  "main": "worker/index.ts",
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
-    "test": "vitest"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "login": "wrangler login",
+    "upload-web": "wrangler r2 object put superinstance-web-assets/web/index.html --file=web/index.html"
   },
   "keywords": [
-    "minimax",
     "ai",
-    "llm",
-    "cost-optimization",
-    "openai-compatible"
+    "cloudflare",
+    "workers",
+    "minimax",
+    "zhipu",
+    "z.ai",
+    "cost-optimization"
   ],
   "author": "SuperInstance.AI",
   "license": "MIT",
-  "dependencies": {
-    "@types/jsonwebtoken": "^9.0.10",
-    "jsonwebtoken": "^9.0.3",
-    "openai": "^4.20.0"
-  },
   "devDependencies": {
-    "@types/node": "^20.10.0",
-    "typescript": "^5.3.0",
-    "vitest": "^1.0.0"
+    "wrangler": "^4.0.0"
   }
 }

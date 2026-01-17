@@ -63,6 +63,22 @@ export {
 // Re-export OpenAI for convenience
 export { OpenAI } from 'openai';
 
+// OpenAI Provider (default provider)
+export {
+  OpenAIClient,
+  createOpenAIClient,
+  getDefaultOpenAIModel,
+  getOpenAIModels,
+  getOpenAIModelInfo,
+  OPENAI_MODEL_CAPABILITIES,
+} from './providers/openai-provider';
+
+export type {
+  OpenAIConfig,
+  OpenAIModel,
+  OpenAIModelInfo,
+} from './providers/openai-provider';
+
 // Z.AI Provider (alternative to MiniMax)
 export {
   ZAIClient,

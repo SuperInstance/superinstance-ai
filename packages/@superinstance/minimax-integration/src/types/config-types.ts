@@ -39,7 +39,8 @@ export interface MiniMaxConfig {
 }
 
 /**
- * Supported MiniMax and z.ai GLM models
+ * Supported AI models across all providers
+ * Includes MiniMax, z.ai GLM, and OpenAI models
  */
 export type MiniMaxModel =
   // MiniMax models
@@ -51,7 +52,15 @@ export type MiniMaxModel =
   | 'glm-4-plus'
   | 'glm-4v-plus'
   | 'glm-4-flash'
-  | 'glm-4-air';
+  | 'glm-4-air'
+  // OpenAI models
+  | 'gpt-4o'
+  | 'gpt-4o-mini'
+  | 'gpt-4-turbo'
+  | 'gpt-4'
+  | 'gpt-3.5-turbo'
+  | 'o1-preview'
+  | 'o1-mini';
 
 /**
  * Model information

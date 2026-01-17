@@ -51,6 +51,10 @@ import {
 } from './zai-client';
 
 import {
+  OpenAIClient,
+} from './providers/openai-provider';
+
+import {
   RateLimitManager,
   type RateLimitConfig,
   type PriorityLevel,
@@ -72,7 +76,7 @@ import {
 /**
  * Supported AI providers
  */
-export type AIProvider = 'minimax' | 'zai';
+export type AIProvider = 'minimax' | 'zai' | 'openai';
 
 // ============================================================================
 // Integration Configuration
@@ -206,7 +210,7 @@ export interface CostInfo {
  * - Error handling and normalization
  */
 export class MiniMaxIntegration {
-  private client: MiniMaxClient | ZAIClient;
+  private client: MiniMaxClient | ZAIClient | OpenAIClient;
   private rateLimitManager?: RateLimitManager;
   private config: IntegrationConfig;
   private provider: AIProvider;
@@ -265,20 +269,31 @@ export class MiniMaxIntegration {
    * Detect provider from API key format
    *
    * Detection logic:
+   * - If API key starts with "sk-" and length is 51 → OpenAI
    * - If API key starts with "sk-zai-" → z.ai
-   * - If environment variable PROVIDER=zai → z.ai
+   * - If environment variable PROVIDER is set → use that
    * - Otherwise → MiniMax (default)
    */
   private detectProvider(apiKey: string): AIProvider {
-    // Check API key format
+    // Check for OpenAI API key format (starts with "sk-" and is typically 51 chars)
+    if (apiKey.startsWith('sk-') && apiKey.length === 51) {
+      return 'openai';
+    }
+
+    // Check for z.ai API key format
     if (apiKey.startsWith('sk-zai-')) {
       return 'zai';
     }
 
     // Check environment variable
     const envProvider = process.env.PROVIDER as AIProvider;
-    if (envProvider === 'zai' || envProvider === 'minimax') {
+    if (envProvider === 'zai' || envProvider === 'minimax' || envProvider === 'openai') {
       return envProvider;
+    }
+
+    // Default to OpenAI if sk- key format (but not specific to other providers)
+    if (apiKey.startsWith('sk-')) {
+      return 'openai';
     }
 
     // Default to minimax
@@ -288,11 +303,13 @@ export class MiniMaxIntegration {
   /**
    * Create appropriate client based on provider
    */
-  private createClient(config: IntegrationConfig, provider: AIProvider): MiniMaxClient | ZAIClient {
+  private createClient(config: IntegrationConfig, provider: AIProvider): MiniMaxClient | ZAIClient | OpenAIClient {
     // Validate provider-specific configuration
     this.validateProviderConfig(config, provider);
 
     switch (provider) {
+      case 'openai':
+        return new OpenAIClient(config);
       case 'zai':
         return new ZAIClient(config);
       case 'minimax':
@@ -323,12 +340,28 @@ export class MiniMaxIntegration {
       }
     }
 
+    if (provider === 'openai') {
+      // OpenAI keys start with "sk-" and are typically 51 characters
+      const isValidOpenAIKey = config.apiKey.startsWith('sk-') && config.apiKey.length >= 20;
+
+      if (!isValidOpenAIKey) {
+        throw new Error(
+          `Invalid OpenAI API key format. Expected 'sk-...' format but got '${config.apiKey.substring(0, 10)}...'`
+        );
+      }
+    }
+
     // Validate model selection for provider
     const supportedModels = provider === 'zai'
       ? [
           'glm-4', 'glm-4-plus', 'glm-4v-plus', // z.ai GLM models
           'glm-4-flash', 'glm-4-air', // z.ai GLM 4 flash/air models
           'MiniMax-M2.1', 'MiniMax-VL-01', // Also support MiniMax model names for compatibility
+        ]
+      : provider === 'openai'
+      ? [
+          'gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'gpt-4', // OpenAI models
+          'gpt-3.5-turbo', 'o1-preview', 'o1-mini',
         ]
       : ['MiniMax-M2.1', 'MiniMax-VL-01', 'MiniMax-Speech-2.6']; // MiniMax supports all
 

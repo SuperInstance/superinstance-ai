@@ -263,7 +263,7 @@ async function generateAsset(env: Env, item: AssetGenerationQueueItem): Promise<
 
     console.log(`Asset ${item.id}: Leonardo generation started (ID: ${leonardoId})`);
 
-  } catch (error: {
+  } catch (error) {
     console.error(`Asset ${item.id}: Generation failed`, error);
 
     // Update status to failed
@@ -272,7 +272,7 @@ async function generateAsset(env: Env, item: AssetGenerationQueueItem): Promise<
     ).bind('failed', item.id).run();
 
     // Remove from queue
-    await env.db.prepare(
+    await env.DB.prepare(
       'DELETE FROM generation_queue WHERE asset_id = ?'
     ).bind(item.id).run();
   }
@@ -343,7 +343,7 @@ export async function webhook(request: Request, env: Env): Promise<Response> {
 /**
  * GET /api/assets/status - Get generation queue status
  */
-export async function getAssetStatus(request: Request, env: env: Env): Promise<Response> {
+export async function getAssetStatus(request: Request, env: Env): Promise<Response> {
   const queueStats = await env.DB.prepare(`
     SELECT
       COUNT(*) as total,

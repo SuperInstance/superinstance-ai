@@ -21,6 +21,10 @@
   ],
   "author": "SuperInstance.AI",
   "license": "MIT",
+  "dependencies": {
+    "jsonwebtoken": "^9.0.0",
+    "openai": "^4.0.0"
+  },
   "devDependencies": {
     "wrangler": "^4.0.0"
   }

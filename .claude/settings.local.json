@@ -163,7 +163,16 @@
       "Bash(MINIMAX_API_KEY=\"0158ad3d9b3842288bd57ec65a1ad87a.pHOhaoxRTTFRGylt\" MINIMAX_BASE_URL=\"https://open.bigmodel.cn/api/paas/v4\" PROVIDER=zai npx tsx test-zai.ts)",
       "Bash(DEBUG_ZAI=1 npx tsx debug-integration:*)",
       "Skill(frontend-design:frontend-design)",
-      "Bash(./deploy.sh)"
+      "Bash(./deploy.sh)",
+      "Bash(wrangler deploy:*)",
+      "Bash(wrangler r2 object put:*)",
+      "Bash(wrangler r2 object list:*)",
+      "Bash(wrangler r2 object get:*)",
+      "mcp__plugin_playwright_playwright__browser_navigate",
+      "mcp__cloudflare-bindings__accounts_list",
+      "Bash(wrangler:*)",
+      "Bash(jq:*)",
+      "Bash(vitest run:*)"
     ]
   }
 }

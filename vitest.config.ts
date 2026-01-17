@@ -66,7 +66,6 @@ export default defineConfig({
       },
     },
     setupFiles: ['./test/setup.ts'],
-    globals: true,
     include: [
       '**/*.{test,spec}.{js,ts,jsx,tsx}',
       'tests/**/*.{test,spec}.{js,ts,jsx,tsx}',

@@ -11,7 +11,7 @@
  * - MINIMAX_MODEL: Optional (default: 'MiniMax-M2.1')
  */
 
-import { describe, test, expect, beforeAll } from '@jest/globals';
+// Vitest globals are available globally (configured in vitest.config.ts)
 import {
   MiniMaxIntegration,
   createIntegration,

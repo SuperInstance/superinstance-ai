@@ -57,6 +57,84 @@ const PRICING = {
 
 const GPT4O_PRICING = { input: 3.0, output: 15.0 };
 
+// ============================================================================
+// JWT Generation for Zhipu AI
+// ============================================================================
+
+/**
+ * Generate JWT token for Zhipu AI authentication
+ * Zhipu AI API keys are in format: {id}.{secret}
+ * This implementation uses Web Crypto API (works in Cloudflare Workers)
+ */
+async function generateZhipuJWT(apiKey: string): Promise<string> {
+  const parts = apiKey.split('.');
+  if (parts.length !== 2) {
+    throw new Error('Invalid Zhipu AI API key format. Expected {id}.{secret}');
+  }
+
+  const [id, secret] = parts;
+
+  // Create JWT header
+  const header = {
+    alg: 'HS256',
+    sign_type: 'SIGN',
+  };
+
+  // Create JWT payload
+  const now = Math.floor(Date.now() / 1000);
+  const payload = {
+    api_key: id,
+    exp: now + 3600, // 1 hour expiration
+    timestamp: now,
+  };
+
+  // Encode header and payload as Base64URL (with sorted keys for consistency)
+  const encodedHeader = base64UrlEncode(JSON.stringify(header));
+  const encodedPayload = base64UrlEncode(JSON.stringify(payload));
+
+  // Create signature
+  const data = `${encodedHeader}.${encodedPayload}`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode(data)
+  );
+
+  // Encode signature as Base64URL
+  const encodedSignature = base64UrlEncodeBytes(new Uint8Array(signature));
+
+  return `${data}.${encodedSignature}`;
+}
+
+/**
+ * Encode string as Base64URL (URL-safe Base64)
+ */
+function base64UrlEncode(str: string): string {
+  const base64 = btoa(str);
+  return base64
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=/g, '');
+}
+
+/**
+ * Encode Uint8Array as Base64URL (for signature)
+ */
+function base64UrlEncodeBytes(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return base64UrlEncode(binary);
+}
+
 function getHTML(): string {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -780,10 +858,13 @@ async function callAIProvider(
 ): Promise<string> {
   const url = baseUrl + '/chat/completions';
 
+  // Zhipu AI requires JWT token authentication
+  const authToken = provider === 'zai' ? await generateZhipuJWT(apiKey) : apiKey;
+
   const aiResponse = await fetch(url, {
     method: 'POST',
     headers: {
-      'Authorization': 'Bearer ' + apiKey,
+      'Authorization': 'Bearer ' + authToken,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -868,11 +949,12 @@ async function handleTextToImage(
 
 async function generateImageZhipu(apiKey: string, prompt: string): Promise<ImageResponse> {
   const url = 'https://open.bigmodel.cn/api/paas/v4/images/generations';
+  const token = await generateZhipuJWT(apiKey);
 
   const response = await fetch(url, {
     method: 'POST',
     headers: {
-      'Authorization': 'Bearer ' + apiKey,
+      'Authorization': 'Bearer ' + token,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -984,11 +1066,12 @@ async function handleImageAnalysis(
 
 async function analyzeImageZhipu(apiKey: string, base64Image: string, prompt: string): Promise<ImageResponse> {
   const url = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+  const token = await generateZhipuJWT(apiKey);
 
   const response = await fetch(url, {
     method: 'POST',
     headers: {
-      'Authorization': 'Bearer ' + apiKey,
+      'Authorization': 'Bearer ' + token,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({

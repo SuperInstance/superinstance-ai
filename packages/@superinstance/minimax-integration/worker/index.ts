@@ -9,7 +9,7 @@ interface Env {
 }
 
 interface ChatRequest {
-  provider: 'zai' | 'minimax';
+  provider: 'zai' | 'minimax' | 'xai' | 'deepseek';
   model: string;
   apiKey: string;
   baseUrl: string;
@@ -24,7 +24,7 @@ interface ChatResponse {
 }
 
 interface ImageRequest {
-  provider: 'zai' | 'minimax';
+  provider: 'zai' | 'minimax' | 'xai' | 'deepseek';
   model: string;
   apiKey: string;
   baseUrl: string;
@@ -52,6 +52,14 @@ const PRICING = {
   'minimax': {
     'MiniMax-M2.1': { input: 0.3, output: 1.2 },
     'MiniMax-VL-01': { input: 0.3, output: 1.2 },
+  },
+  'xai': {
+    'grok-beta': { input: 0, output: 0 },
+    'grok-2': { input: 5, output: 15 },
+  },
+  'deepseek': {
+    'deepseek-chat': { input: 0.14, output: 0.28 },
+    'deepseek-reasoner': { input: 0.55, output: 2.19 },
   },
 };
 
@@ -859,6 +867,7 @@ async function callAIProvider(
   const url = baseUrl + '/chat/completions';
 
   // Zhipu AI requires JWT token authentication
+  // x.ai and DeepSeek use OpenAI-compatible Bearer tokens
   const authToken = provider === 'zai' ? await generateZhipuJWT(apiKey) : apiKey;
 
   const aiResponse = await fetch(url, {
@@ -942,6 +951,12 @@ async function handleTextToImage(
   // For MiniMax, use their VL model for image understanding or text-to-image
   if (provider === 'minimax') {
     return await generateImageMiniMax(apiKey, baseUrl, prompt);
+  }
+
+  // Note: x.ai and DeepSeek don't have dedicated image generation APIs yet
+  // They use OpenAI-compatible chat completions
+  if (provider === 'xai' || provider === 'deepseek') {
+    throw new Error(`${provider} does not have a dedicated image generation API yet. Try using chat instead.`);
   }
 
   throw new Error('Unsupported provider for image generation: ' + provider);
@@ -1061,6 +1076,15 @@ async function handleImageAnalysis(
     return await analyzeImageMiniMax(apiKey, baseUrl, base64Image, analysisPrompt);
   }
 
+  // x.ai and DeepSeek support vision through their OpenAI-compatible APIs
+  if (provider === 'xai') {
+    return await analyzeImageOpenAI('xai', apiKey, baseUrl, base64Image, analysisPrompt);
+  }
+
+  if (provider === 'deepseek') {
+    return await analyzeImageOpenAI('deepseek', apiKey, baseUrl, base64Image, analysisPrompt);
+  }
+
   throw new Error('Unsupported provider for image analysis: ' + provider);
 }
 
@@ -1158,6 +1182,72 @@ async function analyzeImageMiniMax(apiKey: string, baseUrl: string, base64Image:
   const tokens = data.usage?.total_tokens || 500;
   const cost = (tokens / 1_000_000) * 1.2; // MiniMax VL pricing
   const gpt4oCost = (tokens / 1_000_000) * 15.0;
+
+  return {
+    analysis,
+    metrics: { tokens, cost, gpt4oCost },
+  };
+}
+
+// ============================================================================
+// OpenAI-Compatible Image Analysis (for x.ai and DeepSeek)
+// ============================================================================
+
+async function analyzeImageOpenAI(
+  provider: string,
+  apiKey: string,
+  baseUrl: string,
+  base64Image: string,
+  prompt: string
+): Promise<ImageResponse> {
+  const url = baseUrl + '/chat/completions';
+
+  // Both x.ai and DeepSeek use OpenAI-compatible API format
+  // x.ai uses GPT-4o with vision for image analysis
+  // DeepSeek uses deepseek-chat with vision
+  const visionModel = provider === 'xai' ? 'grok-vision-beta' : 'deepseek-chat';
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + apiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: visionModel,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'image_url',
+              image_url: {
+                url: base64Image,
+              },
+            },
+            {
+              type: 'text',
+              text: prompt,
+            },
+          ],
+        },
+      ],
+      max_tokens: 2000,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`${provider} image analysis error: ` + response.status + ' ' + errorText);
+  }
+
+  const data = await response.json();
+  const analysis = data.choices[0]?.message?.content || 'No analysis available';
+
+  const tokens = data.usage?.total_tokens || 500;
+  const providerPricing = PRICING[provider]?.[visionModel] || { input: 1.0, output: 1.0 };
+  const cost = (tokens / 1_000_000) * providerPricing.input;
+  const gpt4oCost = (tokens / 1_000_000) * GPT4O_PRICING.input;
 
   return {
     analysis,

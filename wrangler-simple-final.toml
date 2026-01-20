@@ -1,0 +1,19 @@
+name = "superinstance-complete"
+main = "complete-worker.js"
+compatibility_date = "2024-08-01"
+
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[env.staging]
+vars = { ENVIRONMENT = "staging" }
+
+# Durable Objects for device simulation
+[[durable_objects.bindings]]
+name = "DEVICE_SIMULATION"
+class_name = "DeviceSimulation"
+
+# Durable Objects migrations
+[[migrations]]
+tag = "v1"
+new_classes = ["DeviceSimulation"]

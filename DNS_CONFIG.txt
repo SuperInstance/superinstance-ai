@@ -1,0 +1,32 @@
+# SuperInstance.ai DNS Configuration
+# Cloudflare DNS Records Setup
+
+## 📋 DNS Records to Add
+
+Go to Cloudflare Dashboard → DNS → Records → Add record
+
+| Name | Target | Type | TTL | Proxy Status |
+|------|--------|------|-----|--------------|
+| api | superinstance-authenticated.casey-digennaro.workers.dev | CNAME | 300 | Proxied 🟠 |
+| dev | superinstance-cloudflare-native.casey-digennaro.workers.dev | CNAME | 300 | Proxied 🟠 |
+| * | superinstance-authenticated.casey-digennaro.workers.dev | CNAME | 300 | Proxied 🟠 |
+
+## 📝 Instructions
+
+1. **Login** to Cloudflare Dashboard: https://dash.cloudflare.com/
+2. **Select** your domain: superinstance.ai
+3. **Go to** DNS → Records
+4. **Add** the 3 CNAME records above
+5. **Important**: Make sure "Proxy status" is **Proxied** (orange cloud icon)
+
+## ⏱️ Expected Timeline
+- DNS propagation: 2-5 minutes
+- SSL certificate: 5-15 minutes after DNS is ready
+- Full deployment: 10-20 minutes
+
+## 🧪 Verification
+After adding DNS records, test with:
+```
+dig api.superinstance.ai
+dig dev.superinstance.ai
+```

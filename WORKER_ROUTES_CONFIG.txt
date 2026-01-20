@@ -1,0 +1,63 @@
+# SuperInstance.ai Worker Routes Configuration
+# Cloudflare Worker Routes Setup
+
+## 📋 Required Information
+- **Zone ID**: Get from Cloudflare Dashboard → Overview → Zone ID
+- **Domain**: superinstance.ai
+
+## 🛠️ Worker Routes to Add
+
+Go to Cloudflare Dashboard → Workers & Pages → Routes → Add route
+
+### 1. Production API Gateway
+- **Pattern**: `api.superinstance.ai/*`
+- **Service**: `superinstance-authenticated`
+- **Zone ID**: [Your Zone ID]
+
+### 2. Development Environment
+- **Pattern**: `dev.superinstance.ai/*`
+- **Service**: `superinstance-cloudflare-native`
+- **Zone ID**: [Your Zone ID]
+
+### 3. Universal Routing
+- **Pattern**: `*.superinstance.ai/*`
+- **Service**: `superinstance-authenticated`
+- **Zone ID**: [Your Zone ID]
+
+## 📝 Instructions
+
+1. **Login** to Cloudflare Dashboard: https://dash.cloudflare.com/
+2. **Select** your domain: superinstance.ai
+3. **Go to** Workers & Pages → Routes
+4. **Add** the 3 routes above
+5. **Replace** `[Your Zone ID]` with your actual Zone ID
+
+## 🔧 SSL/TLS Configuration
+
+1. **Go to** SSL/TLS → Overview
+2. **Set** **Encryption mode** to **"Full (strict)"**
+3. **Wait** for SSL certificate provisioning (5-15 minutes)
+4. **Verify** status shows "Active"
+
+## 🎯 Your Workers
+- **Production**: `superinstance-authenticated` (AI features with auth)
+- **Development**: `superinstance-cloudflare-native` (Public demo)
+
+## 🧪 Testing After Setup
+
+```bash
+# Test endpoints
+curl https://api.superinstance.ai/health
+curl https://dev.superinstance.ai/health
+
+# Test authentication
+curl -X POST https://api.superinstance.ai/login \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "admin123"}'
+
+# Test AI agent
+curl -X POST https://api.superinstance.ai/agent/vibe-coding-architect \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Basic YWRtaW46YWRtaW4xMjMK" \
+  -d '{"userPrompt": "Add a blue player", "gameContext": {}, "deviceId": "test-123"}'
+```

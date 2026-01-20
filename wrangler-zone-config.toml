@@ -1,0 +1,30 @@
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[[vectorize]]
+index_name = "agent-context-index"
+binding = "VECTORIZE"
+
+[[r2_buckets]]
+bucket_name = "superinstance-assets"
+binding = "ASSETS_BUCKET"
+
+[ai]
+binding = "AI_GATEWAY"
+
+# === UPDATE YOUR ZONE ID BELOW ===
+# Get from: https://dash.cloudflare.com/ → superinstance.ai → Overview
+zone_id = "YOUR_ZONE_ID_HERE"
+
+# Domain routes for custom domain
+[[routes]]
+pattern = "api.superinstance.ai/*"
+zone_id = "YOUR_ZONE_ID_HERE"
+
+[[routes]]
+pattern = "dev.superinstance.ai/*"
+zone_id = "YOUR_ZONE_ID_HERE"
+
+[[routes]]
+pattern = "*.superinstance.ai/*"
+zone_id = "YOUR_ZONE_ID_HERE"

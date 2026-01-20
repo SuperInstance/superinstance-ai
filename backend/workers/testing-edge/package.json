@@ -1,0 +1,40 @@
+{
+  "name": "@superinstance/testing-edge",
+  "version": "1.0.0",
+  "description": "Edge-native testing infrastructure for SuperInstance.AI",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "node -r ts-node/register src/test-runner.ts",
+    "test:dev": "ts-node src/test-runner.ts",
+    "clean": "rm -rf dist",
+    "lint": "eslint src/**/*.ts",
+    "format": "prettier --write src/**/*.ts"
+  },
+  "dependencies": {
+    "@superinstance/memory-bridge": "workspace:*",
+    "@superinstance/device-worker": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "ts-node": "^10.9.0",
+    "eslint": "^8.0.0",
+    "prettier": "^3.0.0"
+  },
+  "keywords": [
+    "edge-native",
+    "testing",
+    "performance",
+    "load-testing",
+    "device-simulation"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/SuperInstance-ai.git",
+    "directory": "backend/workers/testing-edge"
+  }
+}

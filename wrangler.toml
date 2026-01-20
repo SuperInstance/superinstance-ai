@@ -1,73 +1,19 @@
-# ═══════════════════════════════════════════════════════════════════════════════
-# SuperInstance.AI - Monorepo Wrangler Configuration
-# ═══════════════════════════════════════════════════════════════════════════════
-#
-# This is the root-level Wrangler configuration for the entire monorepo.
-# Individual workers have their own wrangler.toml files in their directories.
-#
-# Documentation: https://developers.cloudflare.com/workers/wrangler/configuration/
-# ═══════════════════════════════════════════════════════════════════════════════
+name = "superinstance-device-simulator"
+main = "src/index.js"
+compatibility_date = "2024-08-01"
 
-name = "superinstance-monorepo"
-compatibility_date = "2024-01-01"
-compatibility_flags = ["nodejs_compat"]
+[env.production]
+vars = { ENVIRONMENT = "production" }
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Shared Variables (inherited by all workers)
-# ═══════════════════════════════════════════════════════════════════════════════
+[env.staging]
+vars = { ENVIRONMENT = "staging" }
 
-[vars]
-# Platform name
-PLATFORM_NAME = "SuperInstance.AI"
-PLATFORM_VERSION = "1.0.0"
+# Durable Objects for device simulation
+[[durable_objects.bindings]]
+name = "DEVICE_SIMULATION"
+class_name = "DeviceSimulation"
 
-# Shared configuration
-LOG_FORMAT = "json"
-METRICS_ENABLED = "true"
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# Workers Registry
-# ═══════════════════════════════════════════════════════════════════════════════
-#
-# All workers are defined in their respective directories:
-#
-# Core Workers:
-#   - backend/workers/session/         - Session lifecycle management
-#   - backend/workers/escalation/      - Decision routing (BOT/BRAIN/HUMAN)
-#   - backend/workers/memory/          - 6-tier hierarchical memory
-#   - backend/workers/training-collector/ - RL data collection
-#   - backend/workers/mcp-server/      - Model Context Protocol
-#
-# Optimization Workers:
-#   - backend/workers/smart-scheduler/ - Task scheduling & batching
-#   - backend/workers/gpu-orchestrator/ - Multi-provider GPU routing
-#   - backend/workers/batch-processor/ - Background batch processing
-#
-# Deploy individual workers:
-#   cd backend/workers/<worker-name>
-#   wrangler publish
-#
-# Deploy all workers:
-#   pnpm deploy:workers
-# ═══════════════════════════════════════════════════════════════════════════════
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# Deployment Commands Reference
-# ═══════════════════════════════════════════════════════════════════════════════
-#
-# Development:
-#   wrangler dev backend/workers/session/src/index.ts
-#
-# Deploy single worker:
-#   cd backend/workers/session && wrangler publish
-#
-# Deploy to staging:
-#   wrangler publish --env staging
-#
-# Tail logs:
-#   wrangler tail session-worker
-#
-# List workers:
-#   wrangler workers list
-#
-# ═══════════════════════════════════════════════════════════════════════════════
+# Durable Objects migrations
+[[migrations]]
+tag = "v1"
+new_classes = ["DeviceSimulation"]

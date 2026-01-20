@@ -1,0 +1,17 @@
+name = "superinstance-web-interface"
+main = "web-interface-worker.js"
+compatibility_date = "2026-01-18"
+
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[[vectorize]]
+index_name = "agent-context-index"
+binding = "VECTORIZE"
+
+[[r2_buckets]]
+bucket_name = "superinstance-assets"
+binding = "ASSETS_BUCKET"
+
+[ai]
+binding = "AI_GATEWAY"

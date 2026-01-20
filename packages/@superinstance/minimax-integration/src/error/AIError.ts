@@ -114,6 +114,9 @@ export interface ErrorContext {
   /** Request duration in milliseconds */
   duration?: number;
 
+  /** HTTP status code */
+  statusCode?: number;
+
   /** Retry attempt number */
   attempt?: number;
 
@@ -238,7 +241,7 @@ export class AIError extends Error {
    * Convert error to JSON (for logging)
    */
   toJSON(): Record<string, unknown> {
-    return {
+    const result: Record<string, unknown> = {
       name: this.name,
       message: this.message,
       category: this.category,
@@ -247,8 +250,13 @@ export class AIError extends Error {
       retryable: this.retryable,
       context: this.context,
       timestamp: new Date(this.timestamp).toISOString(),
-      ...(this.originalError && { originalError: String(this.originalError) }),
     };
+
+    if (this.originalError) {
+      result.originalError = String(this.originalError);
+    }
+
+    return result;
   }
 
   /**
@@ -481,14 +489,14 @@ export class QuotaError extends AIError {
 }
 
 // ============================================================================
-// Error Factory Functions
+// Error Code Mapping
 // ============================================================================
 
 /**
  * Error code to error class mapping
  */
 const ERROR_CODE_MAPPING: Record<ErrorCode, {
-  class: typeof AIError;
+  class: typeof AIError | (new (...args: any[]) => AIError);
   category: ErrorCategory;
   retryable: boolean;
 }> = {
@@ -518,6 +526,10 @@ const ERROR_CODE_MAPPING: Record<ErrorCode, {
   [ErrorCode.BUDGET_EXCEEDED]: { class: QuotaError, category: ErrorCategory.QUOTA, retryable: false },
   [ErrorCode.UNKNOWN_ERROR]: { class: AIError, category: ErrorCategory.UNKNOWN, retryable: false },
 };
+
+// ============================================================================
+// Error Factory Functions
+// ============================================================================
 
 /**
  * Create AIError from error code and message
@@ -550,16 +562,16 @@ export function createAIError(
   // Create appropriate error class instance
   const ErrorClass = mapping.class;
 
-  if (ErrorClass === RateLimitError) {
-    return new RateLimitError(message, codeStr, { context });
-  } else if (ErrorClass === AIError) {
+  if (ErrorClass === AIError) {
     return new AIError(message, mapping.category, codeStr, {
       severity: ErrorSeverity.MEDIUM,
       retryable: mapping.retryable,
       context,
     });
   } else {
-    return new ErrorClass(message, codeStr, { context });
+    // All subclasses have the same signature: message, code, options
+    const errorClass = ErrorClass as any;
+    return new errorClass(message, codeStr, { context });
   }
 }
 

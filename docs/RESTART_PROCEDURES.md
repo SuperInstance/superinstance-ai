@@ -1,8 +1,8 @@
 # SuperInstance.AI - Restart & Continuation Procedures
 
 **Purpose**: Quick reference for resuming work after computer restart or context loss
-**Version**: 1.1.0
-**Last Updated**: 2026-01-15 (8-AGENT COMPREHENSIVE AUDIT COMPLETE)
+**Version**: 1.2.0
+**Last Updated**: 2026-01-17 (EDGE-NATIVE ARCHITECTURE TRANSFORMATION)
 
 ---
 
@@ -27,320 +27,280 @@ cat CLAUDE.md | head -100
 ### Step 2: Understand Current Phase (2 minutes)
 
 **Read These Documents In Order**:
-1. `/docs/MASTER_ROADMAP_2025.md` - Overall roadmap
-2. `CLAUDE.md` - Current project status
-3. `/docs/AGENT_ONBOARDING.md` - Agent guidelines
+1. `CLAUDE.md` - Complete project manifest (this file)
+2. `/docs/WAVE2_INTEGRATION_ROADMAP.md` - Wave 2 implementation plan
+3. `/docs/research/ACTIONABLE_RECOMMENDATIONS.md` - Week 1 checklist
 
-### Step 3: Resume Work (1 minute)
-
-**Check Active Agents**:
-- Look for interrupted research agents
-- Review todo list for pending tasks
-- Identify what was in progress
-
----
-
-## 📋 Pre-Shutdown Checklist
-
-### Before Restarting Computer
-
-- [ ] **Save all research documents** - Ensure findings are documented
-- [ ] **Update CLAUDE.md** - Reflect current status
-- [ ] **Commit changes** - `git add . && git commit -m "progress: save work before shutdown"`
-- [ ] **Update todo list** - Mark completed tasks, note in-progress items
-- [ ] **Document resume point** - Clear instructions for continuation
-
-### Pre-Shutdown Template
-
-```markdown
-## Work Status - [Date/Time]
-
-### Completed This Session
-- [x] Task 1
-- [x] Task 2
-
-### In Progress (Resume Here)
-- [ ] Task 3 (XX% complete)
-  - Last action: [what you were doing]
-  - Next action: [what to do next]
-  - Files involved: [list files]
-
-### Key Findings
-- [Finding 1]
-- [Finding 2]
-
-### Next Session Priorities
-1. [Priority 1]
-2. [Priority 2]
-
-### Resume Instructions
-[Step-by-step for next agent/continuation]
-```
-
----
-
-## 🔍 Identifying Interrupted Agents
-
-### Check Agent Status
+### Step 3: Check Current Round Status (1 minute)
 
 ```bash
-# Find recent research documents
-find docs/research -name "*.md" -type f -mtime -1
+# Check current agent assignments
+grep -A 20 "Current Round Status" CLAUDE.md
 
-# Check for incomplete documents
-grep -l "IN PROGRESS\|TODO\|FIXME" docs/research/*.md
-
-# View recent changes
-git diff HEAD~1 --name-only
+# Check for active testing
+cd packages/@superinstance/minimax-integration
+node test-basic.mjs  # Quick structure check
 ```
 
-### Agent Status Indicators
+---
 
-**Complete Agent**:
-- Document contains "Status: ✅ COMPLETE"
-- All sections filled out
-- Clear next steps provided
+## 📋 Current Status Summary
 
-**Interrupted Agent**:
-- Document contains "Status: 🔄 IN PROGRESS"
-- Incomplete sections
-- No clear next steps
+### Latest Achievement: MiniMax Integration Complete ✅
 
-**Missing Agent**:
-- No document found for assigned topic
-- Needs to be redeployed
+**What's Working**:
+- ✅ MiniMax API with 92% cost reduction
+- ✅ Rate limiting with <100μs overhead
+- ✅ Comprehensive error handling system
+- ✅ Integration facade with all essential methods
+- ✅ Complete test infrastructure
+
+**Current Priority**: Edge-Native Transformation
+- 🎯 Target: <100ms hot-reload, 60Hz simulation, MCP function calling
+- 📅 Timeline: Week 1-4 implementation ready
+- 👥 Agents: 9 per round, continuous deployment
+
+### Active Agent Assignments
+
+**Current Round**: Edge-Native Transformation (Round 1)
+
+| Agent | Assignment | Priority | Status |
+|-------|------------|----------|--------|
+| **R1-Exploration** | Memory-mapped bridge research | High | Active |
+| **R2-Validation** | Cloudflare Workers Platforms validation | High | Active |
+| **B1-Core** | SharedArrayBuffer hot-reload implementation | High | Active |
+| **B2-Integration** | Ephemeral device worker creation | High | Active |
+| **B3-Testing** | Edge-native test coverage | Medium | Active |
+| **B4-Documentation** | Architecture documentation updates | Medium | Active |
+| **B5-Optimization** | Theia Concurrent Mode optimization | Medium | Active |
+| **B6-Security** | Input validation and sanitization | Medium | Active |
+| **B7-BugFix** | TypeScript compilation error fixes | Low | Active |
 
 ---
 
-## 🔄 Resuming Research Rounds
+## 🔧 Environment Setup
 
-### Round Continuation Process
-
-#### If Round Is Complete
-1. ✅ Verify all agents submitted documents
-2. ✅ Check synthesis document exists
-3. ✅ Update CLAUDE.md with round summary
-4. ✅ Deploy next round
-
-#### If Round Is In Progress
-1. **Identify missing agents**: Check which agents didn't complete
-2. **Redeploy missing agents**: Focus on incomplete topics
-3. **Resume interrupted agents**: Continue from saved state
-4. **Complete synthesis**: Once all agents finish
-
-#### If Round Was Not Started
-1. **Review previous round**: Ensure it's complete
-2. **Define new round**: Clear objectives and agent roles
-3. **Deploy agent team**: 8 specialized agents
-4. **Monitor progress**: Track completion
-
----
-
-## 📊 Current Status Snapshot
-
-### Project Status (2026-01-15)
-
-**Completed Research Rounds**: 6
-- ✅ Round 1: Architecture Patterns (8 agents)
-- ✅ Round 2: Deep Integration (8 agents)
-- ✅ Round 3: Advanced Research (8 agents)
-- ✅ Round 4: Component Analysis (6 agents)
-- ✅ Round 5: NVIDIA & Simulation (8 agents)
-- ✅ Round 6: MiniMax-AI Research (8 agents)
-
-**8-Agent Comprehensive Audit**: ✅ COMPLETE
-- ✅ Security Audit Agent (Score 65→78, +20%)
-- ✅ Code Audit Agent (Score 78/100, 47/73 issues fixed)
-- ✅ Documentation Audit Agent (Score 82/100, 657 files verified)
-- ✅ Research Synthesis Agent (250K+ words synthesized)
-- ✅ Architecture Review Agent (Score 74.85/100, roadmap created)
-- ✅ Performance Optimization Agent (40-60% improvement)
-- ✅ Integration Analysis Agent (Score 72→85, bugs fixed)
-- ✅ Roadmap Planning Agent (P0 MVP 100%, P1 ready)
-
-**Wave 1: 12-Agent Parallel Deployment**: ✅ COMPLETE
-- ✅ Track A: P1 Quick Wins (A1-A4) - MiniMax, Speech, Cache, ICM architectures
-- ✅ Track B: Research (B1-B4) - XR, AI Characters, Simulation, Orchestration research
-- ✅ Track C: Missing Features (C1-C4) - Godot Bridge, Coordination, Command Palette, IDE designs
-
-**Wave 2: Integration Roadmap**: ✅ READY
-- 📋 8-week implementation plan created
-- 📋 `/docs/WAVE2_INTEGRATION_ROADMAP.md` - Complete roadmap
-- 📋 Priority matrix with ROI analysis
-- 📋 Week-by-week breakdown with success criteria
-
-**Overall Health Score**: 78.9/100 (B+ grade)
-**Performance Improvement**: 40-60% achieved
-**Security Improvement**: +20% (65→78)
-**P0 MVP Status**: 100% Complete
-**P1 Enhancements**: Wave 2 ready to start
-
-**Key Documents**:
-- `/docs/MASTER_ROADMAP_2025.md` ✅ Updated
-- `/docs/AGENT_ONBOARDING.md` ✅ Updated (v1.1.0)
-- `/docs/RESTART_PROCEDURES.md` ✅ Updated (v1.1.0)
-- `CLAUDE.md` ✅ Updated
-- `/docs/WAVE2_INTEGRATION_ROADMAP.md` ✅ Created (v1.0)
-- `/docs/research/` ✅ 25+ audit reports + 4 Wave 1 research reports
-
-**Next Steps** (Wave 2: Week 5-12):
-1. Read `/docs/WAVE2_INTEGRATION_ROADMAP.md` for complete plan
-2. Week 5-6: MiniMax M2.1 + Semantic Caching (165% combined cost reduction)
-3. Week 7-8: Godot Bridge V2.0 + Agent Coordination (<100ms hot-reload)
-4. Week 9-10: Enhanced XR + AI Characters
-5. Week 11-12: Command Palette + Self-Modifying IDE
-
----
-
-## 🛠️ Recovery Commands
-
-### Git Recovery
+### Dependencies Check
 
 ```bash
-# Check for uncommitted changes
-git status
+# Check if all dependencies are installed
+pnpm --version
+node --version
 
-# Stash changes if needed
-git stash save "Work in progress"
-
-# View stashed changes
-git stash list
-
-# Apply stashed changes
-git stash pop
-
-# Reset if needed (careful!)
-git reset --hard HEAD
+# Install if needed
+pnpm install
+cd apps/theia-ide && yarn install
 ```
 
-### Document Recovery
+### Development Server Start
 
 ```bash
-# Find recently modified files
-find docs -name "*.md" -type f -mtime -1
+# Start all development servers
+pnpm dev
 
-# Recover from git history
-git checkout HEAD~1 -- path/to/file.md
-
-# View deleted files
-git log --diff-filter=D --summary
+# Or start specific services
+pnpm backend:dev        # Cloudflare workers
+cd apps/theia-ide && yarn watch  # IDE development
 ```
 
-### Agent Recovery
+### MiniMax Integration Testing
 
 ```bash
-# Find agent output files
-find . -name "*agent*" -type f -mtime -1
+# Navigate to MiniMax integration
+cd packages/@superinstance/minimax-integration
 
-# Check for agent logs
-find . -name "*.log" -type f -mtime -1
+# Run tests (requires API key)
+export MINIMAX_API_KEY="your-api-key-here"
 
-# View recent task outputs
-# (Check TaskOutput tool results)
+node test-basic.mjs      # Structure validation (always works)
+node test-functional.mjs # Interface testing (always works)
+node test-live.mjs       # Live API testing (requires API key)
 ```
 
 ---
 
-## 📞 Quick Reference
+## 📁 Key Files to Review After Restart
 
-### Essential Commands
+### Core Documentation
+1. **`CLAUDE.md`** - Complete project manifest and current status
+2. **`/docs/WAVE2_INTEGRATION_ROADMAP.md`** - Wave 2 implementation plan
+3. **`/docs/research/ACTIONABLE_RECOMMENDATIONS.md`** - Week 1 tasks
+4. **`/docs/AGENT_ONBOARDING.md`** - Agent-specific guidance
+
+### Architecture Components
+1. **`packages/@superinstance/minimax-integration/`** - Latest completed work
+2. **`backend/workers/`** - 26 Cloudflare workers
+3. **`apps/theia-ide/extensions/`** - 14 IDE extensions
+4. **`godot-microverse/`** - Simulation engine (40% complete)
+
+### Testing Infrastructure
+1. **`packages/@superinstance/minimax-integration/test-*.mjs`** - Test scripts
+2. **`packages/@superinstance/minimax-integration/TEST_SUMMARY.md`** - Testing results
+
+---
+
+## 🎯 Immediate Next Steps
+
+### If You're an Agent
+
+#### Research Agent (R1 or R2)
+1. **Review research priorities** in current round
+2. **Read relevant documentation** for assigned task
+3. **Begin exploration** with targeted research
+4. **Document findings** and create recommendations
+
+#### Builder Agent (B1-B7)
+1. **Review assigned task** and requirements
+2. **Check existing code** in related areas
+3. **Implement solution** following established patterns
+4. **Test thoroughly** and document changes
+
+### If You're Coordinating
+
+#### Wave 2 Coordination
+1. **Monitor agent progress** in current round
+2. **Resolve dependencies** between agent tasks
+3. **Update documentation** with progress
+4. **Plan next round** based on completion
+
+#### Quality Assurance
+1. **Run test suite** to ensure no regressions
+2. **Review code quality** and performance
+3. **Check documentation** accuracy
+4. **Validate integration** between components
+
+---
+
+## 🚀 Common Restart Tasks
+
+### Task 1: Continue Edge-Native Implementation
 
 ```bash
-# Navigate to project
-cd ~/projects/cognitivemill
+# Navigate to current implementation
+cd packages/@superinstance/minimax-integration
 
-# Check status
-git status
+# Check current progress
+ls -la src/
+cat src/integration.ts | head -50
 
-# Recent commits
-git log --oneline -5
-
-# Find research docs
-ls docs/research/
-
-# Read master roadmap
-cat docs/MASTER_ROADMAP_2025.md | head -50
-
-# Read onboarding guide
-cat docs/AGENT_ONBOARDING.md | head -50
+# Continue assigned work
+# (Based on your agent assignment)
 ```
 
-### Key File Locations
+### Task 2: Test MiniMax Integration
 
+```bash
+# Test the latest MiniMax implementation
+cd packages/@superinstance/minimax-integration
+
+# Set environment variable
+export MINIMAX_API_KEY="your-api-key-here"
+
+# Run comprehensive tests
+node test-live.mjs
+
+# Check test results
+cat TEST_SUMMARY.md
 ```
-cognitivemill/
-├── CLAUDE.md                          # Project status
-├── docs/
-│   ├── MASTER_ROADMAP_2025.md         # Main roadmap
-│   ├── AGENT_ONBOARDING.md            # Agent guide
-│   ├── RESTART_PROCEDURES.md          # This file
-│   └── research/                      # All research
-├── packages/                          # Implementation packages
-└── scripts/                           # Build/deploy scripts
-```
 
----
+### Task 3: Update Documentation
 
-## ✅ Continuation Checklist
+```bash
+# Review documentation needs
+grep -r "TODO\|FIXME\|UPDATE" docs/
 
-After restarting computer, work through this checklist:
-
-- [ ] **Navigate to project directory**
-- [ ] **Run `git status` to check state**
-- [ ] **Read `CLAUDE.md` for current status**
-- [ ] **Review `/docs/MASTER_ROADMAP_2025.md`**
-- [ ] **Check `/docs/AGENT_ONBOARDING.md` for guidelines**
-- [ ] **Identify current research round**
-- [ ] **Check which agents completed/interrupted**
-- [ ] **Resume or redeploy agents as needed**
-- [ ] **Update todo list with current state**
-- [ ] **Continue work**
-
----
-
-## 🎯 Priority Rules
-
-When resuming work, prioritize in this order:
-
-1. **Safety First** - Don't lose existing work
-2. **Complete Interrupted Agents** - Finish what was started
-3. **Synthesize Completed Rounds** - Compile findings
-4. **Deploy Next Round** - Continue research momentum
-5. **Build Killer Feature** - Function-first simulation MVP
-
----
-
-## 📝 Status Template
-
-Copy this template when saving work before shutdown:
-
-```markdown
-## Session Status - [Date/Time]
-
-### Completed
-- [x]
-
-### In Progress
-- [ ] [Task] (XX% complete)
-  - Resume point: [Where to continue]
-  - Files: [Relevant files]
-
-### Next Session
-1. [Priority 1]
-2. [Priority 2]
-
-### Git Status
-- Branch: [current branch]
-- Uncommitted: [yes/no]
-- Committed: [last commit hash]
+# Update relevant sections
+# Based on current changes made
 ```
 
 ---
 
-**Remember**: The goal is seamless continuity. Every session should pick up exactly where the previous one left off.
+## 🔄 Continuation Procedures
 
-*"Every layer is a mill. Every agent is a millwright. Every creator is a god of their own world."*
+### After Computer Restart
+
+1. **Quick Context Check** (2 minutes):
+   ```bash
+   cd /home/eileen/projects/cognitivemill
+   git status
+   git log --oneline -3
+   ```
+
+2. **Read Current Status** (3 minutes):
+   - `CLAUDE.md` (first 100 lines)
+   - Current round assignments section
+
+3. **Verify Environment** (5 minutes):
+   ```bash
+   pnpm dev > /dev/null 2>&1 &
+   cd apps/theia-ide && yarn install > /dev/null 2>&1 &
+   ```
+
+4. **Resume Work** (ongoing):
+   - Based on current agent assignment
+   - Follow established patterns
+   - Test and document changes
+
+### After Context Loss
+
+1. **Full Review** (15 minutes):
+   - Read `CLAUDE.md` completely
+   - Review `/docs/WAVE2_INTEGRATION_ROADMAP.md`
+   - Check `/docs/research/` for recent work
+
+2. **System Check** (10 minutes):
+   ```bash
+   # Verify all systems
+   pnpm test
+   cd packages/@superinstance/minimax-integration && node test-functional.mjs
+   ```
+
+3. **Resume Assigned Work** (ongoing):
+   - Based on current round priorities
+   - Follow agent-specific guidelines
 
 ---
 
-*SuperInstance.AI - Restart Procedures v1.0.0 - 2026-01-15*
+## 📞 Support & Resources
+
+### Immediate Help
+
+1. **CLAUDE.md** - Always start here for current status
+2. **Agent Assignments** - Check current round in CLAUDE.md
+3. **Test Results** - Review test outputs for issues
+
+### Documentation
+
+1. **Architecture Docs** - `/docs/developer/DEVELOPERS_GUIDE.md`
+2. **API Reference** - `/docs/api/API_REFERENCE.md`
+3. **Research Reports** - `/docs/research/` (250K+ words)
+
+### Communication
+
+1. **Agent Coordination** - Update CLAUDE.md with progress
+2. **Memory Updates** - Document key findings in memory MCP
+3. **Issue Tracking** - Use GitHub issues for feature development
+
+---
+
+## 🎯 Success Indicators
+
+### Good Restart Signs
+- ✅ Git status shows clean working directory
+- ✅ Recent commits show active development
+- ✅ All tests pass (especially test-basic.mjs)
+- ✅ Documentation is up-to-date
+- ✅ Agent assignments are clear
+
+### Issues to Address
+- ❌ Broken dependencies (run `pnpm install`)
+- ❌ Failing tests (check test outputs)
+- ❌ Outdated documentation (update with changes)
+- ❌ Conflicting agent work (coordinate assignments)
+- ❌ Performance regressions (run benchmarks)
+
+---
+
+**Remember**: This is an edge-native development environment. The "Simulate First" mantra applies to our own code - we test and validate before deploying to production.
+
+**Quick restart mantra**: "Check git, read CLAUDE, test basic, continue work." 🚀

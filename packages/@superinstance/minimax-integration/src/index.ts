@@ -22,19 +22,48 @@ export {
   getMiniMaxClient,
 } from './minimax-client';
 
-// Types - Core
+// Types - Core (re-export from minimax-client for backwards compatibility)
 export type {
   MiniMaxConfig,
   ChatMessage,
-  ChatCompletionOptions,
-  UsageMetrics,
+  ChatCompletionOptions as ChatCompletionRequest,
 } from './minimax-client';
 
 // Types - Extended (NEW for playable version)
-export * from './types';
+export {
+  // Types from api-types
+  ChatMessageRole,
+  MessageContent,
+  MessageContentPart,
+  ChatCompletionResponse,
+  CompletionChoice as ChatCompletionChoice,
+  UsageMetrics,
+  MiniMaxAPIError,
+  MiniMaxError,
+} from './types/api-types';
+
+export {
+  // Types from config-types
+  MiniMaxModel,
+  ModelInfo,
+  MODEL_CAPABILITIES,
+} from './types/config-types';
 
 // Rate limiting (NEW for playable version)
-export * from './rate-limit';
+export {
+  // Rate limiting types
+  PriorityLevel as Priority,
+  CircuitBreakerConfig,
+  RequestMetadata,
+  RateLimitMetrics,
+  RateLimitConfig,
+} from './rate-limit/types';
+
+export {
+  // Rate limiting classes
+  TokenBucket,
+  RateLimitManager,
+} from './rate-limit/TokenBucket';
 
 // Error handling (NEW for playable version)
 export * from './error';

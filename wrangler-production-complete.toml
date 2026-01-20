@@ -1,0 +1,26 @@
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[[vectorize]]
+index_name = "agent-context-index"
+binding = "VECTORIZE"
+
+[[r2_buckets]]
+bucket_name = "superinstance-assets"
+binding = "ASSETS_BUCKET"
+
+[ai]
+binding = "AI_GATEWAY"
+
+# Custom domain routes with actual Zone ID
+[[routes]]
+pattern = "api.superinstance.ai/*"
+zone_id = "ad3dafbffe950169ed1b4d465950fa66"
+
+[[routes]]
+pattern = "dev.superinstance.ai/*"
+zone_id = "ad3dafbffe950169ed1b4d465950fa66"
+
+[[routes]]
+pattern = "*.superinstance.ai/*"
+zone_id = "ad3dafbffe950169ed1b4d465950fa66"

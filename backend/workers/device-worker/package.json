@@ -1,0 +1,53 @@
+{
+  "name": "@superinstance/device-worker",
+  "version": "1.0.0",
+  "description": "Cloudflare Workers Platforms-based ephemeral device simulation workers",
+  "main": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "test": "vitest",
+    "test:coverage": "vitest --coverage",
+    "lint": "eslint src/**/*.ts",
+    "lint:fix": "eslint src/**/*.ts --fix",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@superinstance/ai-router": "1.0.0",
+    "@superinstance/memory-bridge-worker": "1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  },
+  "keywords": [
+    "device-worker",
+    "cloudflare-workers",
+    "device-simulation",
+    "esp32",
+    "arduino",
+    "jetson",
+    "ephemeral",
+    "edge-native"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/SuperInstance-ai.git",
+    "directory": "backend/workers/device-worker"
+  },
+  "bugs": {
+    "url": "https://github.com/SuperInstance/SuperInstance-ai/issues"
+  },
+  "homepage": "https://github.com/SuperInstance/SuperInstance-ai#readme"
+}

@@ -35,10 +35,11 @@
 
 import type {
   ChatMessage,
-  ChatCompletionOptions,
-  UsageMetrics,
+  ChatCompletionRequest,
+  ChatCompletionResponse,
   MiniMaxConfig,
   MiniMaxModel,
+  UsageMetrics,
 } from './types';
 
 import {
@@ -169,7 +170,7 @@ export interface IntegrationMetrics {
   /** Total cost */
   totalCost: number;
   /** Total tokens used */
-  totalTokens: number;
+  total_tokens: number;
   /** Circuit breaker state (if enabled) */
   circuitBreakerState?: string;
 }
@@ -223,7 +224,7 @@ export class MiniMaxIntegration {
     retryCount: number;
     latencies: number[];
     totalCost: number;
-    totalTokens: number;
+    total_tokens: number;
     byModel: Record<string, {
       requests: number;
       cost: number;
@@ -254,7 +255,7 @@ export class MiniMaxIntegration {
       retryCount: 0,
       latencies: [],
       totalCost: 0,
-      totalTokens: 0,
+      total_tokens: 0,
       byModel: {},
     };
 
@@ -309,12 +310,12 @@ export class MiniMaxIntegration {
 
     switch (provider) {
       case 'openai':
-        return new OpenAIClient(config);
+        return new OpenAIClient(config as any);
       case 'zai':
-        return new ZAIClient(config);
+        return new ZAIClient(config as any);
       case 'minimax':
       default:
-        return new MiniMaxClient(config);
+        return new MiniMaxClient(config as any);
     }
   }
 
@@ -383,7 +384,7 @@ export class MiniMaxIntegration {
    */
   async chat(
     messages: ChatMessage[],
-    options: ChatCompletionOptions = {},
+    options: Partial<ChatCompletionRequest> = {},
     priority: PriorityLevel = 2 // PriorityLevel.NORMAL
   ): Promise<RequestResult<{ content: string; finishReason: string }>> {
     const startTime = performance.now();
@@ -409,11 +410,11 @@ export class MiniMaxIntegration {
         }
 
         // Make request
-        const response = await this.client.chatCompletion(messages, options);
+        const response = await (this.client as any).chatCompletion(messages, options);
 
         // Track metrics
         const duration = performance.now() - startTime;
-        this.trackSuccess(duration, response.usage, this.client['model']);
+        this.trackSuccess(duration, response.usage, (this.client as any)['model']);
 
         // Record success for rate limiter
         if (this.rateLimitManager) {
@@ -430,7 +431,7 @@ export class MiniMaxIntegration {
             duration,
             attempts: attempt + 1,
             retried: attempt > 0,
-            model: this.client['model'],
+            model: (this.client as any)['model'],
           },
           savings: response.savings,
         };
@@ -489,7 +490,7 @@ export class MiniMaxIntegration {
   async stream(
     messages: ChatMessage[],
     onChunk: (chunk: string) => void,
-    options: ChatCompletionOptions = {},
+    options: Partial<ChatCompletionRequest> = {},
     priority: PriorityLevel = 2 // PriorityLevel.NORMAL
   ): Promise<RequestResult<{ content: string; finishReason: string }>> {
     const startTime = performance.now();
@@ -515,7 +516,7 @@ export class MiniMaxIntegration {
         }
 
         // Make streaming request
-        const response = await this.client.chatCompletionStream(
+        const response = await (this.client as any).chatCompletionStream(
           messages,
           options,
           onChunk
@@ -523,7 +524,7 @@ export class MiniMaxIntegration {
 
         // Track metrics
         const duration = performance.now() - startTime;
-        this.trackSuccess(duration, response.usage, this.client['model']);
+        this.trackSuccess(duration, response.usage, (this.client as any)['model']);
 
         // Record success for rate limiter
         if (this.rateLimitManager) {
@@ -540,7 +541,7 @@ export class MiniMaxIntegration {
             duration,
             attempts: attempt + 1,
             retried: attempt > 0,
-            model: this.client['model'],
+            model: (this.client as any)['model'],
           },
           savings: response.savings,
         };
@@ -609,7 +610,7 @@ export class MiniMaxIntegration {
         ? sortedLatencies[Math.floor(sortedLatencies.length * 0.99)] || 0
         : 0,
       totalCost: this.metrics.totalCost,
-      totalTokens: this.metrics.totalTokens,
+      total_tokens: this.metrics.total_tokens,
       circuitBreakerState: this.rateLimitManager
         ? this.rateLimitManager.getMetrics().circuitBreaker?.state
         : undefined,
@@ -659,7 +660,7 @@ export class MiniMaxIntegration {
       retryCount: 0,
       latencies: [],
       totalCost: 0,
-      totalTokens: 0,
+      total_tokens: 0,
       byModel: {},
     };
     this.log('Metrics reset');
@@ -695,7 +696,7 @@ export class MiniMaxIntegration {
     this.metrics.successCount++;
     this.metrics.latencies.push(duration);
     this.metrics.totalCost += usage.estimatedCost;
-    this.metrics.totalTokens += usage.totalTokens;
+    this.metrics.total_tokens += usage.total_tokens;
 
     // Track by model
     if (!this.metrics.byModel[model]) {
@@ -708,16 +709,16 @@ export class MiniMaxIntegration {
     }
     this.metrics.byModel[model].requests++;
     this.metrics.byModel[model].cost += usage.estimatedCost;
-    this.metrics.byModel[model].tokens += usage.totalTokens;
+    this.metrics.byModel[model].tokens += usage.total_tokens;
 
-    if (usage.estimatedCost > 0 && usage.totalTokens > 0) {
-      const savings = calculateSavings(model, usage.totalTokens, 0);
+    if (usage.estimatedCost > 0 && usage.total_tokens > 0) {
+      const savings = calculateSavings(model, usage.total_tokens, 0);
       this.metrics.byModel[model].savings += savings.savings;
     }
 
     this.log('Request successful', {
       duration: `${duration.toFixed(2)}ms`,
-      tokens: usage.totalTokens,
+      tokens: usage.total_tokens,
       cost: `$${usage.estimatedCost.toFixed(6)}`,
     });
   }

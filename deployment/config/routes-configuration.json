@@ -1,0 +1,21 @@
+{
+  "zone_id": "YOUR_ZONE_ID_HERE",
+  "domain": "superinstance.ai",
+  "routes": [
+    {
+      "pattern": "api.superinstance.ai/*",
+      "worker": "superinstance-authenticated",
+      "zone_id": "YOUR_ZONE_ID_HERE"
+    },
+    {
+      "pattern": "dev.superinstance.ai/*",
+      "worker": "superinstance-cloudflare-native",
+      "zone_id": "YOUR_ZONE_ID_HERE"
+    },
+    {
+      "pattern": "*.superinstance.ai/*",
+      "worker": "superinstance-authenticated",
+      "zone_id": "YOUR_ZONE_ID_HERE"
+    }
+  ]
+}

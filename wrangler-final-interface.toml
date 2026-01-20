@@ -1,0 +1,6 @@
+name = "superinstance-web-interface"
+main = "web-interface-final.js"
+compatibility_date = "2026-01-18"
+
+[env.production]
+vars = { ENVIRONMENT = "production" }

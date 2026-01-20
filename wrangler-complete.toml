@@ -1,0 +1,29 @@
+name = "superinstance-complete"
+main = "complete-worker.js"
+compatibility_date = "2024-08-01"
+
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[env.staging]
+vars = { ENVIRONMENT = "staging" }
+
+# Durable Objects for device simulation
+[[durable_objects.bindings]]
+name = "DEVICE_SIMULATION"
+class_name = "DeviceSimulation"
+
+# Vectorize for agent memory and conversation history
+[[vectorize.bindings]]
+name = "VECTORIZE"
+index_name = "agent-context-index"
+
+# R2 for asset storage
+[[r2_buckets.bindings]]
+binding = "ASSETS_BUCKET"
+bucket_name = "superinstance-assets"
+
+# Durable Objects migrations
+[[migrations]]
+tag = "v1"
+new_classes = ["DeviceSimulation"]

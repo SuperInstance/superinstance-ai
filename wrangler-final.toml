@@ -1,0 +1,15 @@
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[[vectorize]]
+index_name = "agent-context-index"
+binding = "VECTORIZE"
+
+[[r2_buckets]]
+bucket_name = "superinstance-assets"
+binding = "ASSETS_BUCKET"
+
+[ai]
+binding = "AI_GATEWAY"
+
+# Domain routes will be configured in Cloudflare dashboard

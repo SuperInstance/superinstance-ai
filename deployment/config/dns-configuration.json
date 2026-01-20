@@ -1,0 +1,26 @@
+{
+  "domain": "superinstance.ai",
+  "records": [
+    {
+      "name": "api",
+      "target": "superinstance-authenticated.casey-digennaro.workers.dev",
+      "type": "CNAME",
+      "ttl": 300,
+      "proxied": true
+    },
+    {
+      "name": "dev",
+      "target": "superinstance-cloudflare-native.casey-digennaro.workers.dev",
+      "type": "CNAME",
+      "ttl": 300,
+      "proxied": true
+    },
+    {
+      "name": "*",
+      "target": "superinstance-authenticated.casey-digennaro.workers.dev",
+      "type": "CNAME",
+      "ttl": 300,
+      "proxied": true
+    }
+  ]
+}

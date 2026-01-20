@@ -87,17 +87,8 @@ export function isChatMessage(value: unknown): value is ChatMessage {
 /**
  * Supported MiniMax and z.ai GLM models
  */
-export type MiniMaxModel =
-  // MiniMax models
-  | 'MiniMax-M2.1'
-  | 'MiniMax-VL-01'
-  | 'MiniMax-Speech-2.6'
-  // z.ai GLM models
-  | 'glm-4'
-  | 'glm-4-plus'
-  | 'glm-4v-plus'
-  | 'glm-4-flash'
-  | 'glm-4-air';
+
+import { MiniMaxModel } from './config-types';
 
 /**
  * Chat completion request

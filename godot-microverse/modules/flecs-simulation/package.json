@@ -1,0 +1,54 @@
+{
+  "name": "@superinstance/flecs-simulation",
+  "version": "1.0.0",
+  "description": "ECS simulation engine using Flecs for high-performance device simulation",
+  "main": "ecs_simulation_engine.js",
+  "types": "ecs_simulation_engine.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "start": "node dist/ecs_simulation_engine.js",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "flecs",
+    "ecs",
+    "simulation",
+    "godot",
+    "edge-native",
+    "superinstance"
+  ],
+  "author": "SuperInstance.AI",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SuperInstance/SuperInstance-ai.git",
+    "directory": "godot-microverse/modules/flecs-simulation"
+  },
+  "dependencies": {
+    "flecs": "^4.0.0",
+    "@superinstance/memory-bridge": "workspace:*",
+    "@superinstance/device-worker": "workspace:*",
+    "@superinstance/testing-edge": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/jest": "^29.5.0",
+    "typescript": "^5.0.0",
+    "jest": "^29.5.0",
+    "ts-jest": "^29.1.0",
+    "ts-node": "^10.9.0",
+    "ts-node-dev": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "files": [
+    "dist",
+    "*.d.ts",
+    "README.md"
+  ]
+}

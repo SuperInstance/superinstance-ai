@@ -1,0 +1,27 @@
+#!/bin/bash
+# Worker Routes for superinstance.ai
+# Run in Cloudflare Dashboard: Workers & Pages → Routes
+
+echo "🛣️ Worker Routes to Add:"
+echo ""
+echo "1. API Route:"
+echo "   Route Pattern: api.superinstance.ai/*"
+echo "   Service: superinstance-authenticated"
+echo "   Zone ID: PLACEHOLDER_ZONE_ID"
+echo ""
+echo "2. DEV Route:"
+echo "   Route Pattern: dev.superinstance.ai/*"
+echo "   Service: superinstance-cloudflare-native"
+echo "   Zone ID: PLACEHOLDER_ZONE_ID"
+echo ""
+echo "3. Wildcard Route:"
+echo "   Route Pattern: *.superinstance.ai/*"
+echo "   Service: superinstance-authenticated"
+echo "   Zone ID: PLACEHOLDER_ZONE_ID"
+echo ""
+echo "📋 Instructions:"
+echo "   - Go to: Workers & Pages → Routes → Create route"
+echo "   - Add each route above with exact pattern"
+echo "   - Select correct service from dropdown"
+echo "   - Paste Zone ID exactly as shown"
+echo "   - Click 'Save' for each"

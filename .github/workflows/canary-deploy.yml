@@ -1,0 +1,238 @@
+name: Canary Deployment Strategy
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: 'Service to deploy'
+        required: true
+        default: 'edge-native'
+        type: choice
+        options:
+          - edge-native
+          - simulation-engine
+          - bmad-pack
+      canary_percentage:
+        description: 'Canary deployment percentage'
+        required: true
+        default: '10'
+        type: choice
+        options:
+          - '10'
+          - '25'
+          - '50'
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+env:
+  NODE_VERSION: '20.x'
+  REGISTRY: ghcr.io
+  IMAGE_NAME: superinstance-ai/edge-native
+
+jobs:
+  build-canary-image:
+    name: Build Canary Image
+    runs-on: ubuntu-latest
+    outputs:
+      canary-tag: ${{ steps.meta.outputs.tags }}
+      canary-digest: ${{ steps.build.outputs.digest }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Log in to Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch,suffix=-canary-${{ github.run_number }}
+          type=sha,prefix={{branch}}-canary-
+
+    - name: Build and push canary image
+      id: build
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        platforms: linux/amd64,linux/arm64
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        build-args: |
+          NODE_VERSION=${{ env.NODE_VERSION }}
+          BUILD_ENV=canary
+          CANARY=true
+
+  deploy-canary-staging:
+    name: Deploy Canary to Staging
+    runs-on: ubuntu-latest
+    needs: build-canary-image
+    if: github.event.inputs.environment == 'staging'
+    environment: staging
+
+    steps:
+    - name: Set environment variables
+      env:
+        CANARY_TAG: ${{ needs.build-canary-image.outputs.canary-tag }}
+        CANARY_PERCENTAGE: ${{ github.event.inputs.canary_percentage }}
+        SERVICE: ${{ github.event.inputs.service }}
+      run: |
+        echo "CANARY_TAG=$CANARY_TAG" >> $GITHUB_ENV
+        echo "CANARY_PERCENTAGE=$CANARY_PERCENTAGE" >> $GITHUB_ENV
+        echo "SERVICE=$SERVICE" >> $GITHUB_ENV
+
+    - name: Checkout deployment scripts
+      uses: actions/checkout@v4
+      with:
+        path: ./deployment
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+      with:
+        terraform_version: '1.5.0'
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+
+    - name: Deploy canary infrastructure
+      run: |
+        cd deployment/terraform/canary
+        terraform init
+        terraform apply -auto-approve \
+          -var="canary_tag=$CANARY_TAG" \
+          -var="canary_percentage=$CANARY_PERCENTAGE" \
+          -var="service=$SERVICE"
+
+    - name: Run canary tests
+      run: |
+        cd deployment/scripts
+        chmod +x run-canary-tests.sh
+        ./run-canary-tests.sh "$SERVICE" "$CANARY_PERCENTAGE"
+
+    - name: Monitor canary health
+      run: |
+        cd deployment/scripts
+        chmod +x monitor-canary.sh
+        timeout 300 ./monitor-canary.sh "$SERVICE" || {
+          echo "Canary health check failed, rolling back..."
+          ./rollback-canary.sh "$SERVICE"
+          exit 1
+        }
+
+  promote-canary-production:
+    name: Promote Canary to Production
+    runs-on: ubuntu-latest
+    needs: [build-canary-image, deploy-canary-staging]
+    if: github.event.inputs.environment == 'production'
+    environment: production
+
+    steps:
+    - name: Set environment variables
+      env:
+        CANARY_TAG: ${{ needs.build-canary-image.outputs.canary-tag }}
+        SERVICE: ${{ github.event.inputs.service }}
+      run: |
+        echo "CANARY_TAG=$CANARY_TAG" >> $GITHUB_ENV
+        echo "SERVICE=$SERVICE" >> $GITHUB_ENV
+
+    - name: Checkout deployment scripts
+      uses: actions/checkout@v4
+      with:
+        path: ./deployment
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+      with:
+        terraform_version: '1.5.0'
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+
+    - name: Promote canary to production
+      run: |
+        cd deployment/terraform/production
+        terraform init
+        terraform apply -auto-approve \
+          -var="promote_canary=true" \
+          -var="canary_tag=$CANARY_TAG" \
+          -var="service=$SERVICE"
+
+    - name: Run production validation tests
+      run: |
+        cd deployment/scripts
+        chmod +x run-production-tests.sh
+        ./run-production-tests.sh
+
+    - name: Final health check
+      run: |
+        cd deployment/scripts
+        chmod +x health-check.sh
+        ./health-check.sh
+
+  rollback-canary:
+    name: Rollback Canary Deployment
+    runs-on: ubuntu-latest
+    if: failure() && (needs.deploy-canary-staging.result == 'failure' || needs.promote-canary-production.result == 'failure')
+
+    steps:
+    - name: Set environment variables
+      env:
+        SERVICE: ${{ github.event.inputs.service }}
+      run: |
+        echo "SERVICE=$SERVICE" >> $GITHUB_ENV
+
+    - name: Checkout deployment scripts
+      uses: actions/checkout@v4
+      with:
+        path: ./deployment
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+      with:
+        terraform_version: '1.5.0'
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+
+    - name: Rollback canary deployment
+      run: |
+        cd deployment/terraform/canary
+        terraform init
+        terraform apply -auto-approve \
+          -var="rollback_canary=true" \
+          -var="service=$SERVICE"
+
+    - name: Notify rollback
+      run: |
+        cd deployment/scripts
+        chmod +x notify-deployment.sh
+        ./notify-deployment.sh canary-rollback

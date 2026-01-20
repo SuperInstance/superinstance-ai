@@ -1,0 +1,439 @@
+name: Deploy Edge-Native Architecture
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths-ignore:
+      - '**.md'
+      - '**.txt'
+      - '**.gitignore'
+      - '**.editorconfig'
+  pull_request:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - '**.txt'
+      - '**.gitignore'
+      - '**.editorconfig'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      deployment_type:
+        description: 'Type of deployment'
+        required: true
+        default: 'full'
+        type: choice
+        options:
+          - full
+          - canary
+          - rollback
+
+env:
+  NODE_VERSION: '20.x'
+  REGISTRY: ghcr.io
+  IMAGE_NAME: superinstance-ai/edge-native
+
+jobs:
+  quality-check:
+    name: Quality Check
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'pnpm'
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Run TypeScript compilation
+      run: pnpm run build
+      continue-on-error: false
+
+    - name: Run linting
+      run: pnpm run lint
+      continue-on-error: false
+
+    - name: Run formatting check
+      run: pnpm run format:check
+      continue-on-error: false
+
+    - name: Run security scanning
+      uses: securecodewarrior/github-action-add-sarif@v1
+      with:
+        sarif-file: 'security-scan.sarif'
+        token: ${{ secrets.GITHUB_TOKEN }}
+
+  test-edge-native:
+    name: Test Edge-Native Components
+    runs-on: ubuntu-latest
+    needs: quality-check
+    strategy:
+      matrix:
+        component: [memory-bridge, device-worker, testing-edge]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'pnpm'
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Build component ${{ matrix.component }}
+      run: pnpm build --filter @superinstance/${{ matrix.component }}
+
+    - name: Run tests for ${{ matrix.component }}
+      run: pnpm test --filter @superinstance/${{ matrix.component }}
+      env:
+        NODE_ENV: test
+
+    - name: Run performance tests
+      run: pnpm test:performance --filter @superinstance/${{ matrix.component }}
+
+  test-simulation:
+    name: Test Simulation Engine
+    runs-on: ubuntu-latest
+    needs: quality-check
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'pnpm'
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Build simulation engine
+      run: pnpm build --filter @superinstance/flecs-simulation
+
+    - name: Run simulation tests
+      run: pnpm test:simulation
+      env:
+        NODE_ENV: test
+
+    - name: Run ECS benchmark
+      run: pnpm benchmark:ecs
+
+  test-bmad:
+    name: Test BMAD Integration
+    runs-on: ubuntu-latest
+    needs: quality-check
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'pnpm'
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Build BMAD expansion packs
+      run: pnpm build --filter @superinstance/bmad-expansion-packs
+
+    - name: Run BMAD tests
+      run: pnpm test:bmad
+      env:
+        NODE_ENV: test
+
+    - name: Test AI workflows
+      run: pnpm test:ai-workflows
+
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: quality-check
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+
+    - name: Upload Trivy scan results to GitHub Security tab
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+    - name: Run npm audit
+      run: pnpm audit --audit-level moderate
+
+  build-and-push-images:
+    name: Build and Push Container Images
+    runs-on: ubuntu-latest
+    needs: [quality-check, test-edge-native, test-simulation, test-bmad, security-scan]
+    outputs:
+      image-tag: ${{ steps.meta.outputs.tags }}
+      image-digest: ${{ steps.build.outputs.digest }}
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Log in to Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=sha,prefix={{branch}}-
+          type=raw,value=latest,enable={{is_default_branch}}
+
+    - name: Build and push edge-native images
+      id: build
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        platforms: linux/amd64,linux/arm64
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+        build-args: |
+          NODE_VERSION=${{ env.NODE_VERSION }}
+          BUILD_ENV=production
+
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: build-and-push-images
+    if: github.ref == 'refs/heads/develop' || github.event_name == 'workflow_dispatch'
+    environment: staging
+
+    steps:
+    - name: Set environment variables
+      run: |
+        echo "IMAGE_TAG=${{ needs.build-and-push-images.outputs.image-tag }}" >> $GITHUB_ENV
+        echo "DEPLOYMENT_ENV=staging" >> $GITHUB_ENV
+
+    - name: Checkout deployment scripts
+      uses: actions/checkout@v4
+      with:
+        path: ./deployment
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+      with:
+        terraform_version: '1.5.0'
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+
+    - name: Deploy staging infrastructure
+      run: |
+        cd deployment/terraform/staging
+        terraform init
+        terraform apply -auto-approve -var="image_tag=$IMAGE_TAG"
+
+    - name: Run staging tests
+      run: |
+        cd deployment/scripts
+        chmod +x run-staging-tests.sh
+        ./run-staging-tests.sh
+
+    - name: Performance validation
+      run: |
+        cd deployment/scripts
+        chmod +x validate-performance.sh
+        ./validate-performance.sh
+
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [build-and-push-images, deploy-staging]
+    if: github.ref == 'refs/heads/main'
+    environment: production
+
+    steps:
+    - name: Set environment variables
+      run: |
+        echo "IMAGE_TAG=${{ needs.build-and-push-images.outputs.image-tag }}" >> $GITHUB_ENV
+        echo "DEPLOYMENT_ENV=production" >> $GITHUB_ENV
+
+    - name: Checkout deployment scripts
+      uses: actions/checkout@v4
+      with:
+        path: ./deployment
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+      with:
+        terraform_version: '1.5.0'
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+
+    - name: Deploy production infrastructure
+      run: |
+        cd deployment/terraform/production
+        terraform init
+        terraform apply -auto-approve -var="image_tag=$IMAGE_TAG"
+
+    - name: Run production tests
+      run: |
+        cd deployment/scripts
+        chmod +x run-production-tests.sh
+        ./run-production-tests.sh
+
+    - name: Health check
+      run: |
+        cd deployment/scripts
+        chmod +x health-check.sh
+        ./health-check.sh
+
+    - name: Deployment notification
+      run: |
+        cd deployment/scripts
+        chmod +x notify-deployment.sh
+        ./notify-deployment.sh success
+
+  rollback-staging:
+    name: Rollback Staging
+    runs-on: ubuntu-latest
+    if: failure()
+    needs: deploy-staging
+    environment: staging
+
+    steps:
+    - name: Checkout deployment scripts
+      uses: actions/checkout@v4
+      with:
+        path: ./deployment
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+      with:
+        terraform_version: '1.5.0'
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+
+    - name: Rollback staging deployment
+      run: |
+        cd deployment/terraform/staging
+        terraform init
+        terraform apply -auto-approve -var="rollback=true"
+
+    - name: Notify rollback
+      run: |
+        cd deployment/scripts
+        chmod +x notify-deployment.sh
+        ./notify-deployment.sh rollback
+
+  rollback-production:
+    name: Rollback Production
+    runs-on: ubuntu-latest
+    if: failure()
+    needs: deploy-production
+    environment: production
+
+    steps:
+    - name: Checkout deployment scripts
+      uses: actions/checkout@v4
+      with:
+        path: ./deployment
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+      with:
+        terraform_version: '1.5.0'
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+
+    - name: Rollback production deployment
+      run: |
+        cd deployment/terraform/production
+        terraform init
+        terraform apply -auto-approve -var="rollback=true"
+
+    - name: Notify rollback
+      run: |
+        cd deployment/scripts
+        chmod +x notify-deployment.sh
+        ./notify-deployment.sh rollback
+
+  cleanup:
+    name: Cleanup Artifacts
+    runs-on: ubuntu-latest
+    if: always()
+
+    steps:
+    - name: Cleanup Docker images
+      run: |
+        docker system prune -f
+        docker builder prune -f
+
+    - name: Cleanup local files
+      run: |
+        rm -rf node_modules
+        rm -rf .next
+        rm -rf dist

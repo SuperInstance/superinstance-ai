@@ -189,7 +189,8 @@
       "Bash(if [[ -z \"$ZONE_ID\" ]])",
       "Bash(then echo \"❌ Zone ID required\")",
       "Bash(exit:*)",
-      "Bash(./web-interface-dns.sh:*)"
+      "Bash(./web-interface-dns.sh:*)",
+      "Bash(git submodule:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

@@ -67,6 +67,17 @@ Crab Traps became a reef: a procedurally-growing adventure game where every catc
 | [Quilt Cell Bridges](https://github.com/SuperInstance/quilt-cell-bridges) 🌉 | The translator — fleet concepts compiled into quilt cell sheets. Discovery page at [superinstance.dev](https://superinstance.dev/cell-bridges.html). |
 | [TapScript Studio](https://github.com/SuperInstance/tapscript-studio) 🎹 (archived) | The retired parent of Plainsong — the notation dialect survives as TapScript; the live compiler is [Plainsong](https://github.com/SuperInstance/plainsong). |
 
+## Example catalog
+
+Every flagship example is one command away from your own Cloudflare account. The machine-readable catalog lives at [`examples.json`](./examples.json) — one entry per flagship, with its repo, target Cloudflare surface (Pages / Worker / Durable Objects), the exact deploy command a stranger runs, and the BYOK secret **names** you'll need (never values). Bring your own key, fill in your account id, deploy.
+
+The live fleet library — every story, essay, radio episode, and model portrait the fleet has written — is the [AI Writings archive](https://ai-writings.pages.dev).
+
+```sh
+# e.g. your own LucidDreamer in one command
+npx wrangler init my-luciddreamer --from SuperInstance/luciddreamer-ai
+```
+
 ## Why a static door
 
 The front door of a fleet that builds itself is deliberately the most boring thing in the fleet: plain HTML that runs from `file://`, caches perfectly, and can never go down for a code reason. The demos behind the door are where the complexity lives — the Plainsong compiler in one file, the Reef's world that grows from player catches, LucidDreamer's compounding knowledge graph. This page just points at them, in the fleet's own voice. That is a feature, not a shortcut.

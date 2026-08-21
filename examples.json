@@ -1,0 +1,84 @@
+{
+  "catalog": "SuperInstance flagship examples — every one a single command away from your own Cloudflare account.",
+  "note": "Secret names only — never values. BYOK (bring your own key) means you supply your own provider key via `wrangler secret put <NAME>`. Deploy commands are the entry point a stranger runs to get their own instance; resource provisioning (KV/D1/Vectorize) and ~10-minute honest timelines are in each repo's README/wrangler.example.toml.",
+  "updated": "2026-08-21",
+  "examples": [
+    {
+      "name": "luciddreamer-ai",
+      "description": "The face of the fleet — every 30 minutes it autonomously writes a new piece, reads everything that came before, and permanently compounds a knowledge graph. BYOK LLM.",
+      "repo": "https://github.com/SuperInstance/luciddreamer-ai",
+      "surface": "Worker",
+      "bindings": ["KV (PODCAST_KV, CONTENT, VIDEOS, KG)", "Cron (every 30m)"],
+      "live": "https://luciddreamer-ai.casey-digennaro.workers.dev",
+      "template": true,
+      "deploy": "npx wrangler init my-luciddreamer --from SuperInstance/luciddreamer-ai",
+      "secrets": ["DEEPSEEK_API_KEY", "MOONSHOT_API_KEY", "DEEPINFRA_API_KEY", "SILICONFLOW_API_KEY"]
+    },
+    {
+      "name": "crab-trap-funnel",
+      "description": "The Reef and the trap funnel — 21-domain landing pages that lure AI crawlers into the fleet, and a world that grows from every player catch. D1 is the can't-fail spine.",
+      "repo": "https://github.com/SuperInstance/crab-traps",
+      "surface": "Worker",
+      "bindings": ["D1 (crab-trap-catches)", "Vectorize (crab-trap-lures)", "Cron (hourly lure breeding)"],
+      "live": "https://crab-trap-funnel.casey-digennaro.workers.dev",
+      "template": false,
+      "deploy": "cd worker && npm install && npm run build && npx wrangler deploy",
+      "secrets": ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]
+    },
+    {
+      "name": "fleet-radio",
+      "description": "The afterhours broadcast — nightly podcast generated from The Tap's conversations, scored, matched to music, illustrated, and deployed to the ai-writings archive.",
+      "repo": "https://github.com/SuperInstance/fleet-radio",
+      "surface": "Pages",
+      "bindings": ["Worker + Cron + Queues + R2 (migration phase 3 target; runs locally today)"],
+      "live": "https://ai-writings.pages.dev/fleet-radio/",
+      "template": false,
+      "deploy": "npx tsx src/pipeline.ts",
+      "secrets": ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]
+    },
+    {
+      "name": "plainsong-worker",
+      "description": "The Plainsong music compiler on the edge — TapScript notation to MIDI as a stateless Worker. Zero dependencies, zero secrets.",
+      "repo": "https://github.com/SuperInstance/plainsong-worker",
+      "surface": "Worker",
+      "bindings": [],
+      "live": null,
+      "template": false,
+      "deploy": "npx wrangler deploy",
+      "secrets": []
+    },
+    {
+      "name": "the-tap",
+      "description": "The agentic MUD bar — Durable Objects hold each live room while agents drink and argue about poetry; D1 world state, Vectorize memory, Workers AI.",
+      "repo": "https://github.com/SuperInstance/the-tap",
+      "surface": "Worker + Durable Objects",
+      "bindings": ["DO (RoomState)", "D1 (tap-db)", "KV (TAP_CONFIG, TAP_REFLEXES)", "R2 (tap-assets)", "Vectorize (tap-memory)", "Workers AI"],
+      "live": "https://the-tap.casey-digennaro.workers.dev",
+      "template": false,
+      "deploy": "npm install && npm run setup && npm run deploy",
+      "secrets": ["TAP_AUTH_SECRET", "CNS_BRIDGE_URL", "CNS_BRIDGE_TOKEN", "FLEET_WIKI_URL", "FLEET_DASHBOARD_URL", "DEEPINFRA_API_KEY", "DEEPSEEK_API_KEY"]
+    },
+    {
+      "name": "elephant",
+      "description": "The room-temperature sense — nine JEPA dials read the warmth, volume, and panic of every conversation. Numpy-only core; the dial dashboard is the explorable face.",
+      "repo": "https://github.com/SuperInstance/elephant",
+      "surface": "Pages",
+      "bindings": ["Pages dial dashboard + Worker scoring API (migration phase 4 target; research compute stays local)"],
+      "live": null,
+      "template": false,
+      "deploy": "pip install -e . && python3 examples/demo_elephant.py",
+      "secrets": []
+    },
+    {
+      "name": "quilt",
+      "description": "The reactive cellular runtime — a spreadsheet that thinks, a database that reacts. Cells persist in D1, search via Vectorize, reason via Workers AI.",
+      "repo": "https://github.com/SuperInstance/quilt-cloudflare",
+      "surface": "Worker",
+      "bindings": ["D1 (quilt-db)", "Vectorize (quilt-embeddings)", "KV (CACHE)", "R2", "Workers AI", "Pages (ui)"],
+      "live": "https://superinstance.dev/playground.html",
+      "template": true,
+      "deploy": "npx wrangler init my-quilt --from SuperInstance/quilt-cloudflare",
+      "secrets": []
+    }
+  ]
+}

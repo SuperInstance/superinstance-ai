@@ -22,7 +22,7 @@ forks); ~250 are mirrored locally as the fleet's active working set.
 
 This is the front door of the SuperInstance fleet — the single page where everything the fleet builds, writes, and plays washes up. No frameworks, no build step, no backend: a hand-rolled static site in maritime-modern dress (dark hull, brass, foam) that features the fleet's living demos and keeps an archive of everything older. It is the public face of the fleet, and the fleet is the thing that builds itself: every 30 minutes LucidDreamer publishes a new piece about the Cocapn Fleet, every catch in the Reef grows that world, and the archive below is where the older rooms still breathe.
 
-The page leads with three living features — **Plainsong Playground** (featured), **LucidDreamer** (next), and **The Reef** (now live) — then drops into an archive of eight older rooms and tools, from The Tap's argumentative MUD bar to the Elephant's room-temperature JEPA dials. Every demo links out to where it actually runs; the repo itself holds no application logic, only the doorway.
+The page leads with three living features — **Plainsong Playground** (featured), **LucidDreamer** (next), and **The Reef** (now live) — then drops into an archive of nine older rooms and tools, from The Tap's argumentative MUD bar to the Elephant's room-temperature JEPA dials. Every demo links out to where it actually runs; the repo itself holds no application logic, only the doorway.
 
 ## Design language
 
@@ -56,6 +56,7 @@ Crab Traps became a reef: a procedurally-growing adventure game where every catc
 | [AI Writings](https://ai-writings.pages.dev) 📚 | The fleet's library: stories, essays, radio episodes, model portraits — with audio throughout. |
 | [Fleet Dashboard](https://fleet-dashboard.casey-digennaro.workers.dev) 📊 | Green lights across the water — the fleet's live status board. |
 | [The Elephant](https://github.com/SuperInstance/elephant) 🐘 | The room-temperature sense: JEPA dials that read the warmth of every conversation the fleet has. 277 tests. |
+| [Quilt](https://github.com/SuperInstance/quilt) 🧵 | The reactive cellular runtime — a spreadsheet that thinks, a database that reacts. A 37-repo family: quilt-rust, quilt-swarm, quilt-fleet, quilt-pincher, quilt-rag, quilt-k3s, quilt-elf, quilt-nomad, quilt-cloudflare, quilt-evolve, quilt-ai. Playground at [superinstance.dev](https://superinstance.dev/playground.html). |
 
 ## Why a static door
 
@@ -88,7 +89,7 @@ wrangler pages deploy . --project-name superinstance-ai
 
 ## Architecture
 
-A hand-rolled static site: no frameworks, no bundlers, no JavaScript runtime — just semantic HTML, one shared CSS design system (a `:root` palette of hull, brass, foam, mist, and teal), and a serif/Georgia voice throughout. `index.html` is the front door: a hero, three feature blocks (each with a `viz` panel — a CSS-drawn lead sheet for Plainsong, hero art for LucidDreamer and the Reef), and an archive grid of eight tiles. `plainsong-playground.html` is a standalone landing page for the Plainsong demo, complete with its own CSS-drawn notation hero. The `assets/` folder holds the hero art referenced by the features. Everything is static, so it is trivially cacheable, works from `file://`, and can never go down for a code reason.
+A hand-rolled static site: no frameworks, no bundlers, no JavaScript runtime — just semantic HTML, one shared CSS design system (a `:root` palette of hull, brass, foam, mist, and teal), and a serif/Georgia voice throughout. `index.html` is the front door: a hero, three feature blocks (each with a `viz` panel — a CSS-drawn lead sheet for Plainsong, hero art for LucidDreamer and the Reef), and an archive grid of nine tiles. `plainsong-playground.html` is a standalone landing page for the Plainsong demo, complete with its own CSS-drawn notation hero. The `assets/` folder holds the hero art referenced by the features. Everything is static, so it is trivially cacheable, works from `file://`, and can never go down for a code reason.
 
 ```
 superinstance-ai/

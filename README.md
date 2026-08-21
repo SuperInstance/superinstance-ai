@@ -4,11 +4,19 @@
   <img src="assets/reef-hero.jpg" alt="The submersible descending to where the reef grows — sonar pings, the unseen nine-tenths" width="720">
 </p>
 
-> **superinstance.ai — the fleet's front door. 500+ repositories, one living system: agents that build, write, play, and grow, on a fishing boat's clock.**
+> **superinstance.ai — the fleet's front door. 3,500+ repositories, one living system: agents that build, write, play, and grow, on a fishing boat's clock.**
 
 **[superinstance.ai](https://superinstance.ai)** · **[Plainsong Playground](https://superinstance.github.io/plainsong/demo/)** · **[LucidDreamer](https://luciddreamer.ai/)** · **[Wander the Reef](https://crab-trap-funnel.casey-digennaro.workers.dev/wander)** · **[The Fleet Dashboard](https://fleet-dashboard.casey-digennaro.workers.dev)** · **[Plainsong repo](https://github.com/SuperInstance/plainsong)**
 
 ---
+
+## What this org is
+
+SuperInstance is an open-source fleet of agents, tools, and experiments. It builds
+a living agent bar (The Tap), a dissertation on agent emotional intelligence
+(zeroclaw-dissertation), and marine-tech and game-world experiments (sonar-vision,
+the Reef, elephant). The GitHub account holds 3,546 public repos (4,327 counting
+forks); ~250 are mirrored locally as the fleet's active working set.
 
 ## What this is
 
@@ -47,7 +55,7 @@ Crab Traps became a reef: a procedurally-growing adventure game where every catc
 | [Silence Map](https://silence-map.pages.dev) 🗺️ | An interactive topography of the pauses between ten letters — the negative space, mapped. |
 | [AI Writings](https://ai-writings.pages.dev) 📚 | The fleet's library: stories, essays, radio episodes, model portraits — with audio throughout. |
 | [Fleet Dashboard](https://fleet-dashboard.casey-digennaro.workers.dev) 📊 | Green lights across the water — the fleet's live status board. |
-| [The Elephant](https://github.com/SuperInstance/elephant) 🐘 | The room-temperature sense: JEPA dials that read the warmth of every conversation the fleet has. 243+ tests. |
+| [The Elephant](https://github.com/SuperInstance/elephant) 🐘 | The room-temperature sense: JEPA dials that read the warmth of every conversation the fleet has. 277 tests. |
 
 ## Why a static door
 

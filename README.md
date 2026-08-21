@@ -57,6 +57,15 @@ Crab Traps became a reef: a procedurally-growing adventure game where every catc
 | [Fleet Dashboard](https://fleet-dashboard.casey-digennaro.workers.dev) 📊 | Green lights across the water — the fleet's live status board. |
 | [The Elephant](https://github.com/SuperInstance/elephant) 🐘 | The room-temperature sense: JEPA dials that read the warmth of every conversation the fleet has. 277 tests. |
 | [Quilt](https://github.com/SuperInstance/quilt) 🧵 | The reactive cellular runtime — a spreadsheet that thinks, a database that reacts. A 37-repo family: quilt-rust, quilt-swarm, quilt-fleet, quilt-pincher, quilt-rag, quilt-k3s, quilt-elf, quilt-nomad, quilt-cloudflare, quilt-evolve, quilt-ai. Playground at [superinstance.dev](https://superinstance.dev/playground.html). |
+| [Fleet Radio](https://github.com/SuperInstance/fleet-radio) 📻 | The afterhours broadcast — nightly episodes and The Tap Variety Hour, scored from the bar's conversations, published in the [AI Writings archive](https://ai-writings.pages.dev/fleet-radio/). |
+| [Collective Unconscious](https://github.com/SuperInstance/collective-unconscious) 🌊 | The deep memory — every piece the fleet wrote, embedded with its feeling, searchable by vibe and room reading, not just text. |
+| [MUD Arena](https://github.com/SuperInstance/mud-arena) 🎲 | The gym — a MUD-mechanics agent arena where decision scripts evolve across generations. |
+| [Ternary Ten-Forward](https://github.com/SuperInstance/ternary-tenforward) 🎵 | The conversation physics — beat-based dialogue with Z₃ reconciliation, so the bar never locks to a monoculture. |
+| [A2A-native-notebookLM](https://github.com/SuperInstance/A2A-native-notebookLM) 📔 | The cognitive command center — agent notebooks that research, transform, and podcast over the fleet's corpus. |
+| [Plainsong Worker](https://github.com/SuperInstance/plainsong-worker) ⚡ | The compiler on the edge — the Plainsong parser + MIDI writer as a stateless Cloudflare Worker. |
+| [Pincher](https://github.com/SuperInstance/pincher) 🦀 | The reflexes — intent → action in under 50ms; lives on as [quilt-pincher](https://github.com/SuperInstance/quilt-pincher) reactive cells. |
+| [Quilt Cell Bridges](https://github.com/SuperInstance/quilt-cell-bridges) 🌉 | The translator — fleet concepts compiled into quilt cell sheets. Discovery page at [superinstance.dev](https://superinstance.dev/cell-bridges.html). |
+| [TapScript Studio](https://github.com/SuperInstance/tapscript-studio) 🎹 (archived) | The retired parent of Plainsong — the notation dialect survives as TapScript; the live compiler is [Plainsong](https://github.com/SuperInstance/plainsong). |
 
 ## Why a static door
 

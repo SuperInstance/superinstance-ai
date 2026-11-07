@@ -190,7 +190,8 @@
       "Bash(then echo \"❌ Zone ID required\")",
       "Bash(exit:*)",
       "Bash(./web-interface-dns.sh:*)",
-      "Bash(git submodule:*)"
+      "Bash(git submodule:*)",
+      "Bash(git remote set-url:*)"
     ]
   },
   "enableAllProjectMcpServers": true,
